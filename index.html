@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.30.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.30.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -8584,6 +8584,7 @@
                     <label class="shop-field">類別<select id="shopCatInput" onchange="sgShopCatChange()">
                         <option value="">（自動判斷／未分類）</option>
                         <option value="med">💊 藥品與保健食品</option>
+                        <option value="care">🛌 個人護理與睡眠小物</option>
                         <option value="beauty">💄 美妝與個人保養</option>
                         <option value="fashion">👗 服飾、鞋包與飾品</option>
                         <option value="food">🍪 食品、零食與伴手禮</option>
@@ -21107,6 +21108,33 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+
+        // ===== V3.30.1：購買清單新增「個人護理與睡眠小物」類別（止鼾帶、耳塞、眼罩等） =====
+        (function () {
+            if (SG_SHOP_CATS.some(c => c.k === 'care')) return;
+            const care = { k: 'care', icon: '🛌', label: '個人護理與睡眠小物', bg: '#f5f3ff', bd: '#c4b5fd', tx: '#6d28d9', note: '止鼾帶、耳塞、眼罩這類過夜小物，記得放隨身行李',
+                kw: /止鼾|打鼾|鼾|耳塞|眼罩|頸枕|U型枕|旅行枕|鼻貼|呼吸貼|助眠|睡眠|口罩|牙線|漱口|濕紙巾|指甲|髮圈|髮夾|壓力襪|護腰|護膝|護腕|暖暖包|暖包|收納袋|隨身/,
+                subs: [['睡眠用品', '止鼾帶、耳塞、眼罩、頸枕'], ['隨身清潔', '濕紙巾、牙線、漱口水'], ['健康輔具', '口罩、護腰、壓力襪、暖暖包'], ['生活小物', '指甲剪、髮圈、收納袋']] };
+            // 放在「藥品」之後：含「藥」字的仍歸藥品，其餘（例如髮圈）優先歸到這裡
+            const at = SG_SHOP_CATS.findIndex(c => c.k === 'med');
+            SG_SHOP_CATS.splice(at + 1, 0, care);
+        })();
+        // 既有的睡眠小物（例如先前放在「居家生活」的止鼾帶）自動搬到新類別，只做一次
+        function sgShopCareMigrate(plan) {
+            if (!plan || plan._shopCareMigV1) return false;
+            plan._shopCareMigV1 = true;
+            const re = /止鼾|打鼾|鼾|耳塞|眼罩|頸枕|U型枕|旅行枕|鼻貼|呼吸貼/;
+            (Array.isArray(plan.shopping) ? plan.shopping : []).forEach(it => {
+                if (!it || (it.cat && it.cat !== 'home')) return;
+                if (re.test(String(it.name || '') + ' ' + String(it.style || ''))) { it.cat = 'care'; it.sub = '睡眠用品'; }
+            });
+            return true;
+        }
+        const __origRenderShoppingListV3001 = renderShoppingList;
+        renderShoppingList = function () {
+            try { if (sgShopCareMigrate(getCurrentPlan())) saveState(); } catch (e) { console.warn(e); }
+            return __origRenderShoppingListV3001.apply(this, arguments);
+        };
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
