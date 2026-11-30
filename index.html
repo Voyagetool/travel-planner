@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.30.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.30.2</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21135,6 +21135,65 @@ const firebaseConfig = {
             try { if (sgShopCareMigrate(getCurrentPlan())) saveState(); } catch (e) { console.warn(e); }
             return __origRenderShoppingListV3001.apply(this, arguments);
         };
+
+        // ===== V3.30.2：看板篩選「待安排」時自動顯示被隱藏的待安排欄；隱藏欄位改成一眼看得到、一鍵顯示 =====
+        const __origRenderSpotKanbanV3002 = renderSpotKanban;
+        renderSpotKanban = function (plan, list, resolvedList, filterBarHtml, container) {
+            const mode = spotGuidesFilterMode;
+            const realHidden = sgKbHiddenCols(), realColl = sgKbColCollapsedSet();
+            const effHidden = new Set(realHidden), effColl = new Set(realColl);
+            let forced = false;
+            if (mode === 'pending' && (realHidden.has('pending') || realColl.has('pending'))) { effHidden.delete('pending'); effColl.delete('pending'); forced = true; }
+            const oh = sgKbHiddenCols, oc = sgKbColCollapsedSet;
+            sgKbHiddenCols = () => effHidden;
+            sgKbColCollapsedSet = () => effColl;
+            let r;
+            try { r = __origRenderSpotKanbanV3002.apply(this, arguments); }
+            finally { sgKbHiddenCols = oh; sgKbColCollapsedSet = oc; }
+            try {
+                // 計算各欄符合目前篩選的數量（與看板相同的篩選規則）
+                const cols = sgKanbanDayColumns(plan);
+                const cnt = { pending: 0 };
+                cols.forEach(c => { cnt[c.dayNum] = 0; });
+                list.forEach((item, idx) => {
+                    const info = resolvedList[idx];
+                    const isFood = item.category === 'food';
+                    if (mode === 'spot' && (isFood || sgSpotKindOf(item) !== 'sight')) return;
+                    if (mode === 'food' && !isFood) return;
+                    if (mode === 'pending' && info.isScheduled) return;
+                    if (mode === 'scheduled' && !info.isScheduled) return;
+                    if ((mode === 'dept' || mode === 'drug') && sgSpotKindOf(item) !== mode) return;
+                    if (mode === 'booking' && !item.hasBooking) return;
+                    const key = (info.isScheduled && info.dayNum && cnt[info.dayNum] !== undefined) ? info.dayNum : 'pending';
+                    cnt[key]++;
+                });
+                const hiddenNow = Array.from(effHidden).filter(k => !(k === 'pending' && mode === 'scheduled'));
+                const name = k => k === 'pending' ? '待安排' : `Day ${k}`;
+                const board = container.querySelector('.sg-kb-board');
+                if (board && (hiddenNow.length || forced)) {
+                    const btns = hiddenNow.map(k => `<button type="button" class="sg-kb-hidchip ${cnt[k] ? 'has' : ''}" onclick="sgKbSetColVisible('${k}', true)" title="點一下重新顯示這一欄">${name(k)}${cnt[k] ? ` <b>${cnt[k]}</b>` : ''}</button>`).join('');
+                    const miss = hiddenNow.reduce((s, k) => s + (cnt[k] || 0), 0);
+                    board.insertAdjacentHTML('beforebegin', `<div class="sg-kb-hidbar">
+                        ${forced ? '<span class="sg-kb-hidnote">「待安排」欄原本被隱藏或收合，篩選待安排時自動顯示</span>' : ''}
+                        ${hiddenNow.length ? `<span class="sg-kb-hidlab"><i class="fa-regular fa-eye-slash"></i> 已隱藏 ${hiddenNow.length} 欄${miss ? `，其中有 <b>${miss}</b> 個符合目前篩選` : ''}：</span>${btns}<button type="button" class="sg-kb-hidall" onclick="sgKbShowAllCols()">全部顯示</button>` : ''}
+                    </div>`);
+                }
+            } catch (e) { console.warn('隱藏欄位提示失敗', e); }
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-kb-hidbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:6px 10px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;font-size:0.76rem;color:#475569;}
+                .sg-kb-hidnote{color:#0f766e;font-weight:700;margin-right:6px;}
+                .sg-kb-hidlab b{color:#b45309;}
+                .sg-kb-hidchip{height:24px;padding:0 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:0.74rem;font-weight:700;cursor:pointer;}
+                .sg-kb-hidchip.has{border-color:#fbbf24;background:#fffbeb;color:#b45309;}
+                .sg-kb-hidchip b{margin-left:2px;}
+                .sg-kb-hidall{height:24px;padding:0 10px;border-radius:999px;border:1px solid #0f766e;background:#0f766e;color:#fff;font-size:0.74rem;font-weight:700;cursor:pointer;}
+            `;
+            document.head.appendChild(st);
+        })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
