@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.31.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.32.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -19856,25 +19856,47 @@ const firebaseConfig = {
         };
 
         // ===== V3.26.6：餐廳料理類型標籤（拉麵、壽司、燒肉、火鍋、定食、咖啡甜點），並統一編輯視窗按鈕與欄位高度 =====
+        // 料理類型（依各國常見菜系＋用餐型態整理，共 13 類；選單會依計畫國家把常用的排前面）
         var SG_CUISINES = {
-            noodle: { e: '🍜', t: '拉麵・麵食', kw: /ラーメン|拉麵|麵|面|うどん|烏冬|烏龍|そば|蕎麥|つけ麺|沾麵|ramen|udon|soba/i },
-            sushi: { e: '🍣', t: '壽司・海鮮', kw: /壽司|寿司|すし|鮨|海鮮|鮮魚|蟹|sushi/i },
-            bbq: { e: '🥩', t: '燒肉・牛排', kw: /燒肉|焼肉|燒烤|烤肉|牛排|ステーキ|steak|meat|和牛|bbq|やきとん|やきとり|串|うしごろ|ushigoro/i },
-            hotpot: { e: '🍲', t: '火鍋・鍋物', kw: /火鍋|鍋|しゃぶ|涮|すき焼|壽喜燒|もつ/i },
-            teishoku: { e: '🍱', t: '定食・丼飯', kw: /定食|丼|カレー|咖哩|curry|食堂|とんかつ|豬排|牛丼|天丼|挽肉/i },
+            sushi: { e: '🍣', t: '壽司・海鮮', kw: /壽司|寿司|すし|鮨|海鮮|鮮魚|刺身|蟹|かに|魚市場|sushi|seafood/i },
+            teishoku: { e: '🍱', t: '日式定食・丼飯', kw: /定食|丼|カレー|咖哩|curry|食堂|とんかつ|豬排|牛丼|天丼|天ぷら|天婦羅|挽肉|おにぎり|飯糰/i },
+            noodle: { e: '🍜', t: '麵食・拉麵', kw: /ラーメン|拉麵|麵|面|うどん|烏冬|烏龍|そば|蕎麥|つけ麺|沾麵|ramen|udon|soba|noodle/i },
+            izakaya: { e: '🏮', t: '居酒屋・串燒', kw: /居酒屋|izakaya|やきとり|焼き鳥|焼鳥|燒鳥|串燒|串焼|串カツ|やきとん|もつ焼|酒場|立ち飲み|立飲/i },
+            bbq: { e: '🥩', t: '燒肉・牛排', kw: /燒肉|焼肉|燒烤|烤肉|牛排|ステーキ|steak|meat|和牛|bbq|うしごろ|ushigoro|ジンギスカン|成吉思汗/i },
+            hotpot: { e: '🍲', t: '火鍋・鍋物', kw: /火鍋|鍋|しゃぶ|涮|すき焼|壽喜燒|麻辣燙|hot ?pot/i },
+            korean: { e: '🥘', t: '韓式料理', kw: /韓式|韓國|韓食|korean|炸雞|部隊鍋|拌飯|bibimbap|泡菜|kimchi|五花肉|samgyeopsal|豆腐鍋|蔘雞湯|參雞湯|辣炒年糕|tteok/i },
+            chinese: { e: '🥟', t: '中式・港式', kw: /中式|中菜|中華|熱炒|小炒|茶餐廳|冰室|點心|飲茶|港點|港式|酒家|酒樓|粵菜|川菜|湘菜|台菜|燒臘|燒味|叉燒|烤鴨|小籠包|鼎泰豐|餃子|水餃|煎餃|包子|dim ?sum|cantonese/i },
+            sea: { e: '🍛', t: '南洋・在地小吃', kw: /小食店|大排檔|大牌檔|小販|hawker|美食中心|food ?court|沙嗲|satay|肉骨茶|bak kut teh|海南雞|雞飯|chicken rice|粿條|kway teow|叻沙|laksa|nasi|椰漿飯|娘惹|nyonya|mamak|roti|印度|泰式|泰國|thai|冬蔭|tom ?yum|打拋|越南|河粉|pho|banh|印尼|馬來|malay|雞翼|雞翅|wong ah wah|黃亞華/i },
+            western: { e: '🍝', t: '西式・異國', kw: /義大利|義式|italian|pasta|披薩|pizza|法式|法國|french|bistro|trattoria|西餐|洋食|ハンバーグ|漢堡排|墨西哥|taco|西班牙|tapas|地中海/i },
             light: { e: '🥪', t: '輕食・早午餐', kw: /三明治|サンド|sandwich|漢堡|burger|バーガー|eggslut|貝果|bagel|早午餐|brunch|吐司|toast|麵包|パン|bakery|ベーカリー|熱狗|hot ?dog/i },
-            cafe: { e: '☕', t: '咖啡・甜點', kw: /cafe|café|カフェ|咖啡|coffee|甜點|スイーツ|パンケーキ|鬆餅|harbs|veloce|仙貝|下午茶|蛋糕|パフェ/i },
-            // 水果：榴槤、芒果、山竹等產地水果攤或水果專賣（例如馬來西亞榴槤園）
+            cafe: { e: '☕', t: '咖啡・甜點', kw: /cafe|café|カフェ|咖啡|coffee|甜點|スイーツ|パンケーキ|鬆餅|harbs|veloce|仙貝|下午茶|蛋糕|パフェ|dessert/i },
             fruit: { e: '🥭', t: '水果・鮮果', kw: /水果|果物|フルーツ|fruit|榴槤|榴蓮|durian|貓山王|芒果|mango|山竹|mangosteen|紅毛丹|椰子|coconut|鳳梨|菠蘿|西瓜|哈密瓜|メロン|草莓|いちご|苺|葡萄|水蜜桃|果園|果汁|果昔/i }
         };
+        // 自動判斷的優先順序（越前面越優先）：避免「麵包」歸麵食、「叻沙」歸麵食、「もつ焼」歸鍋物、「草莓蛋糕」歸水果
+        var SG_CUISINE_DETECT = ['light', 'izakaya', 'sushi', 'korean', 'hotpot', 'sea', 'chinese', 'noodle', 'bbq', 'teishoku', 'western', 'cafe', 'fruit'];
+        // 選單顯示順序：依計畫國家把在地常見菜系排前面，前 7 個直接顯示，其餘收在「更多」
+        var SG_CUISINE_ORDER = {
+            jp: ['sushi', 'teishoku', 'noodle', 'izakaya', 'bbq', 'hotpot', 'cafe', 'light', 'chinese', 'korean', 'western', 'sea', 'fruit'],
+            kr: ['korean', 'bbq', 'hotpot', 'noodle', 'chinese', 'cafe', 'light', 'sushi', 'teishoku', 'izakaya', 'western', 'sea', 'fruit'],
+            cn: ['chinese', 'hotpot', 'noodle', 'bbq', 'cafe', 'light', 'fruit', 'sushi', 'teishoku', 'izakaya', 'korean', 'western', 'sea'],
+            sea: ['sea', 'chinese', 'noodle', 'fruit', 'hotpot', 'cafe', 'bbq', 'light', 'western', 'sushi', 'teishoku', 'izakaya', 'korean'],
+            west: ['western', 'light', 'cafe', 'bbq', 'chinese', 'sushi', 'noodle', 'korean', 'sea', 'teishoku', 'izakaya', 'hotpot', 'fruit']
+        };
+        function sgCuisineOrderKeys() {
+            let cc = '';
+            try { cc = (getPlanCurrency(getCurrentPlan()).code || ''); } catch (e) {}
+            // 自訂幣別或未設定時，改用目的地國家判斷
+            try { if (typeof sgDestCountry === 'function' && typeof SG_COUNTRY_CUR !== 'undefined') { const dc = SG_COUNTRY_CUR[sgDestCountry(getCurrentPlan())]; if (dc) cc = dc; } } catch (e) {}
+            const g = { JPY: 'jp', KRW: 'kr', CNY: 'cn', TWD: 'cn', HKD: 'cn', MOP: 'cn', MYR: 'sea', SGD: 'sea', THB: 'sea', VND: 'sea', IDR: 'sea', PHP: 'sea', USD: 'west', EUR: 'west', GBP: 'west', CHF: 'west', AUD: 'west', NZD: 'west', CAD: 'west' }[cc];
+            const order = (g && SG_CUISINE_ORDER[g]) || SG_CUISINE_ORDER.jp;
+            return order.filter(k => SG_CUISINES[k]).concat(Object.keys(SG_CUISINES).filter(k => !order.includes(k)));
+        }
         function sgCuisineOf(it) {
             if (!it || it.category !== 'food') return '';
             if (it.cuisine && SG_CUISINES[it.cuisine]) return it.cuisine;
             if (it.cuisine === 'none') return '';
             const s = String(it.name || '');
-            // 輕食優先判斷，避免「麵包」被歸到麵食
-            const order = ['light'].concat(Object.keys(SG_CUISINES).filter(k => k !== 'light'));
-            for (const k of order) if (SG_CUISINES[k] && SG_CUISINES[k].kw.test(s)) return k;
+            for (const k of SG_CUISINE_DETECT) if (SG_CUISINES[k] && SG_CUISINES[k].kw.test(s)) return k;
             return '';
         }
         function sgCuisineLabel(it) { const k = sgCuisineOf(it); return k ? SG_CUISINES[k].e + ' ' + SG_CUISINES[k].t : ''; }
@@ -19884,19 +19906,38 @@ const firebaseConfig = {
             h.value = (h.value === k) ? 'none' : k;
             document.querySelectorAll('.sg-cuisine-pill').forEach(b => b.classList.toggle('active', b.dataset.c === h.value));
         }
+        function sgCuisineToggleMore() {
+            const box = document.getElementById('sgCuisineBox');
+            if (box) box.classList.toggle('more-open');
+        }
         function sgCuisineEnsureUI(it) {
             const row = document.getElementById('sgMealRow');
             if (!row) return;
-            if (!document.getElementById('sgCuisineBox')) {
-                row.insertAdjacentHTML('beforeend', `<div id="sgCuisineBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #fde8c4;">
-                    <label class="form-label" style="margin-bottom:6px;"><i class="fa-solid fa-bowl-food" style="color:#d97706;"></i> 料理類型（選填，再點一次可取消）</label>
-                    <div class="sg-meal-pills">${Object.keys(SG_CUISINES).map(k => `<button type="button" class="sg-meal-pill sg-cuisine-pill" data-c="${k}" onclick="sgSetCuisine('${k}')">${SG_CUISINES[k].e} ${SG_CUISINES[k].t}</button>`).join('')}</div>
-                    <input type="hidden" id="sgCuisine" value="">
-                </div>`);
-            }
             const v = it ? (sgCuisineOf(it) || (it.cuisine === 'none' ? 'none' : '')) : '';
+            const keys = sgCuisineOrderKeys();
+            const SHOW = 7;
+            // 目前選的類型如果排在後面，也直接顯示出來
+            const pill = (k, i) => `<button type="button" class="sg-meal-pill sg-cuisine-pill${i >= SHOW && k !== v ? ' sg-cz-more' : ''}" data-c="${k}" onclick="sgSetCuisine('${k}')">${SG_CUISINES[k].e} ${SG_CUISINES[k].t}</button>`;
+            const html = `<label class="form-label" style="margin-bottom:6px;"><i class="fa-solid fa-bowl-food" style="color:#d97706;"></i> 料理類型（選填，再點一次可取消）</label>
+                <div class="sg-meal-pills">${keys.map(pill).join('')}<button type="button" class="sg-cz-morebtn" onclick="sgCuisineToggleMore()"><span class="a">更多 ▾</span><span class="b">收起 ▴</span></button></div>
+                <input type="hidden" id="sgCuisine" value="">`;
+            let box = document.getElementById('sgCuisineBox');
+            if (!box) {
+                row.insertAdjacentHTML('beforeend', `<div id="sgCuisineBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #fde8c4;"></div>`);
+                box = document.getElementById('sgCuisineBox');
+            }
+            box.classList.remove('more-open');
+            box.innerHTML = html;
             document.getElementById('sgCuisine').value = v;
             document.querySelectorAll('.sg-cuisine-pill').forEach(b => b.classList.toggle('active', b.dataset.c === v));
+            if (!document.getElementById('sgCzMoreStyle')) {
+                const st = document.createElement('style');
+                st.id = 'sgCzMoreStyle';
+                st.textContent = `#sgCuisineBox .sg-cz-more{display:none !important;} #sgCuisineBox.more-open .sg-cz-more{display:inline-flex !important;}
+                    .sg-cz-morebtn{height:26px;padding:0 10px;border-radius:999px;border:1px dashed #d6a76a;background:transparent;color:#b45309;font-size:0.74rem;font-weight:700;cursor:pointer;}
+                    .sg-cz-morebtn .b{display:none;} #sgCuisineBox.more-open .sg-cz-morebtn .a{display:none;} #sgCuisineBox.more-open .sg-cz-morebtn .b{display:inline;}`;
+                document.head.appendChild(st);
+            }
         }
         const __origOpenSpotV266 = openAddSpotGuideModal;
         openAddSpotGuideModal = function (editIdx) {
