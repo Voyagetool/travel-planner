@@ -6120,7 +6120,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.31.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.31.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -19855,7 +19855,9 @@ const firebaseConfig = {
             hotpot: { e: '🍲', t: '火鍋・鍋物', kw: /火鍋|鍋|しゃぶ|涮|すき焼|壽喜燒|もつ/i },
             teishoku: { e: '🍱', t: '定食・丼飯', kw: /定食|丼|カレー|咖哩|curry|食堂|とんかつ|豬排|牛丼|天丼|挽肉/i },
             light: { e: '🥪', t: '輕食・早午餐', kw: /三明治|サンド|sandwich|漢堡|burger|バーガー|eggslut|貝果|bagel|早午餐|brunch|吐司|toast|麵包|パン|bakery|ベーカリー|熱狗|hot ?dog/i },
-            cafe: { e: '☕', t: '咖啡・甜點', kw: /cafe|café|カフェ|咖啡|coffee|甜點|スイーツ|パンケーキ|鬆餅|harbs|veloce|仙貝|下午茶|蛋糕|パフェ/i }
+            cafe: { e: '☕', t: '咖啡・甜點', kw: /cafe|café|カフェ|咖啡|coffee|甜點|スイーツ|パンケーキ|鬆餅|harbs|veloce|仙貝|下午茶|蛋糕|パフェ/i },
+            // 水果：榴槤、芒果、山竹等產地水果攤或水果專賣（例如馬來西亞榴槤園）
+            fruit: { e: '🥭', t: '水果・鮮果', kw: /水果|果物|フルーツ|fruit|榴槤|榴蓮|durian|貓山王|芒果|mango|山竹|mangosteen|紅毛丹|椰子|coconut|鳳梨|菠蘿|西瓜|哈密瓜|メロン|草莓|いちご|苺|葡萄|水蜜桃|果園|果汁|果昔/i }
         };
         function sgCuisineOf(it) {
             if (!it || it.category !== 'food') return '';
