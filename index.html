@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.32.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.32.2</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21437,6 +21437,35 @@ const firebaseConfig = {
                 c.insertBefore(o, ref);
             }
         });
+
+        // ===== V3.32.2：購買項目視窗：下拉選單文字太長時不再撐破視窗（取消左右捲動） =====
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #shoppingModal .modal-body{overflow-x:hidden !important;}
+                #shoppingModal .modal-body div[style*="grid-template-columns"] > *{min-width:0 !important;}
+                #shoppingModal .shop-field{min-width:0 !important;max-width:100%;}
+                #shoppingModal .shop-field input, #shoppingModal .shop-field select, #shoppingModal .shop-field textarea{width:100% !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;}
+                #shoppingModal .shop-field select{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;}
+            `;
+            document.head.appendChild(st);
+        })();
+        // 細項選單：選單本身只顯示細項名稱，括號說明放在下方提示，避免過長
+        const __origShopCatChangeV3202 = sgShopCatChange;
+        sgShopCatChange = function () {
+            const r = __origShopCatChangeV3202.apply(this, arguments);
+            try {
+                const sub = document.getElementById('shopSubInput');
+                const meta = sgShopCatMeta((document.getElementById('shopCatInput') || {}).value || '');
+                if (sub && meta) {
+                    Array.from(sub.options).forEach(o => { const s = meta.subs.find(x => x[0] === o.value); if (s) { o.textContent = s[0]; o.title = s[1] || ''; } });
+                    const hint = meta.subs.filter(s => s[1]).map(s => `${s[0]}：${s[1]}`).join('｜');
+                    const note = document.getElementById('shopCatNote');
+                    if (note && hint) note.innerHTML = (meta.note ? '⚠️ ' + escapeHtml(meta.note) + '<br>' : '') + `<span style="color:#64748b;">細項參考：${escapeHtml(hint)}</span>`;
+                }
+            } catch (e) {}
+            return r;
+        };
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
