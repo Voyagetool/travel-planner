@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.32.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.32.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21365,6 +21365,78 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+
+        // ===== V3.32.1：購買清單新增「便利商店・超市」類別；地點填便利商店自動歸類；地點選單提供當地常見連鎖店 =====
+        var SG_CONV_PLACE_RE = /便利商店|便利店|超商|コンビニ|7-?11|7-?eleven|セブン|ファミマ|全家|family ?mart|ローソン|羅森|lawson|ミニストップ|ministop|超市|スーパー|業務|\bCU\b|GS25|emart|speedmart|kk ?mart|lotus|big ?c|萊爾富|hi-?life|ok ?mart|ok便利|cheers|fairprice|便利蜂|盒馬|百佳|惠康/i;
+        (function () {
+            if (SG_SHOP_CATS.some(c => c.k === 'conv')) return;
+            const conv = { k: 'conv', icon: '🏪', label: '便利商店・超市', bg: '#ecfdf5', bd: '#86d9b5', tx: '#047857', note: '購買地點填 7-Eleven、全家、LAWSON、超市…會自動歸到這裡；冷藏品記得當天吃完',
+                kw: /便利商店|超商|コンビニ|セブン|ファミマ|ローソン|SAVAS|プロテイン|蛋白飲|御飯糰|飯糰|おにぎり|炸雞君|からあげクン|ファミチキ|關東煮|おでん|プリン|布丁|ヨーグルト|優格|乳酸|冰淇淋|アイス|雪見|Pino|ハーゲンダッツ|哈根達斯|咖啡牛奶|コーヒー牛乳|便當|弁当|甜甜圈|ドーナツ/i,
+                subs: [['飲料・乳品', '蛋白飲、牛奶、茶、咖啡'], ['零食・甜點', '洋芋片、巧克力、布丁、冰品'], ['熟食・便當', '飯糰、炸雞、關東煮、便當'], ['限定・聯名', '季節限定、地區限定、聯名商品']] };
+            const at = SG_SHOP_CATS.findIndex(c => c.k === 'food');
+            SG_SHOP_CATS.splice(at + 1, 0, conv);
+        })();
+        // 自動分類：手動指定 > 購買地點是便利商店／超市 > 品名關鍵字
+        const __origShopCatOfV3201 = sgShopCatOf;
+        sgShopCatOf = function (it) {
+            if (it && it.cat && sgShopCatMeta(it.cat)) return it.cat;
+            if (it && SG_CONV_PLACE_RE.test(String(it.place || ''))) return 'conv';
+            return __origShopCatOfV3201.apply(this, arguments);
+        };
+        // 各國常見便利商店／超市，放進「購買地點」選單
+        var SG_CONV_CHAINS = {
+            JP: ['7-Eleven', 'FamilyMart 全家', 'LAWSON', 'MINISTOP', '唐吉訶德', '業務超市', '超市'],
+            KR: ['CU', 'GS25', '7-Eleven', 'emart24', 'E-Mart 超市', 'Olive Young'],
+            TW: ['7-ELEVEN', '全家', '萊爾富', 'OK mart', '全聯', '家樂福'],
+            MY: ['7-Eleven', 'FamilyMart', '99 Speedmart', 'KK Mart', 'Mydin 超市', 'Village Grocer 超市'],
+            SG: ['7-Eleven', 'Cheers', 'FairPrice 超市', 'Don Don Donki'],
+            TH: ['7-Eleven', 'FamilyMart', "Lotus's", 'Big C', 'Tops 超市'],
+            HK: ['7-Eleven', 'OK便利店', '百佳', '惠康', '萬寧'],
+            MO: ['7-Eleven', 'OK便利店', '來來超市'],
+            CN: ['全家', '羅森', '7-Eleven', '便利蜂', '盒馬鮮生', '超市'],
+            VN: ['Circle K', 'FamilyMart', 'WinMart', 'GS25'],
+            '': ['便利商店', '超市']
+        };
+        function sgConvChains() {
+            let cc = '';
+            try { cc = (typeof sgDestCountry === 'function' ? sgDestCountry(getCurrentPlan()) : '') || ''; } catch (e) {}
+            if (!cc) { try { cc = ({ JPY: 'JP', KRW: 'KR', TWD: 'TW', MYR: 'MY', SGD: 'SG', THB: 'TH', HKD: 'HK', MOP: 'MO', CNY: 'CN', VND: 'VN' })[getPlanCurrency(getCurrentPlan()).code] || ''; } catch (e) {} }
+            return SG_CONV_CHAINS[cc] || SG_CONV_CHAINS[''];
+        }
+        function sgConvFillDatalist() {
+            const dl = document.getElementById('shopPlaceList');
+            if (!dl) return;
+            const have = new Set(Array.from(dl.options).map(o => o.value));
+            sgConvChains().forEach(n => { if (!have.has(n)) dl.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(n)}" label="🏪 便利商店／超市"></option>`); });
+        }
+        const __origRenderShoppingListV3201 = renderShoppingList;
+        renderShoppingList = function () {
+            const r = __origRenderShoppingListV3201.apply(this, arguments);
+            try { sgConvFillDatalist(); } catch (e) {}
+            return r;
+        };
+        const __origOpenShoppingModalV3201 = openShoppingModal;
+        openShoppingModal = function () {
+            const r = __origOpenShoppingModalV3201.apply(this, arguments);
+            try { sgConvFillDatalist(); } catch (e) {}
+            return r;
+        };
+        // 編輯視窗：地點選了便利商店／超市、類別還沒選時，自動切到「便利商店・超市」
+        function sgConvAutoCat() {
+            const p = document.getElementById('shopPlaceInput'), c = document.getElementById('shopCatInput');
+            if (!p || !c || c.value) return;
+            if (SG_CONV_PLACE_RE.test(p.value || '')) { c.value = 'conv'; try { sgShopCatChange(); } catch (e) {} }
+        }
+        document.addEventListener('change', e => { if (e.target && e.target.id === 'shopPlaceInput') sgConvAutoCat(); });
+        document.addEventListener('input', e => { if (e.target && e.target.id === 'shopPlaceInput') sgConvAutoCat(); });
+        document.addEventListener('DOMContentLoaded', () => {
+            const c = document.getElementById('shopCatInput');
+            if (c && !c.querySelector('option[value="conv"]')) {
+                const ref = c.querySelector('option[value="home"]');
+                const o = document.createElement('option'); o.value = 'conv'; o.textContent = '🏪 便利商店・超市';
+                c.insertBefore(o, ref);
+            }
+        });
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
