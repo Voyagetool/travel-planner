@@ -5,6 +5,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
@@ -6120,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.33.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.33.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -20607,6 +20608,122 @@ const firebaseConfig = {
                 #sgEvToSpot > div{flex:1 1 220px;min-width:0;}
                 #sgEvToSpot span{color:#475569;}
                 #sgEvToSpot button{flex:0 0 auto;height:32px;padding:0 14px;border-radius:999px;border:none;background:#0284c7;color:#fff;font-weight:800;font-size:0.78rem;cursor:pointer;}
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.33.1：匯率按鈕改白底綠框；換算／加總合併成同一個面板、統一風格；手機兩顆浮動鈕都放右下；手機頁首避開狀態列模糊區 =====
+        var SG_FX_G = '#2b6b50';
+        function sgFxEnsureSkeleton() {
+            const p = document.getElementById('sgFxPanel');
+            if (!p || p.dataset.sk) return p;
+            p.dataset.sk = '1';
+            p.innerHTML = `<div class="h"><b id="sgFxTitle">匯率換算</b><button type="button" onclick="sgFxToggle(false)" title="關閉">✕</button></div>
+                <div class="tabs"><button type="button" id="sgFxTab-conv" class="on" onclick="sgFxTab('conv')">換算</button><button type="button" id="sgFxTab-sum" onclick="sgFxTab('sum')">加總（這餐／這些商品）</button></div>
+                <div id="sgFxConv"></div><div id="sgFxSum" style="display:none;"></div>`;
+            // 把原本的加總功能搬進來（沿用原本的計算與儲存）
+            const sum = document.getElementById('fxPane-sum');
+            if (sum) { sum.style.display = ''; document.getElementById('sgFxSum').appendChild(sum); }
+            return p;
+        }
+        var __sgFxTab = 'conv';
+        function sgFxTab(t) {
+            __sgFxTab = t === 'sum' ? 'sum' : 'conv';
+            const c = document.getElementById('sgFxConv'), s = document.getElementById('sgFxSum');
+            if (c) c.style.display = __sgFxTab === 'conv' ? '' : 'none';
+            if (s) s.style.display = __sgFxTab === 'sum' ? '' : 'none';
+            ['conv', 'sum'].forEach(k => { const b = document.getElementById('sgFxTab-' + k); if (b) b.classList.toggle('on', k === __sgFxTab); });
+            if (__sgFxTab === 'sum') { try { fxRenderRows(); } catch (e) {} }
+        }
+        sgFxRender = function () {
+            const plan = getCurrentPlan();
+            const p = sgFxEnsureSkeleton();
+            if (!p || !plan) return;
+            const c = getPlanCurrency(plan);
+            const name = String(c.name || c.code).replace(/^日圓$/, '日幣');
+            const t = document.getElementById('sgFxTitle'); if (t) t.textContent = `${name}匯率換算`;
+            const box = document.getElementById('sgFxConv');
+            const chips = sgFxChips(Number(c.rate) || 1);
+            const old = document.getElementById('sgFxAmt');
+            const keep = old ? old.value : String(chips[1]);
+            box.innerHTML = `<label class="l" for="sgFxAmt">輸入金額</label>
+                <div class="in"><span class="sym">${escapeHtml(c.symbol || c.code)}</span><input id="sgFxAmt" type="text" inputmode="decimal" value="${escapeHtml(keep)}" oninput="sgFxCalc()"></div>
+                <div class="hr"></div>
+                <div class="r"><span>台幣</span><b id="sgFxTwd">NT$ 0</b></div>
+                ${c.code === 'USD' ? '' : '<div class="r"><span>美金</span><b id="sgFxUsd">$ 0</b></div>'}
+                <div class="chips">${chips.map(n => `<button type="button" onclick="sgFxSet(${n})">${escapeHtml(c.symbol || '')}${sgFxFmt(n, 0)}</button>`).join('')}</div>
+                <div class="f"><span>1 ${escapeHtml(c.code)} ≈ NT$ ${c.rate}</span><span>更新：${plan._rateDate || '計畫設定值'}</span><button type="button" onclick="sgFxUpdateRate()" title="抓取最新匯率">↻ 更新</button></div>`;
+            sgFxCalc();
+            sgFxRefreshUsd(false).then(sgFxCalc);
+            sgFxTab(__sgFxTab);
+        };
+        sgFxToggle = function (force) {
+            const p = sgFxEnsureSkeleton();
+            if (!p) return;
+            const open = force === undefined ? !p.classList.contains('open') : !!force;
+            p.classList.toggle('open', open);
+            if (open) { sgFxRender(); if (__sgFxTab === 'conv') setTimeout(() => { const i = document.getElementById('sgFxAmt'); if (i) i.select(); }, 30); }
+        };
+        // 其他地方呼叫舊的加總面板時，改開新面板的加總分頁
+        fxTogglePanel = function (force) { if (force === false) return; sgFxToggle(true); sgFxTab('sum'); };
+        sgFxFabLabel = function () {
+            const b = document.getElementById('sgFxFab');
+            if (!b) return;
+            const c = getPlanCurrency(getCurrentPlan());
+            b.innerHTML = `<span class="ic">$</span><span class="t">${escapeHtml(c.symbol || c.code)} ↔ 匯率換算</span>`;
+        };
+        document.addEventListener('DOMContentLoaded', () => { try { sgFxEnsureSkeleton(); sgFxFabLabel(); } catch (e) {} });
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgFxFab{background:#fff !important;color:${SG_FX_G} !important;border:1.5px solid ${SG_FX_G} !important;}
+                #sgFxFab .ic{border-color:${SG_FX_G} !important;color:${SG_FX_G};}
+                #sgFxFab:hover{background:#f0f7f3 !important;}
+                #sgFxPanel{width:320px;border-color:#d6eadf !important;box-sizing:border-box;max-height:min(78vh,640px);overflow-y:auto;overflow-x:hidden;}
+                #sgFxPanel *{box-sizing:border-box;}
+                #sgFxPanel .h{border-bottom-color:#e3efe8 !important;}
+                #sgFxPanel .h b{color:#1f4d3a !important;}
+                #sgFxPanel .tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:6px;margin:0 0 14px;}
+                #sgFxPanel .tabs button{height:32px;padding:0 8px;border-radius:999px;border:1px solid #cfe3d8;background:#f8fafc;color:#475569;font-size:0.78rem;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                #sgFxPanel .tabs button.on{background:${SG_FX_G};border-color:${SG_FX_G};color:#fff;}
+                #sgFxPanel .l{display:block;margin:0 0 8px 0;padding-left:18px;}
+                #sgFxPanel .in{width:100%;height:46px;padding:0 18px;gap:6px;border-color:${SG_FX_G} !important;background:#ecf6f0 !important;}
+                #sgFxPanel .in .sym{flex:0 0 auto;}
+                #sgFxPanel .in input{width:100%;height:100%;padding:0;line-height:46px;}
+                #sgFxPanel .hr{background:${SG_FX_G} !important;}
+                #sgFxPanel .r{gap:10px;padding:12px 18px;}
+                #sgFxPanel .r span{flex:0 0 auto;}
+                #sgFxPanel .r b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;}
+                #sgFxPanel .chips{grid-template-columns:repeat(3,minmax(0,1fr));}
+                #sgFxPanel .chips button{border-color:#cfe3d8 !important;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                #sgFxPanel .chips button:hover{background:#f0f7f3 !important;}
+                #sgFxPanel .f{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px;line-height:1.5;}
+                #sgFxPanel .f button{color:${SG_FX_G} !important;padding:0;}
+                #sgFxPanel .f2{display:none;}
+                /* 加總分頁：同樣的圓角欄位與綠色系 */
+                #sgFxSum #fxPane-sum > div:first-child{font-size:0.74rem;color:#64748b;margin:0 0 10px 0 !important;padding:0 12px;line-height:1.5;}
+                #sgFxSum .fx-list-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 54px 26px;gap:6px;align-items:center;margin-bottom:8px;}
+                #sgFxSum .fx-list-row input{width:100%;min-width:0;height:36px;padding:0 12px;border:1px solid #cfe3d8;border-radius:999px;font-size:0.82rem;background:#fff;outline:none;}
+                #sgFxSum .fx-list-row input:focus{border-color:${SG_FX_G};}
+                #sgFxSum .fx-list-row input.nm{font-weight:500;}
+                #sgFxSum .fx-list-row input.am{text-align:right;font-weight:700;}
+                #sgFxSum .fx-cur{height:36px;width:100%;padding:0;border-radius:999px;border:1px solid #cfe3d8;background:#ecf6f0;color:${SG_FX_G};font-size:0.72rem;font-weight:800;cursor:pointer;}
+                #sgFxSum .fx-cur.twd{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;}
+                #sgFxSum .fx-x{height:36px;width:26px;border:none;background:transparent;color:#94a3b8;cursor:pointer;padding:0;}
+                #sgFxSum .fx-row{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px;}
+                #sgFxSum .fx-row .n-btn{height:30px;padding:0 12px;border-radius:999px;font-size:0.76rem;display:inline-flex;align-items:center;gap:5px;}
+                #sgFxSum .fx-total{padding:10px 14px;border-radius:14px;background:#ecf6f0;border:1px solid #cfe3d8;}
+                #sgFxSum .fx-total .big{font-size:1.1rem;font-weight:800;color:#1f4d3a;overflow-wrap:anywhere;}
+                @media (max-width:700px){
+                    /* 手機：匯率鈕縮成圓形，新增行程鈕移到右下、在匯率鈕上方 */
+                    #sgFxFab{width:46px !important;height:46px !important;padding:0 !important;justify-content:center;right:12px !important;bottom:138px !important;}
+                    #sgFxFab .t{display:none !important;}
+                    #sgFxFab .ic{border:none !important;font-size:1.05rem;}
+                    #okrMainPillNavbar .okr-navbar-right-actions, .okr-navbar-right-actions{left:auto !important;right:12px !important;bottom:194px !important;}
+                    #sgFxPanel{left:10px !important;right:10px !important;width:auto !important;bottom:194px !important;}
+                    /* 頁首避開 iPhone 狀態列與頂部模糊區 */
+                    .okr-top-header{padding-top:calc(env(safe-area-inset-top, 0px) + 18px) !important;}
+                }
             `;
             document.head.appendChild(st);
         })();
