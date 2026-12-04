@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.33.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.34.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -20724,6 +20724,113 @@ const firebaseConfig = {
                     /* 頁首避開 iPhone 狀態列與頂部模糊區 */
                     .okr-top-header{padding-top:calc(env(safe-area-inset-top, 0px) + 18px) !important;}
                 }
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.33.2：預計點餐串聯預算：人均消費依菜單自動計算（合計 ÷ 同行人數），同步到行程餐費、每日餐食預算、費用頁與支出計算機 =====
+        function sgMenuPP(plan, items) {
+            const t = sgMenuTotals(items);
+            if (!(t.total > 0)) return null;
+            const rate = Number(getPlanCurrency(plan).rate) || 1;
+            const raw = t.total / t.people;
+            return rate < 1 ? Math.round(raw) : Math.round(raw * 100) / 100;
+        }
+        // 依菜單更新所有餐廳的人均，並同步到行程與每日餐食；回傳是否有變動
+        function sgMenuCostSync(plan) {
+            if (!plan || !Array.isArray(plan.spotTips)) return false;
+            let changed = false;
+            plan.spotTips.forEach(s => {
+                if (!s || s.category !== 'food' || s.costFromMenu === false || !Array.isArray(s.menu) || !s.menu.length) return;
+                const pp = sgMenuPP(plan, s.menu);
+                if (pp === null) return;
+                if (Number(s.ticketCost) !== pp || s.ticketCurr !== 'LOCAL') { s.ticketCost = pp; s.ticketCurr = 'LOCAL'; changed = true; }
+                (plan.days || []).forEach(d => (d.events || []).forEach(ev => {
+                    if (!ev || ev.spotGuideId !== s.id) return;
+                    if (ev.mealType) { if (Number(ev.mealCostPP) !== pp) { ev.mealCostPP = pp; ev.cost = 0; changed = true; } }
+                    else if (Number(ev.cost) !== pp) { ev.cost = pp; changed = true; }
+                }));
+            });
+            if (changed) { try { syncMealsFromSpotGuides(plan); } catch (e) { console.warn(e); } }
+            return changed;
+        }
+        const __origRenderAllV3302 = renderAll;
+        renderAll = function () {
+            try { const p = getCurrentPlan(); if (sgMenuCostSync(p)) saveState(); } catch (e) { console.warn('菜單人均同步略過', e); }
+            return __origRenderAllV3302.apply(this, arguments);
+        };
+        // ---- 編輯視窗：「人均消費依預計點餐自動計算」開關 ----
+        function sgMenuApplyAutoToForm() {
+            if (!__sgMenuDraft.auto) return;
+            const pp = sgMenuPP(getCurrentPlan(), __sgMenuDraft.items);
+            if (pp === null) return;
+            const cur = document.getElementById('sgTicketCurr'), cost = document.getElementById('sgTicketCost');
+            if (cur) cur.value = 'LOCAL';
+            if (cost && String(cost.value) !== String(pp)) { cost.value = pp; try { onSgTicketFieldsChange(); } catch (e) {} }
+        }
+        function sgMenuToggleAuto(on) {
+            __sgMenuDraft.auto = !!on;
+            sgMenuApplyAutoToForm();
+            sgMenuSum();
+        }
+        sgMenuSum = function () {
+            const el = document.getElementById('sgMenuSum');
+            if (!el) return;
+            const plan = getCurrentPlan();
+            const t = sgMenuTotals(__sgMenuDraft.items);
+            const sym = getPlanCurrency(plan).symbol;
+            if (!(t.total > 0)) { el.innerHTML = ''; return; }
+            const pp = sgMenuPP(plan, __sgMenuDraft.items);
+            el.innerHTML = `<span>合計 <b>${sym}${t.total.toLocaleString()}</b>${t.people > 1 ? `・${t.people} 人平均 <b>${sym}${Number(pp).toLocaleString()}</b>` : ''}</span>
+                <label class="sg-menu-auto"><input type="checkbox" ${__sgMenuDraft.auto ? 'checked' : ''} onchange="sgMenuToggleAuto(this.checked)"> 人均消費依預計點餐自動計算</label>
+                <span class="sg-menu-autohint">${__sgMenuDraft.auto ? '會同步到當天餐食預算、費用與支出計算機；想自己填人均請取消勾選' : '目前使用上方手動填寫的人均消費'}</span>`;
+            sgMenuApplyAutoToForm();
+        };
+        const __origOpenSpotV3302 = openAddSpotGuideModal;
+        openAddSpotGuideModal = function (editIdx) {
+            const r = __origOpenSpotV3302.apply(this, arguments);
+            try {
+                const plan = getCurrentPlan();
+                const it = (editIdx !== null && editIdx !== undefined && editIdx >= 0) ? plan.spotTips[editIdx] : null;
+                __sgMenuDraft.auto = !(it && it.costFromMenu === false);
+                sgMenuSum();
+            } catch (e) {}
+            return r;
+        };
+        // 手動改人均時自動取消「依菜單計算」
+        document.addEventListener('input', e => {
+            if (!e.target || e.target.id !== 'sgTicketCost' || !e.isTrusted) return;
+            if (__sgMenuDraft.auto && sgMenuPP(getCurrentPlan(), __sgMenuDraft.items) !== null) { __sgMenuDraft.auto = false; sgMenuSum(); }
+        });
+        const __origSaveSpotV3302 = handleSaveSpotGuideSubmit;
+        handleSaveSpotGuideSubmit = function (e) {
+            const idx = parseInt((document.getElementById('sgEditIndex') || {}).value || '-1', 10);
+            const plan = getCurrentPlan();
+            const before = plan && plan.spotTips ? plan.spotTips.length : 0;
+            const auto = !!__sgMenuDraft.auto;
+            try { sgMenuApplyAutoToForm(); } catch (err) {}
+            const r = __origSaveSpotV3302.apply(this, arguments);
+            try {
+                const modal = document.getElementById('editSpotGuideModal');
+                if (modal && modal.classList.contains('active')) return r;
+                const list = (plan && plan.spotTips) || [];
+                const it = idx >= 0 ? list[idx] : (list.length > before ? list[list.length - 1] : null);
+                if (it && it.category === 'food') {
+                    if (auto) delete it.costFromMenu; else it.costFromMenu = false;
+                    sgMenuCostSync(plan);
+                    saveState();
+                    renderAll();
+                }
+            } catch (err) { console.warn(err); }
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-menu-sum{display:flex !important;flex-direction:column;align-items:flex-start !important;gap:4px !important;}
+                .sg-menu-auto{display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:700;color:#9a3412;cursor:pointer;margin:0;}
+                .sg-menu-auto input{width:15px;height:15px;margin:0;accent-color:#c2410c;}
+                .sg-menu-autohint{font-size:0.72rem;color:#64748b;font-weight:500;}
             `;
             document.head.appendChild(st);
         })();
