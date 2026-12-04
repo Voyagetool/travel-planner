@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.34.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.34.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -20834,6 +20834,94 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+
+        // ===== V3.34.1：當日預算視窗餐費標題不換行；取消「依菜單計算」時人均回到原本手動設定 =====
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .modal-body div[style*="grid-template-columns:1fr 240px"]{grid-template-columns:minmax(0,1fr) 300px !important;}
+                .modal-body label[id^="editMeta"][id$="CostLabel"]{white-space:nowrap;flex:0 0 auto;}
+                .modal-body label[id^="editMeta"][id$="CostLabel"] + div{flex:0 1 auto;min-width:0;}
+                @media (max-width:640px){ .modal-body div[style*="grid-template-columns:1fr 240px"]{grid-template-columns:minmax(0,1fr) !important;} }
+            `;
+            document.head.appendChild(st);
+            document.addEventListener('DOMContentLoaded', () => {
+                // 「點心飲料預算」縮短為「點心預算」，避免擠成兩行
+                document.querySelectorAll('label[id^="editMeta"][id$="CostLabel"]').forEach(l => { if (/點心飲料預算/.test(l.textContent)) l.textContent = '點心預算'; });
+            });
+        })();
+        // ---- 人均：記住手動設定的金額，取消自動計算時還原 ----
+        var SG_MANUAL_RESTORE = { 'plan-1791183096129': { '五代目 花山烏冬 銀座店': 1800, '和牛一頭燒肉 房家 大塚店': 8000, 'HARBS LUMINE EST新宿店': 2000, '海鮮丼 とびっちょ': 2000, '尾張屋 本店': 2000 } };
+        function sgRestoreManualMemory(plan) {
+            const m = plan && SG_MANUAL_RESTORE[plan.id];
+            if (!m || plan._manualPPRestoredV1) return false;
+            plan._manualPPRestoredV1 = true;
+            (plan.spotTips || []).forEach(s => { if (s && m[s.name] !== undefined && s.ticketCostManual === undefined) s.ticketCostManual = m[s.name]; });
+            return true;
+        }
+        const __origMenuCostSyncV3401 = sgMenuCostSync;
+        sgMenuCostSync = function (plan) {
+            if (window.__sgMenuSyncHold) return false; // 儲存過程中先暫停，等「依菜單／手動」設定寫好再同步
+            let ch = false;
+            try { ch = sgRestoreManualMemory(plan); } catch (e) {}
+            // 第一次被菜單覆蓋前，先記住原本手動填的人均
+            (plan && plan.spotTips || []).forEach(s => {
+                if (!s || s.category !== 'food' || s.costFromMenu === false || !Array.isArray(s.menu) || !s.menu.length || s.ticketCostManual !== undefined) return;
+                const pp = sgMenuPP(plan, s.menu);
+                if (pp !== null && Number(s.ticketCost) !== pp) { s.ticketCostManual = (s.ticketCost === undefined ? '' : s.ticketCost); ch = true; }
+            });
+            return __origMenuCostSyncV3401.apply(this, arguments) || ch;
+        };
+        const __origOpenSpotV3401 = openAddSpotGuideModal;
+        openAddSpotGuideModal = function (editIdx) {
+            const r = __origOpenSpotV3401.apply(this, arguments);
+            try {
+                const plan = getCurrentPlan();
+                const it = (editIdx !== null && editIdx !== undefined && editIdx >= 0) ? plan.spotTips[editIdx] : null;
+                __sgMenuDraft.manual = it ? (it.ticketCostManual !== undefined ? it.ticketCostManual : (it.costFromMenu === false ? it.ticketCost : '')) : '';
+            } catch (e) {}
+            return r;
+        };
+        sgMenuToggleAuto = function (on) {
+            __sgMenuDraft.auto = !!on;
+            if (!on) {
+                const v = __sgMenuDraft.manual;
+                const cost = document.getElementById('sgTicketCost');
+                if (cost && v !== undefined && v !== '' && v !== null) {
+                    cost.value = v;
+                    try { onSgTicketFieldsChange(); } catch (e) {}
+                    showToast('info', `人均已改回手動設定的 ${getPlanCurrency(getCurrentPlan()).symbol}${Number(v).toLocaleString()}`);
+                }
+            } else {
+                // 勾回自動前，先把目前手動金額記下來
+                const cost = document.getElementById('sgTicketCost');
+                if (cost && cost.value !== '') __sgMenuDraft.manual = cost.value;
+                sgMenuApplyAutoToForm();
+            }
+            sgMenuSum();
+        };
+        document.addEventListener('input', e => {
+            if (e.target && e.target.id === 'sgTicketCost' && e.isTrusted) __sgMenuDraft.manual = e.target.value;
+        });
+        const __origSaveSpotV3401 = handleSaveSpotGuideSubmit;
+        handleSaveSpotGuideSubmit = function (e) {
+            const idx = parseInt((document.getElementById('sgEditIndex') || {}).value || '-1', 10);
+            const plan = getCurrentPlan();
+            const before = plan && plan.spotTips ? plan.spotTips.length : 0;
+            const manual = __sgMenuDraft.manual;
+            window.__sgMenuSyncHold = true;
+            let r;
+            try { r = __origSaveSpotV3401.apply(this, arguments); } finally { window.__sgMenuSyncHold = false; }
+            try { if (sgMenuCostSync(plan)) { saveState(); renderAll(); } } catch (err) {}
+            try {
+                const modal = document.getElementById('editSpotGuideModal');
+                if (modal && modal.classList.contains('active')) return r;
+                const list = (plan && plan.spotTips) || [];
+                const it = idx >= 0 ? list[idx] : (list.length > before ? list[list.length - 1] : null);
+                if (it && it.category === 'food' && manual !== undefined && manual !== '' && manual !== null) { it.ticketCostManual = isNaN(Number(manual)) ? manual : Number(manual); saveState(); }
+            } catch (err) {}
+            return r;
+        };
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
