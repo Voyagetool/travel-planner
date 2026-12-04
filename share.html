@@ -6120,7 +6120,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.32.2</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.33.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -20427,6 +20427,189 @@ const firebaseConfig = {
             } catch (e) {}
             return r;
         };
+
+        // ===== V3.33.0：新匯率換算面板（輸入金額→台幣／美金、快速金額、匯率更新日）；新增行程可一鍵改用完整景點表單 =====
+        // ---- 匯率換算 ----
+        function sgFxUsdRate() {
+            try { const v = JSON.parse(localStorage.getItem('sg_fx_usd') || 'null'); if (v && v.rate) return v; } catch (e) {}
+            return { rate: 32.5, date: '' };
+        }
+        async function sgFxRefreshUsd(force) {
+            const cur = sgFxUsdRate();
+            const today = new Date().toISOString().slice(0, 10);
+            if (!force && cur.date === today) return cur;
+            try { const r = await fetchOnlineExchangeRate('USD'); if (r && r.success && r.rate) { const v = { rate: r.rate, date: today }; localStorage.setItem('sg_fx_usd', JSON.stringify(v)); return v; } } catch (e) {}
+            return cur;
+        }
+        function sgFxChips(rate) {
+            if (rate < 0.01) return [10000, 50000, 100000, 200000, 500000, 1000000];
+            if (rate < 0.1) return [1000, 5000, 10000, 30000, 50000, 100000];
+            if (rate < 1) return [500, 1000, 3000, 5000, 10000, 50000];
+            if (rate < 10) return [10, 50, 100, 200, 500, 1000];
+            return [10, 20, 50, 100, 200, 500];
+        }
+        function sgFxFmt(n, d) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: 0 }); }
+        function sgFxCalc() {
+            const plan = getCurrentPlan();
+            const c = getPlanCurrency(plan);
+            const v = parseFloat(String((document.getElementById('sgFxAmt') || {}).value || '').replace(/,/g, '')) || 0;
+            const twd = v * (Number(c.rate) || 0);
+            const usd = sgFxUsdRate();
+            const t = document.getElementById('sgFxTwd'), u = document.getElementById('sgFxUsd');
+            if (t) t.textContent = 'NT$ ' + sgFxFmt(Math.round(twd), 0);
+            if (u) u.textContent = '$ ' + sgFxFmt(usd.rate ? twd / usd.rate : 0, 3);
+        }
+        function sgFxSet(n) { const i = document.getElementById('sgFxAmt'); if (i) { i.value = n; sgFxCalc(); } }
+        function sgFxRender() {
+            const plan = getCurrentPlan();
+            const c = getPlanCurrency(plan);
+            const p = document.getElementById('sgFxPanel');
+            if (!p || !plan) return;
+            const name = String(c.name || c.code).replace(/^日圓$/, '日幣');
+            const usdRow = c.code === 'USD' ? '' : `<div class="r"><span>美金</span><b id="sgFxUsd">$ 0</b></div>`;
+            const date = plan._rateDate || '';
+            p.innerHTML = `<div class="h"><b>${escapeHtml(name)}匯率換算</b><button type="button" onclick="sgFxToggle(false)" title="關閉">✕</button></div>
+                <label class="l">輸入金額</label>
+                <div class="in"><span>${escapeHtml(c.symbol || c.code)}</span><input id="sgFxAmt" type="text" inputmode="decimal" value="${sgFxChips(Number(c.rate) || 1)[1]}" oninput="sgFxCalc()"></div>
+                <div class="hr"></div>
+                <div class="r"><span>台幣</span><b id="sgFxTwd">NT$ 0</b></div>
+                ${usdRow}
+                <div class="chips">${sgFxChips(Number(c.rate) || 1).map(n => `<button type="button" onclick="sgFxSet(${n})">${escapeHtml(c.symbol || '')}${sgFxFmt(n, 0)}</button>`).join('')}</div>
+                <div class="f">匯率 1 ${escapeHtml(c.code)} ≈ NT$ ${c.rate}｜更新：${date || '計畫設定值'} <button type="button" onclick="sgFxUpdateRate()" title="抓取最新匯率">↻ 更新</button></div>
+                <div class="f2"><a href="javascript:void(0)" onclick="sgFxToggle(false); fxTogglePanel(true)">多筆加總計算 ›</a></div>`;
+            sgFxCalc();
+            sgFxRefreshUsd(false).then(sgFxCalc);
+        }
+        async function sgFxUpdateRate() {
+            const plan = getCurrentPlan();
+            const c = getPlanCurrency(plan);
+            if (!plan || c.code === 'TWD' || c.code === 'CUSTOM') { showToast('info', c.code === 'CUSTOM' ? '自訂幣別請到計畫設定修改匯率' : '台幣不需換算'); return; }
+            try {
+                const r = await fetchOnlineExchangeRate(c.code);
+                if (r && r.success && r.rate) { plan.exchangeRate = r.rate; plan._rateDate = new Date().toISOString().slice(0, 10); saveState(); renderAll(); showToast('success', `已更新匯率：1 ${c.code} ≈ NT$ ${r.rate}`); }
+                else showToast('warning', '暫時抓不到最新匯率，請稍後再試');
+            } catch (e) { showToast('warning', '暫時抓不到最新匯率，請稍後再試'); }
+            await sgFxRefreshUsd(true);
+            sgFxRender();
+        }
+        function sgFxToggle(force) {
+            const p = document.getElementById('sgFxPanel');
+            if (!p) return;
+            const open = force === undefined ? !p.classList.contains('open') : !!force;
+            p.classList.toggle('open', open);
+            if (open) { try { fxTogglePanel(false); } catch (e) {} sgFxRender(); setTimeout(() => { const i = document.getElementById('sgFxAmt'); if (i) i.select(); }, 30); }
+        }
+        function sgFxFabLabel() {
+            const b = document.getElementById('sgFxFab');
+            if (!b) return;
+            const c = getPlanCurrency(getCurrentPlan());
+            b.innerHTML = `<span class="ic">$</span><span class="t">${escapeHtml(c.symbol || c.code)} ↔ 匯率換算</span>`;
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            if (document.getElementById('sgFxFab')) return;
+            document.body.insertAdjacentHTML('beforeend', `<button id="sgFxFab" type="button" onclick="sgFxToggle()" title="匯率換算"></button><div id="sgFxPanel" role="dialog" aria-label="匯率換算"></div>`);
+            sgFxFabLabel();
+        });
+        document.addEventListener('click', e => {
+            const p = document.getElementById('sgFxPanel');
+            if (p && p.classList.contains('open') && !e.target.closest('#sgFxPanel, #sgFxFab')) p.classList.remove('open');
+        });
+        const __origRenderAllV3300 = renderAll;
+        renderAll = function () {
+            const r = __origRenderAllV3300.apply(this, arguments);
+            try { sgFxFabLabel(); const p = document.getElementById('sgFxPanel'); if (p && p.classList.contains('open')) sgFxRender(); } catch (e) {}
+            return r;
+        };
+
+        // ---- 新增行程：景點／餐廳／購物可一鍵改用完整景點表單（資料一次填好，存檔自動排入當天） ----
+        function sgEvFormSync() {
+            const sel = document.getElementById('eventTypeSelect');
+            if (!sel) return;
+            let box = document.getElementById('sgEvToSpot');
+            if (!box) {
+                const row = sel.closest('.form-row') || sel.closest('.form-group');
+                if (!row) return;
+                row.insertAdjacentHTML('afterend', `<div id="sgEvToSpot"><div><b>📍 這是景點／餐廳／購物嗎？</b><br><span>改用完整表單，可以一次填好營業時間、票價、預約時段、料理類型與預計點餐；存檔後一樣會排入這一天。</span></div><button type="button" onclick="sgEventToSpotForm()">改用完整景點表單 →</button></div>`);
+                box = document.getElementById('sgEvToSpot');
+            }
+            const editing = parseInt((document.getElementById('eventEditIndex') || {}).value || '-1', 10) >= 0;
+            box.style.display = (!editing && ['spot', 'food', 'shopping'].includes(sel.value)) ? '' : 'none';
+        }
+        function sgEvFormTime() {
+            const custom = document.getElementById('customTimeInputBox');
+            if (custom && custom.style.display !== 'none') {
+                const m = String((document.getElementById('eventTimeStr') || {}).value || '').match(/(\d{1,2}:\d{2})(?:\s*-\s*(\d{1,2}:\d{2}))?/);
+                return { s: m ? m[1] : '', e: m && m[2] ? m[2] : '' };
+            }
+            const g = id => (document.getElementById(id) || {}).value || '';
+            const hasEnd = (document.getElementById('eventHasEndTime') || {}).checked !== false;
+            return { s: `${g('timeStartHour') || '09'}:${g('timeStartMin') || '00'}`, e: hasEnd ? `${g('timeEndHour') || '11'}:${g('timeEndMin') || '00'}` : '' };
+        }
+        function sgEventToSpotForm() {
+            const plan = getCurrentPlan();
+            const g = id => String((document.getElementById(id) || {}).value || '').trim();
+            const type = g('eventTypeSelect');
+            const day = parseInt(g('eventTargetDay') || '1', 10);
+            const d = { title: g('eventTitleStr'), loc: g('eventLocStr'), notes: g('eventNotesStr'), cost: g('eventCostNum'), t: sgEvFormTime() };
+            closeModal('addEventModal');
+            openAddSpotGuideModal(-1);
+            try {
+                sgSetKind(type === 'food' ? 'food' : (type === 'shopping' ? 'dept' : 'sight'));
+                const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== '') el.value = v; };
+                set('sgNameInput', d.title);
+                set('sgAddressInput', d.loc);
+                set('sgScheduleNoteInput', d.notes);
+                if (Number(d.cost) > 0) { set('sgTicketCost', d.cost); try { onSgTicketFieldsChange(); } catch (e) {} }
+                const ymd = sgYmdFromDayNum(plan, day);
+                if (ymd) selectSgCalendarDate('visit', ymd);
+                if (d.t.s) setSg24hPairValues('sgVisitStartHour', 'sgVisitStartMin', d.t.s);
+                if (d.t.e) setSg24hPairValues('sgVisitEndHour', 'sgVisitEndMin', d.t.e);
+                const cb = document.getElementById('sgScheduledCheck'); if (cb) cb.checked = true;
+                try { updateSgScheduledDayStatusUI(); } catch (e) {}
+                try { sgStayRender(); } catch (e) {}
+                const n = document.getElementById('sgNameInput'); if (n && !d.title) n.focus();
+                showToast('info', `已帶入行程資訊（第 ${day} 天 ${d.t.s}${d.t.e ? '–' + d.t.e : ''}），補上其他資訊後儲存即可排入行程`);
+            } catch (e) { console.warn('帶入景點表單失敗', e); }
+        }
+        document.addEventListener('change', e => { if (e.target && e.target.id === 'eventTypeSelect') sgEvFormSync(); });
+        const __origOpenAddEventV3300 = openAddEventModal;
+        openAddEventModal = function () { const r = __origOpenAddEventV3300.apply(this, arguments); try { sgEvFormSync(); } catch (e) {} return r; };
+        const __origOpenEditEventV3300 = openEditEventModal;
+        openEditEventModal = function () { const r = __origOpenEditEventV3300.apply(this, arguments); try { sgEvFormSync(); } catch (e) {} return r; };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #fxFab{display:none !important;}
+                #sgFxFab{position:fixed;right:18px;bottom:22px;z-index:9990;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 8px;border-radius:999px;border:1.5px solid #1f2937;background:#fff;color:#111827;font-weight:800;font-size:0.86rem;box-shadow:0 6px 18px rgba(15,23,42,.15);cursor:pointer;}
+                #sgFxFab .ic{width:26px;height:26px;border-radius:50%;border:1.5px solid #1f2937;display:inline-flex;align-items:center;justify-content:center;font-size:0.8rem;}
+                #sgFxPanel{display:none;position:fixed;right:18px;bottom:76px;z-index:9991;width:300px;background:#fff;border-radius:14px;box-shadow:0 14px 40px rgba(15,23,42,.18);border:1px solid #e5e7eb;padding:16px 18px 12px;font-family:inherit;}
+                #sgFxPanel.open{display:block;}
+                #sgFxPanel .h{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid #eef0f2;margin-bottom:12px;}
+                #sgFxPanel .h b{font-size:1.02rem;letter-spacing:.06em;color:#111827;}
+                #sgFxPanel .h button{border:none;background:transparent;font-size:1rem;color:#374151;cursor:pointer;}
+                #sgFxPanel .l{display:block;font-size:0.8rem;color:#4b5563;margin-bottom:8px;}
+                #sgFxPanel .in{display:flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:999px;border:1.5px solid #1f2937;background:#e6eef2;}
+                #sgFxPanel .in span{font-weight:800;color:#111827;}
+                #sgFxPanel .in input{flex:1;min-width:0;border:none;background:transparent;outline:none;font-size:1.05rem;font-weight:700;color:#111827;}
+                #sgFxPanel .hr{height:1.5px;background:#1f2937;margin:16px 0 4px;}
+                #sgFxPanel .r{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eef0f2;font-size:0.86rem;color:#4b5563;}
+                #sgFxPanel .r b{font-size:1.1rem;color:#111827;}
+                #sgFxPanel .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px;}
+                #sgFxPanel .chips button{height:34px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-size:0.8rem;color:#374151;cursor:pointer;}
+                #sgFxPanel .chips button:hover{background:#f3f4f6;}
+                #sgFxPanel .f{text-align:center;font-size:0.72rem;color:#6b7280;}
+                #sgFxPanel .f button{border:none;background:transparent;color:#0f766e;font-weight:700;cursor:pointer;font-size:0.72rem;}
+                #sgFxPanel .f2{text-align:center;margin-top:6px;font-size:0.74rem;}
+                #sgFxPanel .f2 a{color:#64748b;text-decoration:none;}
+                @media (max-width:700px){ #sgFxFab{right:12px;bottom:138px;height:40px;} #sgFxFab .t{font-size:0.78rem;} #sgFxPanel{left:10px;right:10px;width:auto;bottom:186px;} }
+                @media print{#sgFxFab,#sgFxPanel{display:none !important;}}
+                #sgEvToSpot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px dashed #7dd3fc;background:#f0f9ff;font-size:0.78rem;color:#0f172a;}
+                #sgEvToSpot > div{flex:1 1 220px;min-width:0;}
+                #sgEvToSpot span{color:#475569;}
+                #sgEvToSpot button{flex:0 0 auto;height:32px;padding:0 14px;border-radius:999px;border:none;background:#0284c7;color:#fff;font-weight:800;font-size:0.78rem;cursor:pointer;}
+            `;
+            document.head.appendChild(st);
+        })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
