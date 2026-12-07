@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.35.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.35.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -6878,10 +6878,7 @@
                         <input type="text" id="newPlanSubtitle" class="form-input" placeholder="例如：2026.04 ‧ 2人同行 ‧ 美食購物與富士山巡遊">
                     </div>
                     <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">代表 Emoji 圖標</label>
-                            <input type="text" id="newPlanEmoji" class="form-input" value="✈️" maxlength="4">
-                        </div>
+                        <input type="hidden" id="newPlanEmoji" value="✈️">
                         <div class="form-group">
                             <label class="form-label">行程天數</label>
                             <input type="number" id="newPlanDaysCount" class="form-input" value="5" min="1" max="60" oninput="handleNewPlanDaysManualInput(this.value)">
@@ -6957,11 +6954,8 @@
                         <label class="form-label">副標題</label>
                         <input type="text" id="basePlanSubtitle" class="form-input">
                     </div>
-                    <div class="form-row" style="display:grid; grid-template-columns: 100px 140px 1fr; gap:10px;">
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label class="form-label">代表 Emoji</label>
-                            <input type="text" id="basePlanEmoji" class="form-input" style="text-align:center;">
-                        </div>
+                    <div class="form-row" style="display:grid; grid-template-columns: 110px minmax(0,1fr); gap:10px;">
+                        <input type="hidden" id="basePlanEmoji">
                         <div class="form-group" style="margin-bottom:0;">
                             <label class="form-label"><i class="fa-solid fa-users" style="color:#ea580c;"></i> 同行人數 (人)</label>
                             <input type="number" id="basePlanMemberCount" class="form-input" min="1" max="99" step="1" required style="font-weight:800; color:#ea580c; text-align:center;" placeholder="4">
