@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.34.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.35.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21961,6 +21961,95 @@ const firebaseConfig = {
             } catch (err) {}
             return r;
         };
+
+        // ===== V3.34.2：手機頁首再往下避開頂部模糊；計畫設定移除 Emoji、人數與成員同列；行事曆點選更順（手機不再要點兩次、可直接改出發或回程日）；住宿日期欄不超出 =====
+        // ---- 行事曆：手機的 hover 會重繪畫面導致第一次點擊失效，觸控裝置不處理 hover ----
+        var __sgTouchUI = window.matchMedia && window.matchMedia('(hover: none)').matches;
+        const __origBcalHoverV3402 = onBookingDayHover;
+        onBookingDayHover = function () { if (__sgTouchUI) return; return __origBcalHoverV3402.apply(this, arguments); };
+        // ---- 已有完整區間時，點一下就直接修改出發或回程日（不必重選整段） ----
+        const __origBcalClickV3402 = onBookingDayClick;
+        onBookingDayClick = function (mode, ymd, ev) {
+            const st = bcalState[mode];
+            if (st && !st.pickingEnd && st.startDate && st.endDate) {
+                if (ev) ev.stopPropagation();
+                let side = st.editSide || '';
+                if (!side) {
+                    if (ymd < st.startDate) side = 'start';
+                    else if (ymd > st.endDate) side = 'end';
+                    else side = (bcalDiffDaysInclusive(st.startDate, ymd) <= bcalDiffDaysInclusive(ymd, st.endDate)) ? 'start' : 'end';
+                }
+                if (side === 'start') { st.startDate = ymd; if (st.endDate < ymd) st.endDate = ymd; }
+                else { st.endDate = ymd; if (st.startDate > ymd) st.startDate = ymd; }
+                st.editSide = '';
+                st.hoverDate = '';
+                syncBookingCalendarOutputs(mode);
+                renderBookingCalendarUI(mode);
+                sgBcalMarkSide(mode);
+                return;
+            }
+            return __origBcalClickV3402.apply(this, arguments);
+        };
+        function sgBcalMarkSide(mode) {
+            const st = bcalState[mode] || {};
+            ['Start', 'End'].forEach(k => { const el = document.getElementById(`bcalSlot${k}_${mode}`); if (el) el.classList.toggle('sg-edit-side', st.editSide === k.toLowerCase()); });
+            let hint = document.getElementById('sgBcalHint_' + mode);
+            const wrap = document.getElementById('bcalWrapper_' + mode);
+            if (!hint && wrap) { wrap.insertAdjacentHTML('afterend', `<div id="sgBcalHint_${mode}" class="sg-bcal-hint"></div>`); hint = document.getElementById('sgBcalHint_' + mode); }
+            if (hint) hint.textContent = st.editSide === 'start' ? '請在月曆點選新的出發日' : (st.editSide === 'end' ? '請在月曆點選新的回程日' : (st.startDate && st.endDate ? '小技巧：點上方「出發」或「回程」再點日期，只改那一天；直接點日期也會自動判斷要改哪一端' : ''));
+        }
+        // 點「出發／回程」欄位：指定接下來要改哪一端
+        document.addEventListener('click', e => {
+            const slot = e.target.closest && e.target.closest('[id^="bcalSlotStart_"], [id^="bcalSlotEnd_"]');
+            if (!slot) return;
+            const m = slot.id.match(/^bcalSlot(Start|End)_(.+)$/);
+            const st = m && bcalState[m[2]];
+            if (!st) return;
+            if (st.startDate && st.endDate && !st.pickingEnd) {
+                st.editSide = m[1].toLowerCase();
+                setTimeout(() => { if (!st.isOpen) toggleBookingCalendar(m[2], true); sgBcalMarkSide(m[2]); }, 0);
+            }
+        }, true);
+        const __origInitBcalV3402 = initBookingCalendar;
+        initBookingCalendar = function (mode) { const r = __origInitBcalV3402.apply(this, arguments); try { if (bcalState[mode]) bcalState[mode].editSide = ''; sgBcalMarkSide(mode); } catch (e) {} return r; };
+        // ---- 計畫設定：移除代表 Emoji，同行人數與成員備註同一列 ----
+        document.addEventListener('DOMContentLoaded', () => {
+            const em = document.getElementById('basePlanEmoji');
+            const g = em && em.closest('.form-group');
+            if (g) g.style.display = 'none';
+            const row = g && g.parentElement;
+            if (row) { row.style.gridTemplateColumns = '120px minmax(0,1fr)'; row.classList.add('sg-base-people-row'); }
+        });
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                html body #editPlanBaseModal .modal-body .form-row.sg-base-people-row, .sg-base-people-row{display:grid !important;grid-template-columns:110px minmax(0,1fr) !important;gap:10px !important;}
+                .sg-base-people-row > .form-group{min-width:0;}
+                .sg-bcal-hint{font-size:0.72rem;color:#64748b;margin:4px 2px 0;line-height:1.5;}
+                .bcal-slot.sg-edit-side{outline:2px solid #2f6fed;outline-offset:-2px;border-radius:10px;background:#eef4ff;}
+                .bcal-trigger-bar{min-width:0;max-width:100%;box-sizing:border-box;}
+                .bcal-slot{min-width:0;}
+                .bcal-slot-value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                #editHotelModal .form-row > *{min-width:0 !important;}
+                #editHotelModal input[type="date"]{display:block;width:100% !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;-webkit-appearance:none;appearance:none;min-height:40px;text-align:left;}
+                #editHotelModal input[type="date"]::-webkit-date-and-time-value{text-align:left;}
+                @media (max-width:700px){
+                    .okr-top-header{padding-top:calc(env(safe-area-inset-top, 0px) + 40px) !important;}
+                    .bcal-trigger-bar{gap:4px !important;padding-left:8px !important;padding-right:8px !important;}
+                    .bcal-slot-value{font-size:0.86rem !important;display:flex !important;flex-wrap:wrap;align-items:center;gap:2px 6px;white-space:normal !important;overflow:visible !important;}
+                    .bcal-slot-label{font-size:0.68rem !important;white-space:nowrap;}
+                    .bcal-trigger-bar{display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px;align-items:center;}
+                    .bcal-trigger-bar .bcal-slot{grid-row:1;}
+                    .bcal-trigger-bar .bcal-center-badge{grid-row:2;grid-column:1 / -1;justify-self:center;flex-direction:row !important;gap:6px;}
+                    .bcal-trigger-bar .bcal-center-badge .bcal-arrow-icon{display:none !important;}
+                    .bcal-chevron-box{display:none !important;}
+                    #editPlanBaseModal .modal-body{overflow-x:hidden;}
+                    #editPlanBaseModal .form-row{min-width:0;}
+                    #editPlanBaseModal .form-group[style*="width: 175px"]{width:140px !important;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
