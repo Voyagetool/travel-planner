@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.35.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.35.2</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21005,6 +21005,48 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+
+        // ===== V3.35.2：頁首精簡：移除重複的「設定」（保留標題旁鉛筆、點副標列也能編輯）；雲端狀態縮短；副標列維持一行 =====
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .okr-meta-edit-hint{display:none !important;}
+                .okr-subtitle-meta-row{cursor:pointer;}
+                .okr-subtitle-meta-row:hover strong{text-decoration:underline dotted #94a3b8;}
+                @media (min-width:701px){
+                    .okr-subtitle-meta-row{flex-wrap:nowrap !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+                    .okr-subtitle-meta-row > span{flex:0 0 auto;}
+                    .okr-subtitle-meta-row #pageSubtitleText{flex:0 0 auto;}
+                    .okr-subtitle-meta-row > span:last-of-type{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+                    .okr-brand-left, .okr-title-stack{min-width:0;}
+                    .okr-header-actions{gap:6px !important;flex-wrap:nowrap !important;}
+                    .okr-header-actions .okr-action-pill{padding-left:10px !important;padding-right:10px !important;white-space:nowrap;}
+                }
+                /* 寬度不夠時，「空白範本」「支出計算機」只留圖示（滑鼠移上去有說明），讓副標列完整顯示 */
+                @media (min-width:701px) and (max-width:1480px){
+                    .okr-header-actions a.mint-outline .topbar-btn-text, .okr-header-actions a.purple-outline .topbar-btn-text{display:none !important;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
+        // 雲端狀態只顯示「雲端已同步 10:36」，完整說明放在滑鼠提示
+        const __origCloudUIV3502 = updateCloudStatusUI;
+        updateCloudStatusUI = function (status, labelText) {
+            const r = __origCloudUIV3502.apply(this, arguments);
+            try {
+                const t = document.getElementById('cloudStatusText'), btn = document.getElementById('cloudSyncStatusBtn');
+                const full = String(labelText || (t && t.textContent) || '');
+                if (btn) btn.title = full + '（點擊設定雲端同步）';
+                if (t && window.innerWidth > 700) {
+                    const tm = full.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
+                    let short = full.replace(/[🟢🔄⚠️☁️]/gu, '').trim();
+                    if (/已即時同步|已同步/.test(full)) short = '雲端已同步' + (tm ? ' ' + tm[1] : '');
+                    else if (/同步中/.test(full)) short = '同步中…';
+                    t.textContent = short;
+                }
+            } catch (e) {}
+            return r;
+        };
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
