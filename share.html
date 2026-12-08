@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.36.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.36.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21220,6 +21220,36 @@ const firebaseConfig = {
                 .plan-status-btn.planning, .plan-status-tag.planning { background:#fff8e1; color:#a16207; border-color:#fde68a; }
                 .plan-status-btn.done, .plan-status-tag.done { background:#f1f5f9; color:#64748b; border-color:#d5dde6; }
                 .plan-status-menu { min-width:220px; }
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.36.1：狀態選單精簡：「依日期自動」改為單行小字（說明移到滑鼠提示）；兩個下拉選單不再同時展開 =====
+        const __origRenderPlanStatusUIV3361 = renderPlanStatusUI;
+        renderPlanStatusUI = function () {
+            const r = __origRenderPlanStatusUIV3361.apply(this, arguments);
+            try {
+                const b = document.querySelector('#planStatusMenu .plan-status-opt[data-mode="auto"]');
+                if (b && !b.classList.contains('compact')) {
+                    b.classList.add('compact');
+                    b.innerHTML = '<span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span>';
+                    b.title = '回程日過後自動變成已完成，之前為安排中';
+                }
+            } catch (e) {}
+            return r;
+        };
+        const __origTogglePlanPickerV3361 = togglePlanPicker;
+        togglePlanPicker = function () {
+            try { closePlanStatusMenu(); } catch (e) {}
+            return __origTogglePlanPickerV3361.apply(this, arguments);
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .plan-status-opt { white-space:nowrap; }
+                .plan-status-opt.compact { margin-top:4px; padding:6px 12px; border-top:1px solid #eef2f6; border-radius:0 0 12px 12px; font-size:0.72rem; font-weight:600; color:#64748b; }
+                .plan-status-opt.compact i { font-size:0.68rem; }
+                .plan-status-opt.compact.on { color:#1f5f78; }
             `;
             document.head.appendChild(st);
         })();
