@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.35.2</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.36.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -22078,6 +22078,182 @@ const firebaseConfig = {
             } catch (e) {}
             return r;
         };
+
+        // ===== V3.36.0：票券區塊切換計畫時重新繪製（修正新計畫看到其他計畫的票券）＋ 混入資料歸回原計畫 =====
+        // 原因：票券資料本來就存在各計畫自己的 plan.majorTransports，但 renderAll() 只重畫交通區，
+        // 沒有重畫「票券、體驗與通訊」，切換或新增計畫後畫面仍殘留上一個計畫的卡片。
+        function sgPlanCreatedMs(p) { const m = String((p && p.id) || '').match(/^plan-(\d{12,})$/); return m ? Number(m[1]) : 0; }
+        function sgMtCreatedMs(it) { const m = String((it && it.id) || '').match(/^mt-(\d{12,})/); return m ? Number(m[1]) : 0; }
+        function sgPlanYmdRange(p) {
+            try { const info = buildPlanDateToDayMap(p); return { s: info.startYmd || '', e: info.endYmd || '' }; } catch (e) { return { s: '', e: '' }; }
+        }
+        function sgYmdInPlan(p, ymd) { const r = sgPlanYmdRange(p); return !!(ymd && r.s && r.e && ymd >= r.s && ymd <= r.e); }
+        // 回傳搬移／移除的筆數；只動「明顯不屬於該計畫」的預訂項目
+        function sgRepairCrossPlanMt() {
+            if (!appState || !appState.plans) return 0;
+            const plans = Object.values(appState.plans).filter(p => p && Array.isArray(p.majorTransports));
+            let fixed = 0;
+            const dropFrom = (p, id) => {
+                p.majorTransports = p.majorTransports.filter(x => !(x && x.id === id));
+                (p.days || []).forEach(d => { if (Array.isArray(d.events)) d.events = d.events.filter(ev => ev.majorTransId !== id); });
+            };
+            // 1. 同一筆（相同 id）出現在多個計畫：保留在使用日期落在行程期間的計畫，否則保留在最早建立的計畫
+            const holders = {};
+            plans.forEach(p => p.majorTransports.forEach(it => { if (it && it.id) (holders[it.id] = holders[it.id] || []).push(p); }));
+            Object.keys(holders).forEach(id => {
+                const hs = holders[id].filter((p, i, a) => a.indexOf(p) === i);
+                if (hs.length < 2) return;
+                const it = hs[0].majorTransports.find(x => x && x.id === id);
+                const inRange = hs.filter(p => sgYmdInPlan(p, it && it.useDate));
+                const owner = inRange.length === 1 ? inRange[0] : hs.slice().sort((a, b) => (sgPlanCreatedMs(a) || 0) - (sgPlanCreatedMs(b) || 0))[0];
+                hs.forEach(p => { if (p !== owner) { dropFrom(p, id); fixed++; } });
+            });
+            // 2. 項目建立時間早於計畫建立時間、且使用日期不在本計畫期間 → 搬回日期相符且當時已存在的那個計畫
+            plans.forEach(p => {
+                const pMs = sgPlanCreatedMs(p);
+                if (!pMs) return;
+                p.majorTransports.slice().forEach(it => {
+                    const mMs = sgMtCreatedMs(it);
+                    if (!it || !mMs || mMs >= pMs || !it.useDate || sgYmdInPlan(p, it.useDate)) return;
+                    const cands = plans.filter(q => q !== p && sgYmdInPlan(q, it.useDate) && (!sgPlanCreatedMs(q) || sgPlanCreatedMs(q) <= mMs));
+                    if (cands.length !== 1) return;
+                    const q = cands[0];
+                    if (!q.majorTransports.some(x => x && x.id === it.id)) q.majorTransports.push(it);
+                    dropFrom(p, it.id);
+                    fixed++;
+                });
+            });
+            if (fixed) console.warn(`已將 ${fixed} 筆混入其他計畫的預訂項目歸回原計畫`);
+            return fixed;
+        }
+        let __sgTicketPlanId = null;
+        const __origRenderAllV3360 = renderAll;
+        renderAll = function () {
+            try { if (sgRepairCrossPlanMt()) saveState(true); } catch (e) { console.warn('預訂項目歸位失敗', e); }
+            const r = __origRenderAllV3360.apply(this, arguments);
+            try {
+                if (__sgTicketPlanId !== appState.activePlanId) { __sgTicketPlanId = appState.activePlanId; sgTicketTag = 'all'; }
+                renderTicketServicesSection();
+            } catch (e) { console.warn('票券區塊顯示失敗', e); }
+            return r;
+        };
+
+        // ===== V3.36.0：行程狀態改為三種（🟢 進行中／🟡 安排中／⚪ 已完成）＋ 依日期自動 =====
+        const SG_PLAN_ST = {
+            going: { t: '進行中', dot: '🟢', sub: '確定會出發' },
+            planning: { t: '安排中', dot: '🟡', sub: '還不確定、還在考慮' },
+            done: { t: '已完成', dot: '⚪', sub: '' }
+        };
+        function sgPlanIsPast(plan) {
+            try {
+                const info = buildPlanDateToDayMap(plan);
+                const n = new Date();
+                const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+                return !!(info.endYmd && info.endYmd < today);
+            } catch (e) { return false; }
+        }
+        function sgPlanStatusMode(plan) {
+            const s = plan && plan.status;
+            if (s === 'active') return 'going';
+            return (s === 'going' || s === 'planning' || s === 'done') ? s : 'auto';
+        }
+        // 規則：手動「已完成」「安排中」照設定；「進行中」與「依日期自動」在回程日過後自動變成已完成；自動模式回程前為安排中
+        getPlanStatus = function (plan) {
+            if (!plan) return { key: 'planning', auto: true };
+            const mode = sgPlanStatusMode(plan);
+            if (mode === 'done' || mode === 'planning') return { key: mode, auto: false };
+            const past = sgPlanIsPast(plan);
+            if (mode === 'going') return past ? { key: 'done', auto: true } : { key: 'going', auto: false };
+            return { key: past ? 'done' : 'planning', auto: true };
+        };
+        function sgPlanStLabel(key) { const s = SG_PLAN_ST[key] || SG_PLAN_ST.planning; return `${s.dot} ${s.t}`; }
+        function sgEnsurePlanStatusMenu() {
+            const m = document.getElementById('planStatusMenu');
+            if (!m || m.dataset.v3360 === '1') return;
+            m.dataset.v3360 = '1';
+            const opt = (mode, label, sub) => `<button type="button" class="plan-status-opt" data-mode="${mode}" onclick="setPlanStatus('${mode}')"><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</button>`;
+            m.innerHTML = opt('going', sgPlanStLabel('going'), SG_PLAN_ST.going.sub)
+                + opt('planning', sgPlanStLabel('planning'), SG_PLAN_ST.planning.sub)
+                + opt('done', sgPlanStLabel('done'), '')
+                + opt('auto', '<i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動', '回程日過後＝已完成');
+            const btn = document.getElementById('planStatusBtn');
+            if (btn) btn.title = '這趟旅程是進行中、安排中還是已完成';
+        }
+        renderPlanStatusUI = function () {
+            sgEnsurePlanStatusMenu();
+            const btn = document.getElementById('planStatusBtn');
+            const plan = getCurrentPlan();
+            if (!btn || !plan) return;
+            const st = getPlanStatus(plan);
+            btn.className = 'plan-status-btn ' + st.key;
+            btn.innerHTML = sgPlanStLabel(st.key) + (st.auto ? '<small>自動</small>' : '') + ' <i class="fa-solid fa-chevron-down chev"></i>';
+            const mode = sgPlanStatusMode(plan);
+            document.querySelectorAll('.plan-status-opt').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+            document.body.dataset.planStatus = st.key;
+        };
+        setPlanStatus = function (mode) {
+            const plan = getCurrentPlan();
+            if (!plan) return;
+            closePlanStatusMenu();
+            if (['going', 'planning', 'done', 'auto'].indexOf(mode) < 0) mode = 'auto';
+            if (mode === 'auto') delete plan.status; else plan.status = mode;
+            if (mode === 'done') {
+                let pending = 0;
+                (plan.days || []).forEach(d => (d.events || []).forEach(e => { if (!e.done) pending++; }));
+                if (pending > 0 && confirm(`這趟旅程已標為「已完成」。\n要順便把所有行程項目（${pending} 個）也標為已完成嗎？`)) {
+                    (plan.days || []).forEach(d => (d.events || []).forEach(e => { e.done = true; }));
+                }
+            }
+            saveState();
+            renderAll();
+            const st = getPlanStatus(plan);
+            const name = (plan.title || '').replace(/🇨🇳|\[CN\]|\s+CN$/g, '').trim();
+            showToast('success', mode === 'auto' ? `已改為依旅程日期自動判斷（目前：${sgPlanStLabel(st.key)}）` : `已將「${name}」標為${sgPlanStLabel(st.key)}`);
+        };
+        renderPlanPickerMenu = function () {
+            const menu = document.getElementById('planPickerMenu');
+            const label = document.getElementById('planPickerLabel');
+            if (!menu || !label) return;
+            const clean = (t) => (t || '').replace(/🇨🇳|\[CN\]|\s+CN$|🌶️|🇯🇵|🇹🇼/g, '').trim();
+            let hideDone = false;
+            try { hideDone = localStorage.getItem('travel_planner_hide_done_plans') === '1'; } catch (e) {}
+            const groups = { going: [], planning: [], done: [] };
+            Object.values(appState.plans).forEach(p => {
+                if (p.id === appState.activePlanId) label.textContent = clean(p.title);
+                const k = getPlanStatus(p).key;
+                (groups[k] || groups.planning).push(p);
+            });
+            // 各組內依出發日排序（近的在前）
+            const startOf = p => sgPlanYmdRange(p).s || '9999';
+            groups.going.sort((a, b) => startOf(a).localeCompare(startOf(b)));
+            groups.planning.sort((a, b) => startOf(a).localeCompare(startOf(b)));
+            groups.done.sort((a, b) => startOf(b).localeCompare(startOf(a)));
+            const item = (p) => {
+                const isCur = p.id === appState.activePlanId;
+                const st = getPlanStatus(p).key;
+                return `<button type="button" class="plan-picker-item${isCur ? ' current' : ''}" onclick="pickTravelPlan('${p.id}')"><span class="pp-name">${escapeHtml(clean(p.title))}</span><span class="plan-status-tag ${st}">${SG_PLAN_ST[st].t}</span>${isCur ? '<i class="fa-solid fa-check"></i>' : ''}</button>`;
+            };
+            let html = '';
+            ['going', 'planning'].forEach(k => {
+                if (groups[k].length) html += `<div class="plan-picker-group">${sgPlanStLabel(k)} (${groups[k].length})</div>` + groups[k].map(item).join('');
+            });
+            const done = groups.done;
+            const shownDone = hideDone ? done.filter(p => p.id === appState.activePlanId) : done;
+            if (shownDone.length) html += `<div class="plan-picker-group">${sgPlanStLabel('done')} (${done.length})</div>` + shownDone.map(item).join('');
+            if (hideDone && done.length - shownDone.length > 0) html += `<div class="plan-picker-group" style="font-weight:500;">已隱藏 ${done.length - shownDone.length} 個已完成行程</div>`;
+            html += `<div class="plan-picker-foot"><label><input type="checkbox" ${hideDone ? 'checked' : ''} onchange="setHideDonePlans(this.checked)"> 隱藏已完成的行程</label></div>`;
+            menu.innerHTML = html;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .plan-status-btn.going, .plan-status-tag.going { background:#e7f7ee; color:#15803d; border-color:#b7e4c7; }
+                .plan-status-btn.planning, .plan-status-tag.planning { background:#fff8e1; color:#a16207; border-color:#fde68a; }
+                .plan-status-btn.done, .plan-status-tag.done { background:#f1f5f9; color:#64748b; border-color:#d5dde6; }
+                .plan-status-menu { min-width:220px; }
+            `;
+            document.head.appendChild(st);
+        })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
