@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.36.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.36.2</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21250,6 +21250,35 @@ const firebaseConfig = {
                 .plan-status-opt.compact { margin-top:4px; padding:6px 12px; border-top:1px solid #eef2f6; border-radius:0 0 12px 12px; font-size:0.72rem; font-weight:600; color:#64748b; }
                 .plan-status-opt.compact i { font-size:0.68rem; }
                 .plan-status-opt.compact.on { color:#1f5f78; }
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.36.2：捲動時頁首／分頁列／Day 列之間不再透出底下內容（消除細縫與半透明殘影） =====
+        // 原因：1) 頁首高度在縮放（如 125%）時是小數，四捨五入後分頁列與頁首之間可能留下不到 1px 的縫，捲動時內容從縫中閃過；
+        //       2) 分頁列與 Day 列是 97% 半透明＋背景模糊，捲動時會看到底下內容在移動，部分瀏覽器還會出現破圖。
+        const __origSyncStickyNavbarOffsetV3362 = syncStickyNavbarOffset;
+        syncStickyNavbarOffset = function () {
+            const r = __origSyncStickyNavbarOffsetV3362.apply(this, arguments);
+            try {
+                const headerEl = document.querySelector('.okr-top-header');
+                if (headerEl && getComputedStyle(headerEl).position === 'sticky') {
+                    // 分頁列往上疊 1px 壓在頁首下方（頁首層級較高），保證兩者之間沒有縫
+                    const h = headerEl.getBoundingClientRect().height;
+                    document.documentElement.style.setProperty('--okr-header-sticky-offset', Math.max(0, Math.floor(h) - 1) + 'px');
+                }
+            } catch (e) {}
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .okr-pill-navbar { background:#fff !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+                #view-timeline #dayChipsBar { background:#fff !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; top:calc(var(--sg-day-top, 0px) - 1px) !important; }
+                @media (min-width: 901px) {
+                    /* 左側欄固定位置改到分頁列下方，不再被分頁列蓋住上半部 */
+                    #view-timeline .tl-side { top:calc(var(--sg-day-top, 64px) + 8px) !important; max-height:calc(100vh - var(--sg-day-top, 64px) - 16px) !important; }
+                }
             `;
             document.head.appendChild(st);
         })();
