@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.37.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.37.2</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -22711,6 +22711,156 @@ const firebaseConfig = {
                 .sg-px-add-h{font-size:0.8rem;font-weight:800;color:#7e22ce;}
                 .sg-sub-col.sg-px-add .shop-quick{border:none !important;background:transparent !important;padding:0 !important;}
                 .sg-sub-col.sg-px-add .shop-quick input{width:100%;box-sizing:border-box;border:1px solid #e9d5ff !important;border-radius:9px !important;background:#fff !important;padding:6px 9px !important;font-size:0.8rem;}
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.37.2：親友代購清單匯出（每人品項、單價×數量、每人小計、整包總計；可只匯出某一位） =====
+        // 金額加總：當地幣直接加總單價×數量（不經台幣換回，避免差 1 元），以台幣填的另外列
+        function sgProxySum(arr, plan) {
+            const c = getPlanCurrency(plan);
+            let local = 0, twdOnly = 0, twd = 0;
+            arr.forEach(it => {
+                const unit = Number(it.price);
+                if (it.price === '' || it.price === undefined || it.price === null || isNaN(unit)) return;
+                const amt = unit * (Number(it.qty) || 1);
+                if (it.curr === 'TWD' || c.code === 'TWD') twdOnly += amt; else local += amt;
+                twd += shopItemTwd(it, plan);
+            });
+            return { local, twdOnly, twd };
+        }
+        function sgProxyFmt(s, plan) {
+            const c = getPlanCurrency(plan);
+            if (!s.local && !s.twdOnly) return '（尚未填價格）';
+            if (!s.local) return `NT$ ${Math.round(s.twdOnly).toLocaleString()}`;
+            if (!s.twdOnly) return `${c.symbol}${Math.round(s.local).toLocaleString()}（≈NT$ ${Math.round(s.twd).toLocaleString()}）`;
+            return `${c.symbol}${Math.round(s.local).toLocaleString()} ＋ NT$ ${Math.round(s.twdOnly).toLocaleString()}（合計≈NT$ ${Math.round(s.twd).toLocaleString()}）`;
+        }
+        function sgProxyItemLine(it, plan) {
+            const c = getPlanCurrency(plan);
+            const qty = Number(it.qty) || 1;
+            const has = !(it.price === '' || it.price === undefined || it.price === null || isNaN(Number(it.price)));
+            let s = `${it.done ? '☑' : '☐'} ${it.name}`;
+            if (it.style) s += `（${it.style}）`;
+            if (!has) return s + (qty > 1 ? ` ×${qty}` : '') + '　（未填價格）' + (it.proxyPaid ? '　✅已收款' : '');
+            const unit = Number(it.price);
+            const isTwd = it.curr === 'TWD' || c.code === 'TWD';
+            const sym = isTwd ? 'NT$ ' : c.symbol;
+            const lineLocal = unit * qty;
+            const lineTwd = shopItemTwd(it, plan);
+            s += qty > 1 ? `　${sym}${unit.toLocaleString()} ×${qty} = ${sym}${lineLocal.toLocaleString()}` : `　${sym}${unit.toLocaleString()}`;
+            if (!isTwd) s += `（≈NT$ ${lineTwd.toLocaleString()}）`;
+            if (it.proxyPaid) s += '　✅已收款';
+            return s;
+        }
+        function sgProxyPeopleList(plan) {
+            const names = [];
+            (Array.isArray(plan.shopProxyPeople) ? plan.shopProxyPeople : []).forEach(n => { if (n && !names.includes(n)) names.push(n); });
+            getShoppingList(plan).forEach(i => { const n = String(i.forWho || '').trim(); if (n && !names.includes(n)) names.push(n); });
+            return names;
+        }
+        function buildProxyExportText(scope, who) {
+            const plan = getCurrentPlan();
+            const c = getPlanCurrency(plan);
+            const items = getShoppingList(plan).filter(it => String(it.forWho || '').trim() && !(scope === 'todo' && it.done));
+            const people = sgProxyPeopleList(plan).filter(n => !who || n === who);
+            const lines = [`🎁 親友代購清單｜${(plan.title || '').trim()}`];
+            if (c.code !== 'TWD') lines.push(`（匯率：1 ${c.code} ≈ NT$ ${c.rate}）`);
+            let grandArr = [], grandN = 0, paidTwd = 0, unpriced = 0;
+            people.forEach(n => {
+                const arr = items.filter(i => String(i.forWho).trim() === n);
+                if (!arr.length && who === '') return;
+                const sub = sgProxySum(arr, plan);
+                const paid = arr.filter(i => i.proxyPaid).reduce((s, i) => s + shopItemTwd(i, plan), 0);
+                grandArr = grandArr.concat(arr); grandN += arr.length; paidTwd += paid;
+                unpriced += arr.filter(i => i.price === '' || i.price === undefined || i.price === null || isNaN(Number(i.price))).length;
+                lines.push('', `👤 ${n}（${arr.length} 項）`);
+                if (!arr.length) lines.push('（還沒有代購品項）');
+                arr.forEach(i => lines.push(sgProxyItemLine(i, plan)));
+                if (arr.length) lines.push(`　小計：${sgProxyFmt(sub, plan)}${paid ? `｜已收 NT$ ${paid.toLocaleString()}｜待收 NT$ ${(sub.twd - paid).toLocaleString()}` : ''}`);
+            });
+            if (!grandN) { lines.push('', '（目前沒有代購品項）'); return lines.join('\n'); }
+            if (!who || people.length > 1) {
+                lines.push('', '━━━━━━━━━━━━');
+                const g = sgProxySum(grandArr, plan);
+                lines.push(`💰 整包總計：${sgProxyFmt(g, plan)}　共 ${grandN} 項`);
+                if (paidTwd) lines.push(`　已收 NT$ ${paidTwd.toLocaleString()}｜待收 NT$ ${(g.twd - paidTwd).toLocaleString()}`);
+            }
+            if (unpriced) lines.push(`※ 有 ${unpriced} 項尚未填價格，未計入金額`);
+            return lines.join('\n');
+        }
+        function sgShopExportKind() { return (document.getElementById('shopExportKind') || {}).value || 'list'; }
+        function sgShopExportWho() { return (document.getElementById('shopExportWho') || {}).value || ''; }
+        function sgEnsureShopExportControls() {
+            const scope = document.getElementById('shopExportScope');
+            if (!scope) return;
+            const plan = getCurrentPlan();
+            if (!document.getElementById('shopExportKind')) {
+                const scopeLabel = scope.closest('label');
+                scopeLabel.insertAdjacentHTML('beforebegin', `<label class="shop-field">匯出內容<select id="shopExportKind" onchange="sgShopExportKindChange()"><option value="list">購買清單（依地點）</option><option value="proxy">親友代購清單（每人品項＋價格＋整包總計）</option></select></label>
+                    <label class="shop-field" id="shopExportWhoWrap" style="display:none;">代購對象<select id="shopExportWho" onchange="refreshShoppingExportPreview()"></select></label>`);
+            }
+            const sel = document.getElementById('shopExportWho');
+            if (sel && plan) {
+                const cur = sel.value;
+                sel.innerHTML = '<option value="">全部（每人分開列，最後有整包總計）</option>' + sgProxyPeopleList(plan).map(n => `<option value="${escapeHtml(n)}">只匯出「${escapeHtml(n)}」</option>`).join('');
+                if (Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
+            }
+            const isProxy = sgShopExportKind() === 'proxy';
+            const ww = document.getElementById('shopExportWhoWrap'); if (ww) ww.style.display = isProxy ? '' : 'none';
+            const ics = document.querySelector('#shoppingExportModal button[onclick="downloadShoppingIcs()"]'); if (ics) ics.style.display = isProxy ? 'none' : '';
+            const ttl = document.querySelector('#shoppingExportModal .modal-title'); if (ttl) ttl.innerHTML = `<i class="fa-solid fa-share-from-square" style="color:#0284c7;"></i> ${isProxy ? '匯出親友代購清單' : '匯出購買清單'}`;
+            const pv = document.getElementById('shopExportPreview'); if (pv) pv.rows = isProxy ? 14 : 9;
+        }
+        function sgShopExportKindChange() { sgEnsureShopExportControls(); refreshShoppingExportPreview(); }
+        const __origBuildShoppingExportTextV3372 = buildShoppingExportText;
+        buildShoppingExportText = function (scope) {
+            if (sgShopExportKind() === 'proxy') return buildProxyExportText(scope, sgShopExportWho());
+            return __origBuildShoppingExportTextV3372.apply(this, arguments);
+        };
+        const __origOpenShoppingExportModalV3372 = openShoppingExportModal;
+        openShoppingExportModal = function (kind) {
+            try {
+                sgEnsureShopExportControls();
+                const k = document.getElementById('shopExportKind');
+                if (k) k.value = kind === 'proxy' ? 'proxy' : 'list';
+                if (kind === 'proxy') { const s = document.getElementById('shopExportScope'); if (s) s.value = 'all'; }
+                sgEnsureShopExportControls();
+            } catch (e) {}
+            return __origOpenShoppingExportModalV3372.apply(this, arguments);
+        };
+        const __origDownloadShoppingTxtV3372 = downloadShoppingTxt;
+        downloadShoppingTxt = function () {
+            if (sgShopExportKind() !== 'proxy') return __origDownloadShoppingTxtV3372.apply(this, arguments);
+            const who = sgShopExportWho();
+            downloadShoppingBlob('\ufeff' + buildShoppingExportText(shopExportScopeValue()), who ? `代購清單_${who}.txt` : '親友代購清單.txt', 'text/plain;charset=utf-8');
+        };
+        // 親友代購專區標題列加「匯出代購清單」按鈕
+        const __origSgShopDecorateV3372 = sgShopDecorate;
+        sgShopDecorate = function () {
+            const r = __origSgShopDecorateV3372.apply(this, arguments);
+            try {
+                document.querySelectorAll('#shopListBody > .sg-sc-box').forEach(box => {
+                    if (!box.querySelector('.sg-px-col, .sg-px-add') || box.querySelector('.sg-px-export')) return;
+                    const head = box.querySelector(':scope > .sg-sc-head');
+                    if (!head) return;
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.className = 'n-btn sg-px-export'; b.title = '匯出每個人要買的品項、價格與整包總計';
+                    b.innerHTML = '<i class="fa-solid fa-file-export"></i> 匯出代購清單';
+                    b.addEventListener('click', e => { e.stopPropagation(); openShoppingExportModal('proxy'); });
+                    const em = head.querySelector('em');
+                    if (em) em.insertAdjacentElement('beforebegin', b); else head.appendChild(b);
+                });
+            } catch (e) {}
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-px-export{margin-left:auto;padding:2px 10px !important;font-size:0.74rem !important;color:#7e22ce !important;border-color:#d8b4fe !important;background:#fff !important;}
+                .sg-px-export + em{margin-left:6px !important;}
+                .sg-sc-box.sg-shop-closed .sg-px-export{display:none;}
+                #shopExportPreview{font-family:inherit;line-height:1.55;}
             `;
             document.head.appendChild(st);
         })();
