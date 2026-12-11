@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.37.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.37.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -21565,6 +21565,113 @@ const firebaseConfig = {
                 .sg-dp-meal small{color:#64748b;}
                 .sg-dp-meal a{font-size:0.74rem;color:#c2410c;text-decoration:none;font-weight:700;white-space:nowrap;}
                 .sg-dp-meal a:hover{text-decoration:underline;}
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.37.1：親友代購區：每位代購人的方框內直接新增品項（輸入框、＋按鈕、詳細表單都在人名框內），新增代購人改成最後一個虛線方框 =====
+        function sgProxyAddDetail(name) {
+            openShoppingModal();
+            const f = document.getElementById('shopForInput');
+            if (f) f.value = name || '';
+            const nm = document.getElementById('shopNameInput');
+            if (nm) setTimeout(() => { try { nm.focus(); } catch (e) {} }, 80);
+        }
+        sgShopDecorate = function () {
+            const body = document.getElementById('shopListBody');
+            const plan = getCurrentPlan();
+            if (!body || !plan) return;
+            const sum = document.getElementById('shopSummary');
+            if (sum) sum.innerHTML = sgShopKpiHtml(plan);
+            body.classList.add('sg-shop-grid');
+            body.querySelectorAll(':scope > .sg-sc-box, :scope > .shop-place').forEach(box => {
+                const key = box.dataset.sgkey;
+                const rows = Array.from(box.querySelectorAll('.shop-row'));
+                const doneN = rows.filter(r => r.classList.contains('done') || (r.querySelector('input[type=checkbox]') || {}).checked).length;
+                const pct = rows.length ? Math.round(doneN / rows.length * 100) : 0;
+                // 縮小時的預覽：進度條＋前幾個品名
+                if (!box.querySelector(':scope > .sg-shop-peek')) {
+                    const names = rows.map(r => ((r.querySelector('.nm') || {}).textContent || '').trim()).filter(Boolean);
+                    const head = box.querySelector(':scope > .sg-sc-head, :scope > .shop-place-h');
+                    const peek = document.createElement('div');
+                    peek.className = 'sg-shop-peek';
+                    peek.innerHTML = `<div class="sg-shop-peek-bar" title="已買 ${doneN}/${rows.length}"><span class="sg-shop-bar"><i style="width:${pct}%"></i></span></div>`
+                        + `<div class="sg-shop-peek-names">${names.slice(0, 4).map(n => `<span>${escapeHtml(n)}</span>`).join('')}${names.length > 4 ? `<span class="more">＋${names.length - 4}</span>` : ''}${names.length ? '' : '<span class="more">尚無品項</span>'}</div>`;
+                    if (key) peek.addEventListener('click', () => sgShopToggleBox(key));
+                    if (head) head.insertAdjacentElement('afterend', peek);
+                }
+                if (!box.classList.contains('sg-sc-box') || box.querySelector(':scope > .sg-sub-wrap')) return;
+                // 展開時：細項（或代購人）各自一個方框並排；代購人的新增輸入框跟著放進自己的方框
+                const newCol = (cls) => { const c = document.createElement('div'); c.className = 'sg-sub-col' + (cls ? ' ' + cls : ''); return c; };
+                const cols = [];
+                let cur = null, addCol = null;
+                Array.from(box.children).forEach(k => {
+                    if (k.classList.contains('sg-sc-sub')) { cur = newCol(); cols.push(cur); cur.appendChild(k); }
+                    else if (k.classList.contains('shop-tiles')) { if (!cur) { cur = newCol(); cols.push(cur); } cur.appendChild(k); }
+                    else if (k.classList.contains('shop-quick') && k.querySelector('input[data-for]')) { if (cur) cur.appendChild(k); }
+                    else if (k.classList.contains('shop-quick') && k.querySelector('input[onkeydown*="sgShopAddProxyPerson"]')) { addCol = newCol('sg-px-add'); addCol.appendChild(k); }
+                    else if (cur && k.tagName === 'DIV' && !k.className) cur.appendChild(k); // 「還沒有代購品項」提示
+                });
+                if (cols.length > 1 || addCol) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'sg-sub-wrap';
+                    cols.forEach(c => {
+                        const n = Math.max(1, c.querySelectorAll('.shop-row').length);
+                        c.style.flex = `${n} 1 ${Math.min(n, 3) * 235}px`;
+                        const inp = c.querySelector('.shop-quick input[data-for]');
+                        if (inp) {
+                            const who = inp.dataset.for || '';
+                            c.classList.add('sg-px-col');
+                            inp.placeholder = '＋ 輸入品名按 Enter'; inp.title = `幫「${who}」新增；可用「、」一次輸入多項`;
+                            const q = inp.closest('.shop-quick');
+                            q.removeAttribute('style');
+                            const det = document.createElement('button');
+                            det.type = 'button'; det.className = 'n-btn sg-px-det'; det.title = `用完整表單幫「${who}」新增（價格、地點、款式）`;
+                            det.innerHTML = '<i class="fa-solid fa-sliders"></i> 詳細';
+                            det.addEventListener('click', e => { e.stopPropagation(); sgProxyAddDetail(who); });
+                            q.appendChild(det);
+                            const sub = c.querySelector('.sg-sc-sub');
+                            if (sub && !sub.querySelector('.sg-px-plus')) {
+                                const plus = document.createElement('button');
+                                plus.type = 'button'; plus.className = 'sg-px-plus'; plus.title = `幫「${who}」新增代購品項`;
+                                plus.innerHTML = '<i class="fa-solid fa-plus"></i> 新增';
+                                plus.addEventListener('click', e => { e.stopPropagation(); inp.focus(); });
+                                sub.appendChild(plus);
+                            }
+                        }
+                        wrap.appendChild(c);
+                    });
+                    if (addCol) {
+                        const ai = addCol.querySelector('input');
+                        if (ai) ai.placeholder = '＋ 新增代購人（例如：媽媽、小美）按 Enter';
+                        const q = addCol.querySelector('.shop-quick'); if (q) q.removeAttribute('style');
+                        addCol.insertAdjacentHTML('afterbegin', '<div class="sg-px-add-h"><i class="fa-solid fa-user-plus"></i> 新增代購人</div>');
+                        addCol.style.flex = '1 1 230px';
+                        wrap.appendChild(addCol);
+                    }
+                    const quick = box.querySelector(':scope > .shop-quick');
+                    if (quick) box.insertBefore(wrap, quick); else box.appendChild(wrap);
+                } else if (cols.length === 1) {
+                    // 只有一組細項：放回原位，維持方框格線鋪滿整列
+                    const quick = box.querySelector(':scope > .shop-quick');
+                    Array.from(cols[0].children).forEach(ch => { if (quick) box.insertBefore(ch, quick); else box.appendChild(ch); });
+                }
+            });
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-sub-col.sg-px-col{display:flex;flex-direction:column;}
+                .sg-sub-col.sg-px-col > .shop-quick{margin-top:auto;padding-top:6px;display:flex;gap:6px;align-items:center;border:none !important;background:transparent !important;}
+                .sg-sub-col.sg-px-col > .shop-quick input{flex:1;min-width:0;border:1px dashed #d8b4fe !important;border-radius:9px !important;background:#fff !important;padding:6px 9px !important;font-size:0.8rem;}
+                .sg-sub-col.sg-px-col > .shop-quick input:focus{border-style:solid !important;border-color:#a855f7 !important;outline:none;box-shadow:0 0 0 3px rgba(168,85,247,.15);}
+                .sg-px-det{padding:3px 9px !important;font-size:0.72rem !important;white-space:nowrap;}
+                .sg-px-plus{margin-left:auto;border:1px solid #d8b4fe;background:#faf5ff;color:#7e22ce;border-radius:999px;padding:1px 9px;font-size:0.72rem;font-weight:700;cursor:pointer;}
+                .sg-px-plus:hover{background:#f3e8ff;}
+                .sg-sub-col.sg-px-add{border:1.5px dashed #d8b4fe !important;background:rgba(255,255,255,.7) !important;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px !important;}
+                .sg-px-add-h{font-size:0.8rem;font-weight:800;color:#7e22ce;}
+                .sg-sub-col.sg-px-add .shop-quick{border:none !important;background:transparent !important;padding:0 !important;}
+                .sg-sub-col.sg-px-add .shop-quick input{width:100%;box-sizing:border-box;border:1px solid #e9d5ff !important;border-radius:9px !important;background:#fff !important;padding:6px 9px !important;font-size:0.8rem;}
             `;
             document.head.appendChild(st);
         })();
