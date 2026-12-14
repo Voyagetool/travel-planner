@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.37.4</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.37.5</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -23011,6 +23011,58 @@ const firebaseConfig = {
                 .sg-ex-chip.on b{color:#e0f2fe;}
                 .sg-ex-chip.zero{opacity:.55;}
                 @media (max-width:560px){ #shopExportFilters > div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr) !important;} }
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.37.5：匯出可選「iPhone 備忘錄勾選格式」：每個品項一行、不加 ☐，貼到備忘錄後全選按「勾選清單」即變成可勾選項目 =====
+        function sgShopExportFmt() { return (document.getElementById('shopExportFmt') || {}).value || 'text'; }
+        function sgToChecklistText(text) {
+            const out = [];
+            text.split('\n').forEach(line => {
+                const m = line.match(/^\s*↳\s*(.*)$/);
+                if (m) { if (out.length) out[out.length - 1] += `｜${m[1].trim()}`; return; }
+                const it = line.match(/^([☐☑])\s*(.*)$/);
+                if (it) { out.push(it[2] + (it[1] === '☑' ? '（已買）' : '')); return; }
+                out.push(line.replace(/^\u3000+/, ''));
+            });
+            return out.join('\n');
+        }
+        const __origBuildShoppingExportTextV3375 = buildShoppingExportText;
+        buildShoppingExportText = function () {
+            const t = __origBuildShoppingExportTextV3375.apply(this, arguments);
+            return sgShopExportFmt() === 'checklist' ? sgToChecklistText(t) : t;
+        };
+        const __origEnsureShopExportControlsV3375 = sgEnsureShopExportControls;
+        sgEnsureShopExportControls = function () {
+            const r = __origEnsureShopExportControlsV3375.apply(this, arguments);
+            try {
+                if (!document.getElementById('shopExportFmt')) {
+                    const kind = document.getElementById('shopExportKind');
+                    const lab = kind && kind.closest('label');
+                    let saved = 'text';
+                    try { saved = localStorage.getItem('sg_shop_export_fmt') || 'text'; } catch (e) {}
+                    if (lab) lab.insertAdjacentHTML('afterend', `<label class="shop-field">文字格式<select id="shopExportFmt" onchange="try{localStorage.setItem('sg_shop_export_fmt', this.value)}catch(e){}; sgEnsureShopExportControls(); refreshShoppingExportPreview()">
+                        <option value="text">一般文字（每項前面加 ☐）</option><option value="checklist">iPhone 備忘錄勾選格式（每項一行）</option></select></label>`);
+                    const sel = document.getElementById('shopExportFmt');
+                    if (sel) sel.value = saved === 'checklist' ? 'checklist' : 'text';
+                    const pv = document.getElementById('shopExportPreview');
+                    if (pv) pv.insertAdjacentHTML('afterend', `<div id="shopExportChkHint" class="sg-chk-hint"><b>📝 貼到 iPhone 備忘錄後變成勾選清單：</b>
+                        <ol><li>按「分享到備忘錄」或「複製文字」貼進備忘錄</li><li>長按文字 →「全選」（或從第一個品項拖選到最後）</li><li>點鍵盤上方的 <span class="ic">✓○</span>「勾選清單」按鈕，每一行就會變成可以勾選的項目</li></ol>
+                        <small>地點／人名標題也會變成勾選項，可以當成「這家店逛完了」；不想要的話選取時從第一個品項開始選。備忘錄無法由網頁直接建立勾選清單，所以需要最後這一步。</small></div>`);
+                }
+                const hint = document.getElementById('shopExportChkHint');
+                if (hint) hint.style.display = sgShopExportFmt() === 'checklist' ? '' : 'none';
+            } catch (e) { console.warn('匯出格式選項失敗', e); }
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-chk-hint{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;font-size:0.76rem;color:#78350f;line-height:1.6;}
+                .sg-chk-hint ol{margin:4px 0 4px 18px;padding:0;}
+                .sg-chk-hint small{color:#92400e;opacity:.85;}
+                .sg-chk-hint .ic{display:inline-block;border:1px solid #f59e0b;border-radius:6px;padding:0 4px;font-weight:800;background:#fff;}
             `;
             document.head.appendChild(st);
         })();
