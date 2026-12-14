@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.37.2</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.37.3</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -22863,6 +22863,21 @@ const firebaseConfig = {
                 #shopExportPreview{font-family:inherit;line-height:1.55;}
             `;
             document.head.appendChild(st);
+        })();
+
+        // ===== V3.37.3：購買清單新增細項「喉糖／潤喉」（藥品）與「洗面乳／洗顏皂」（美妝） =====
+        (function () {
+            const addSub = (k, after, sub) => {
+                const c = sgShopCatMeta(k);
+                if (!c || c.subs.some(s => s[0] === sub[0])) return;
+                const i = c.subs.findIndex(s => s[0] === after);
+                c.subs.splice(i >= 0 ? i + 1 : c.subs.length, 0, sub);
+            };
+            addSub('med', '常備成藥', ['喉糖／潤喉', '喉糖、潤喉糖、口含錠、喉嚨噴劑']);
+            addSub('beauty', '護膚保養品', ['洗面乳／洗顏皂', '洗面乳、洗顏皂、潔顏粉、卸妝']);
+            // 自動判斷類別的關鍵字補上洗顏類（喉糖原本就會判斷為藥品）
+            const b = sgShopCatMeta('beauty');
+            if (b && b.kw && !b.kw.test('洗顏')) b.kw = new RegExp(b.kw.source + '|洗顏|潔顏|洗顔|石鹸');
         })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
