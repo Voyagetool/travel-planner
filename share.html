@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.37.5</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.37.6</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -22035,6 +22035,15 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+
+        // ===== V3.37.6：修正「全團總計」計費的預訂項目被當成單人價（每人顯示整團金額、全團又乘以人數） =====
+        // 原因：機酒與行前預訂的計費模式存成 'group'，但共用的費用拆解只認得 'total'，其他值一律當單人價計算
+        const __origCalcCostItemBreakdownV3376 = calcCostItemBreakdown;
+        calcCostItemBreakdown = function (costVal, currType, mode) {
+            const args = Array.prototype.slice.call(arguments);
+            if (mode === 'group') args[2] = 'total';
+            return __origCalcCostItemBreakdownV3376.apply(this, args);
+        };
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
