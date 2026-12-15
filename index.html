@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.37.6</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.37.7</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -23083,6 +23083,236 @@ const firebaseConfig = {
             if (mode === 'group') args[2] = 'total';
             return __origCalcCostItemBreakdownV3376.apply(this, args);
         };
+
+        // ===== V3.37.7：隨身小冊封面與最後一頁可自訂；緊急電話與隨身提醒依目的地國家自動帶入 =====
+        var SG_MOFA = ['外交部急難救助', '+886-800-085-095', '旅外國人 24 小時緊急服務'];
+        var SG_BK_COUNTRY = {
+            JP: { em: [['報警求助', '110', '警察'], ['救護車／消防', '119', '急病・受傷・火災'], ['訪日旅客熱線', '050-3816-2787', '24 小時多語（含中文）']],
+                tips: ['護照正本：入境、飯店入住、免稅購物都要出示', '交通 IC 卡（Suica／PASMO／ICOCA）與現金：部分小店、神社只收現金', '隨身常備藥物：胃腸藥、暈車藥、感冒藥、個人慢性病用藥'],
+                lost: '東西遺失：可到最近的派出所（交番）或車站失物招領處詢問' },
+            KR: { em: [['報警求助', '112', '警察'], ['救護車／消防', '119', '急病・受傷・火災'], ['韓國旅遊熱線', '1330', '24 小時多語（含中文）']],
+                tips: ['護照正本：入境、飯店入住、免稅購物都要出示', '交通卡（T-money）與手機網路：搭車、叫車、地圖導航都要用', '隨身常備藥物：胃腸藥、暈車藥、感冒藥、個人慢性病用藥'],
+                lost: '東西遺失：可撥 112 或到最近的派出所詢問；搭計程車可聯繫叫車平台客服' },
+            CN: { em: [['報警求助', '110', '公安・緊急報警'], ['救護醫療', '120', '醫療急救'], ['消防火警', '119', '火災緊急事故'], ['市民服務熱線', '12345', '旅遊投訴諮詢']],
+                tips: ['台胞證／護照正本：高鐵實名進站、景點預約驗證、入住登記隨身必備', '手機＆行動電源：地圖導航、拍照紀錄與行動支付不可少', '隨身常備藥物：胃腸藥、暈車藥、感冒藥、個人慢性病用藥'],
+                lost: '搭車遺失物品：可在叫車 App 訂單中聯繫司機或平台客服' },
+            HK: { em: [['緊急求助', '999', '報警・救護・消防'], ['香港旅遊熱線', '+852 2508 1234', '旅遊資訊諮詢']] },
+            MO: { em: [['緊急求助', '999', '報警・救護・消防'], ['旅遊局熱線', '+853 2833 3000', '24 小時旅遊熱線']] },
+            TW: { em: [['報警求助', '110', '警察'], ['救護車／消防', '119', '急病・受傷・火災'], ['反詐騙專線', '165', '疑似詐騙諮詢']], noMofa: true,
+                tips: ['身分證／健保卡：住宿登記、就醫時使用', '悠遊卡／一卡通與行動電源：搭車、導航不可少', '隨身常備藥物：胃腸藥、暈車藥、感冒藥、個人慢性病用藥'] },
+            TH: { em: [['報警求助', '191', '警察'], ['救護車', '1669', '緊急醫療'], ['消防', '199', '火災'], ['觀光警察', '1155', '旅客專線（可說英文）']] },
+            SG: { em: [['報警求助', '999', '警察'], ['救護車／消防', '995', '急病・受傷・火災']] },
+            MY: { em: [['緊急求助', '999', '報警・救護'], ['消防', '994', '火災']] },
+            VN: { em: [['報警求助', '113', '警察'], ['救護車', '115', '緊急醫療'], ['消防', '114', '火災']] },
+            PH: { em: [['緊急求助', '911', '報警・救護・消防']] },
+            ID: { em: [['報警求助', '110', '警察'], ['救護車', '118', '緊急醫療'], ['消防', '113', '火災']] },
+            US: { em: [['緊急求助', '911', '報警・救護・消防']] },
+            CA: { em: [['緊急求助', '911', '報警・救護・消防']] },
+            GB: { em: [['緊急求助', '999', '報警・救護・消防（也可撥 112）']] },
+            AU: { em: [['緊急求助', '000', '報警・救護・消防']] },
+            NZ: { em: [['緊急求助', '111', '報警・救護・消防']] },
+            EU: { em: [['歐盟緊急電話', '112', '報警・救護・消防']] }
+        };
+        var SG_BK_EU = ['FR', 'DE', 'IT', 'ES', 'NL', 'AT', 'BE', 'PT', 'GR', 'FI', 'IE', 'LU', 'SI', 'SK', 'EE', 'LV', 'LT', 'HR', 'MT', 'CY', 'CH', 'CZ', 'DK', 'SE', 'NO', 'PL', 'HU'];
+        var SG_BK_COUNTRY_NAMES = { JP: '日本', KR: '韓國', CN: '中國', HK: '香港', MO: '澳門', TW: '台灣', TH: '泰國', SG: '新加坡', MY: '馬來西亞', VN: '越南', PH: '菲律賓', ID: '印尼', US: '美國', CA: '加拿大', GB: '英國', AU: '澳洲', NZ: '紐西蘭', EU: '歐洲' };
+        var SG_BK_DEFAULT_TIPS = ['護照正本：入境、飯店入住、免稅購物都要出示', '手機＆行動電源：地圖導航、拍照紀錄與行動支付不可少', '隨身常備藥物：胃腸藥、暈車藥、感冒藥、個人慢性病用藥'];
+        var SG_BK_COVER_DEFAULT = { tagline: 'FAMILY TRAVEL BOOKLET & POCKET GUIDE', subtitle: '家人隨身旅遊手冊', badges: '✈️ 全家同行、🗓️ 共 {天數} 天日程、🔖 家人精華版', quote: '與最愛的家人同行，漫步山水與街巷，留下一生難忘的溫暖旅行回憶。', footer: 'FAMILY TRAVEL BOOKLET ｜ 專為全家人準備的旅行指引', backTitle: '全家人隨行貼心叮嚀', backDesc: '安全第一 ‧ 隨時互相關照 ‧ 享受美好假期', backFooter: 'HAVE A WONDERFUL & SAFE JOURNEY ｜ 祝全家人旅途愉快平安！' };
+        function sgBookletCountry(plan) {
+            const bk = (plan && plan.booklet) || {};
+            if (bk.country) return bk.country;
+            let cc = '';
+            try { cc = sgDestCountry(plan) || ''; } catch (e) {}
+            if (!cc) { try { const code = getPlanCurrency(plan).code; cc = Object.keys(SG_COUNTRY_CUR).find(k => SG_COUNTRY_CUR[k] === code) || ''; if (code === 'EUR') cc = 'EU'; } catch (e) {} }
+            if (SG_BK_EU.indexOf(cc) >= 0) cc = 'EU';
+            return cc;
+        }
+        function sgBookletInfo(plan) {
+            const cc = sgBookletCountry(plan);
+            const d = SG_BK_COUNTRY[cc] || null;
+            const bk = Object.assign({}, SG_BK_COVER_DEFAULT, (plan && plan.booklet) || {});
+            const em = d ? d.em.slice() : [['當地緊急電話', '請出發前查詢', '報警・救護・消防']];
+            if (!(d && d.noMofa)) em.push(SG_MOFA);
+            (String(bk.contacts || '').split('\n').map(s => s.trim()).filter(Boolean)).forEach(line => {
+                const p = line.split(/[｜|]/).map(s => s.trim());
+                em.push([p[0] || '自訂聯絡', p[1] || '', p[2] || '']);
+            });
+            const tips = String(bk.tips || '').trim() ? String(bk.tips).split('\n').map(s => s.trim()).filter(Boolean) : ((d && d.tips) || SG_BK_DEFAULT_TIPS);
+            return { cc, name: SG_BK_COUNTRY_NAMES[cc] || '', em, tips, lost: (d && d.lost) || '', bk };
+        }
+        function sgBkTipHtml(t, i) {
+            const m = String(t).match(/^([^：:]{1,24})[：:](.*)$/);
+            return `${i + 1}. ${m ? `<strong>${escapeHtml(m[1])}</strong>：${escapeHtml(m[2])}` : escapeHtml(t)}`;
+        }
+        function sgBookletPatchFamily(html, plan) {
+            const info = sgBookletInfo(plan), bk = info.bk;
+            const tpl = document.createElement('template');
+            tpl.innerHTML = html;
+            const root = tpl.content;
+            const days = (plan.days || []).length;
+            const cover = root.querySelector('.booklet-cover');
+            if (cover) {
+                const top = cover.querySelector('.booklet-cover-decor-top'); if (top) top.textContent = bk.tagline;
+                const sub = cover.querySelector('.booklet-cover-subtitle'); if (sub) sub.textContent = `${plan.dateRange || ''}${bk.subtitle ? ' ｜ ' + bk.subtitle : ''}`;
+                const badges = cover.querySelector('.booklet-cover-badges');
+                if (badges) {
+                    const st = (badges.querySelector('.booklet-cover-badge') || {}).getAttribute ? badges.querySelector('.booklet-cover-badge').getAttribute('style') : '';
+                    const arr = String(bk.badges || '').split(/[、,，\n]+/).map(s => s.trim()).filter(Boolean);
+                    badges.innerHTML = arr.map(b => `<span class="booklet-cover-badge" style="${st}">${escapeHtml(b.replace(/\{天數\}/g, days))}</span>`).join('');
+                    badges.style.display = arr.length ? '' : 'none';
+                }
+                const q = cover.querySelector('.booklet-cover-quote');
+                if (q) { if (String(bk.quote || '').trim()) q.textContent = `「${String(bk.quote).trim().replace(/^「|」$/g, '')}」`; else q.remove(); }
+                const bot = cover.querySelector('.booklet-cover-bottom'); if (bot) bot.textContent = bk.footer;
+            }
+            const back = root.querySelector('.booklet-back-cover');
+            if (back) {
+                const t = back.querySelector('.booklet-back-title'); if (t) t.textContent = bk.backTitle;
+                const ds = back.querySelector('.booklet-back-desc'); if (ds) ds.textContent = bk.backDesc;
+                const grid = back.querySelector('.booklet-emergency-grid');
+                const colors = ['#ef4444', '#0284c7', '#f97316', '#10b981', '#7c3aed', '#0f766e'];
+                const icons = ['fa-shield-halved', 'fa-truck-medical', 'fa-fire-extinguisher', 'fa-phone-volume', 'fa-headset', 'fa-address-book'];
+                if (grid) {
+                    grid.innerHTML = info.em.map((e, i) => {
+                        const isMofa = e === SG_MOFA;
+                        const c = isMofa ? '#7c3aed' : colors[i % colors.length], ic = isMofa ? 'fa-headset' : icons[i % icons.length];
+                        return `<div class="booklet-em-card"><div class="booklet-em-title" style="color:${c};"><i class="fa-solid ${ic}"></i> ${escapeHtml(e[0])}</div><div class="booklet-em-phone${String(e[1]).length > 9 ? ' long' : ''}">${escapeHtml(e[1])}</div><div class="booklet-em-note">${escapeHtml(e[2])}</div></div>`;
+                    }).join('');
+                    grid.insertAdjacentHTML('afterend', `<div class="sg-bk-country-note">${info.name ? `📍 緊急電話依目的地「${escapeHtml(info.name)}」自動帶入` : '📍 尚未判斷出目的地國家，可按「編輯封面與叮嚀」指定'}${info.lost ? `<br>${escapeHtml(info.lost)}` : ''}</div>`);
+                }
+                const box = back.querySelector('.booklet-safety-box');
+                if (box) {
+                    const head = box.children[0], body = box.children[1];
+                    if (head) head.textContent = '💡 出門前隨身提醒：';
+                    if (body) body.innerHTML = info.tips.map(sgBkTipHtml).join('<br>');
+                }
+                const bots = back.querySelectorAll('.booklet-cover-bottom'); if (bots.length) bots[bots.length - 1].textContent = bk.backFooter;
+            }
+            const wrap = document.createElement('div');
+            wrap.appendChild(root.cloneNode(true));
+            return wrap.innerHTML;
+        }
+        function sgBookletPatchFull(html, plan) {
+            const info = sgBookletInfo(plan);
+            const local = info.em.filter(e => e !== SG_MOFA).slice(0, 3).map(e => `<strong>${escapeHtml(e[0])}：</strong>${escapeHtml(e[1])}`).join(' ｜ ');
+            let out = html.replace(/<div>🚨 <strong>當地報警：<\/strong>110 ｜ <strong>醫療急救：<\/strong>120 ｜ <strong>火警求助：<\/strong>119<\/div>/,
+                `<div>🚨 ${local}${info.name ? `<span style="color:#94a3b8;font-size:0.78rem;">（依目的地「${escapeHtml(info.name)}」）</span>` : ''}</div>`);
+            out = out.replace(/<div style="margin-top:6px;">🚕 <strong>搭車遺失物品：<\/strong>可於滴滴出行 App 訂單中點選「聯繫司機 \/ 平台客服」<\/div>/,
+                `<div style="margin-top:6px;">🚕 ${escapeHtml(info.lost || '東西遺失：可聯繫叫車平台客服，或到當地警察單位報案')}</div>`);
+            if (info.name) out = out.replace('在目的地吃得開心', `在${info.name}吃得開心`);
+            return out;
+        }
+        const __origGenFamilyBookletV3377 = generateFamilyBookletHtml;
+        generateFamilyBookletHtml = function (plan) {
+            const html = __origGenFamilyBookletV3377.apply(this, arguments);
+            try { return sgBookletPatchFamily(html, plan); } catch (e) { console.warn('小冊自訂內容套用失敗', e); return html; }
+        };
+        const __origGenFullBookletV3377 = generateFullBookletHtml;
+        generateFullBookletHtml = function (plan) {
+            const html = __origGenFullBookletV3377.apply(this, arguments);
+            try { return sgBookletPatchFull(html, plan); } catch (e) { return html; }
+        };
+        // ---- 編輯視窗 ----
+        function sgEnsureBookletEditModal() {
+            if (document.getElementById('sgBookletEditModal')) return;
+            const opts = Object.keys(SG_BK_COUNTRY_NAMES).map(k => `<option value="${k}">${SG_BK_COUNTRY_NAMES[k]}</option>`).join('');
+            document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop" id="sgBookletEditModal" onclick="handleBackdropClick(event, 'sgBookletEditModal')">
+                <div class="modal-dialog" style="max-width:620px;" onclick="event.stopPropagation();">
+                    <div class="modal-header"><div class="modal-title"><i class="fa-solid fa-pen-to-square" style="color:#0284c7;"></i> 編輯小冊封面與叮嚀</div><button type="button" class="modal-close-btn" onclick="closeModal('sgBookletEditModal')"><i class="fa-solid fa-xmark"></i></button></div>
+                    <div class="modal-body sg-bke" style="display:grid;gap:10px;">
+                        <div class="sg-bke-sec">📘 第一頁：封面</div>
+                        <label class="shop-field">封面上方小標<input id="bkeTagline" type="text"></label>
+                        <label class="shop-field">副標（接在日期後面）<input id="bkeSubtitle" type="text"></label>
+                        <label class="shop-field">標籤（用「、」分隔；{天數} 會自動換成天數；留空就不顯示）<input id="bkeBadges" type="text"></label>
+                        <label class="shop-field">引言（留空就不顯示）<textarea id="bkeQuote" rows="2"></textarea></label>
+                        <label class="shop-field">封面底部文字<input id="bkeFooter" type="text"></label>
+                        <div class="sg-bke-sec">🧭 最後一頁：叮嚀與緊急聯絡</div>
+                        <label class="shop-field">目的地國家（決定緊急電話）<select id="bkeCountry"><option value="">自動判斷</option>${opts}</select></label>
+                        <div class="sg-bke-hint" id="bkeAutoHint"></div>
+                        <label class="shop-field">標題<input id="bkeBackTitle" type="text"></label>
+                        <label class="shop-field">副標<input id="bkeBackDesc" type="text"></label>
+                        <label class="shop-field">出門前隨身提醒（一行一條，可寫「標題：說明」；留空就用目的地預設）<textarea id="bkeTips" rows="4"></textarea></label>
+                        <label class="shop-field">自訂緊急聯絡（一行一個：名稱｜電話｜說明，例如：導遊 王小姐｜090-1234-5678｜包車司機）<textarea id="bkeContacts" rows="3"></textarea></label>
+                        <label class="shop-field">最後一頁底部文字<input id="bkeBackFooter" type="text"></label>
+                    </div>
+                    <div class="modal-footer" style="display:flex;justify-content:space-between;gap:8px;">
+                        <button type="button" class="n-btn" onclick="sgBookletEditReset()"><i class="fa-solid fa-rotate-left"></i> 恢復預設</button>
+                        <div style="display:flex;gap:8px;"><button type="button" class="n-btn" onclick="closeModal('sgBookletEditModal')">取消</button><button type="button" class="n-btn n-btn-primary" onclick="sgBookletEditSave()"><i class="fa-solid fa-check"></i> 儲存並更新小冊</button></div>
+                    </div>
+                </div></div>`);
+            document.getElementById('bkeCountry').addEventListener('change', sgBookletEditFillTips);
+        }
+        function sgBookletEditFillTips() {
+            const plan = getCurrentPlan();
+            const cc = (document.getElementById('bkeCountry') || {}).value || '';
+            const tmp = Object.assign({}, plan, { booklet: Object.assign({}, plan.booklet || {}, { country: cc, tips: '' }) });
+            const info = sgBookletInfo(tmp);
+            const hint = document.getElementById('bkeAutoHint');
+            if (hint) hint.innerHTML = `目前帶入：${info.name ? `<b>${escapeHtml(info.name)}</b>` : '<b>未判斷出國家</b>'}｜${info.em.map(e => `${escapeHtml(e[0])} ${escapeHtml(e[1])}`).join('、')}`;
+            const tips = document.getElementById('bkeTips');
+            if (tips) tips.placeholder = info.tips.join('\n');
+        }
+        function sgOpenBookletEdit() {
+            const plan = getCurrentPlan();
+            if (!plan) return;
+            sgEnsureBookletEditModal();
+            const bk = Object.assign({}, SG_BK_COVER_DEFAULT, plan.booklet || {});
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+            set('bkeTagline', bk.tagline); set('bkeSubtitle', bk.subtitle); set('bkeBadges', bk.badges); set('bkeQuote', bk.quote); set('bkeFooter', bk.footer);
+            set('bkeCountry', (plan.booklet || {}).country || ''); set('bkeBackTitle', bk.backTitle); set('bkeBackDesc', bk.backDesc);
+            set('bkeTips', (plan.booklet || {}).tips || ''); set('bkeContacts', bk.contacts || ''); set('bkeBackFooter', bk.backFooter);
+            sgBookletEditFillTips();
+            openModal('sgBookletEditModal');
+        }
+        function sgBookletEditSave() {
+            const plan = getCurrentPlan();
+            if (!plan) return;
+            const v = id => String((document.getElementById(id) || {}).value || '');
+            const data = { tagline: v('bkeTagline').trim(), subtitle: v('bkeSubtitle').trim(), badges: v('bkeBadges').trim(), quote: v('bkeQuote').trim(), footer: v('bkeFooter').trim(),
+                country: v('bkeCountry'), backTitle: v('bkeBackTitle').trim(), backDesc: v('bkeBackDesc').trim(), tips: v('bkeTips').trim(), contacts: v('bkeContacts').trim(), backFooter: v('bkeBackFooter').trim() };
+            // 只存和預設不同的欄位，之後預設文字更新也能自動套用
+            const out = {};
+            Object.keys(data).forEach(k => { if (data[k] !== (SG_BK_COVER_DEFAULT[k] || '')) out[k] = data[k]; });
+            if (Object.keys(out).length) plan.booklet = out; else delete plan.booklet;
+            saveState();
+            closeModal('sgBookletEditModal');
+            openBookletModal();
+            showToast('success', '已更新小冊封面與叮嚀');
+        }
+        function sgBookletEditReset() {
+            if (!confirm('把封面與最後一頁恢復成預設文字？（自訂緊急聯絡也會清除）')) return;
+            const plan = getCurrentPlan();
+            if (!plan) return;
+            delete plan.booklet;
+            saveState();
+            closeModal('sgBookletEditModal');
+            openBookletModal();
+            showToast('success', '已恢復預設');
+        }
+        const __origOpenBookletModalV3377 = openBookletModal;
+        openBookletModal = function () {
+            const r = __origOpenBookletModalV3377.apply(this, arguments);
+            try {
+                const row = document.querySelector('#bookletPrintArea .booklet-toolbar button[onclick="downloadFamilyBookletHtml()"]');
+                if (row && !document.getElementById('sgBookletEditBtn')) row.insertAdjacentHTML('afterend', `<button type="button" class="n-btn" id="sgBookletEditBtn" onclick="sgOpenBookletEdit()" style="padding:4px 10px;font-size:0.8rem;background:#fff7ed;color:#c2410c;border-color:#fed7aa;" title="自訂封面文字、標籤、引言，以及最後一頁的叮嚀與緊急聯絡"><i class="fa-solid fa-pen-to-square"></i> 編輯封面與叮嚀</button>`);
+            } catch (e) {}
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-bk-country-note{font-size:0.74rem;color:#64748b;margin:8px 0 0;line-height:1.6;}
+                .booklet-emergency-grid{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) !important;gap:10px !important;margin:14px 0 4px !important;}
+                .booklet-em-card{background:#fff !important;border:1px solid #e2e8f0 !important;border-radius:10px !important;padding:10px 8px !important;text-align:center !important;break-inside:avoid;}
+                .booklet-em-title{font-weight:800 !important;font-size:0.8rem !important;}
+                .booklet-em-phone{font-size:1.3rem !important;font-weight:800 !important;color:#0f172a !important;letter-spacing:.5px;margin:3px 0 !important;font-variant-numeric:tabular-nums;}
+                .booklet-em-note{font-size:0.72rem !important;color:#64748b !important;}
+                .booklet-em-phone.long{font-size:1rem !important;white-space:nowrap;letter-spacing:0;}
+                .sg-bke-sec{font-weight:800;font-size:0.86rem;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-top:4px;}
+                .sg-bke-hint{font-size:0.74rem;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:6px 10px;line-height:1.6;}
+                .sg-bke textarea{font-family:inherit;}
+            `;
+            document.head.appendChild(st);
+        })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
