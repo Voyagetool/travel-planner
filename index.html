@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.39.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.39.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -23971,6 +23971,137 @@ const firebaseConfig = {
             document.head.appendChild(st);
         })();
         try { sgEnhanceTransitModal(); sgEnhanceEventModal(); } catch (e) { console.warn(e); }
+
+        // ===== V3.39.1（優化規格 第三期）：P1-1 新增站點表單「名稱先行、核銷後置」＋儲存列固定；P1-2 預設時間接在前一站之後 =====
+        function sgReorgEventForm() {
+            const body = document.querySelector('#eventForm .modal-body');
+            if (!body || body.dataset.sg3 === '1') return;
+            const $ = id => document.getElementById(id);
+            const need = ['eventTitleStr', 'eventLocStr', 'eventCostNum', 'eventNotesStr', 'eventIsPaid', 'cascadeShiftWrapper', 'eventTargetDay'];
+            if (need.some(id => !$(id))) return;
+            body.dataset.sg3 = '1';
+            const E = $('eventTitleStr').closest('.form-group');
+            const A = $('eventTargetDay').closest('.form-row');
+            const B = $('eventTransitConvertBox'), C = $('eventFlightLinkBox');
+            const locG = $('eventLocStr').closest('.form-group'), costG = $('eventCostNum').closest('.form-group');
+            const F = $('eventLocStr').closest('.form-row');
+            const D = $('cascadeShiftWrapper').parentElement;
+            const G = $('eventIsPaid').closest('div[style*="background:#f0fdf4"]');
+            const N = $('eventNotesStr').closest('.form-group');
+            // 1. 名稱最上面
+            let anchor = E; body.insertBefore(E, body.firstChild);
+            const after = n => { if (n) { anchor.after(n); anchor = n; } };
+            after(A);      // 隸屬天數＋類別
+            after(B); after(C);
+            after(locG);   // 地點
+            after(D);      // 日期時間／停留
+            after(costG);  // 預估費用
+            if (F && F.children.length === 0) F.remove();
+            // 2. 進階（低頻欄位）摺疊
+            const adv = document.createElement('details');
+            adv.className = 'sg-adv'; adv.id = 'sgEvAdv';
+            adv.innerHTML = '<summary>進階：插入位置、備註與攻略小提示</summary>';
+            adv.appendChild(N);
+            after(adv);
+            // 3. 核銷（實際支出、收據）摺疊
+            const cost = document.createElement('details');
+            cost.className = 'sg-adv sg-adv-cost'; cost.id = 'sgEvCostBox';
+            cost.innerHTML = '<summary>核銷：實際支出、收據／發票、付款狀態 <small>（旅程進行中或已完成時自動展開）</small></summary>';
+            if (G) cost.appendChild(G);
+            after(cost);
+            // 預設時間提示與「使用者改過就不覆寫」
+            const tm = $('timeStartHour');
+            const lab = D.querySelector('label.form-label');
+            if (lab && !$('sgDefTimeHint')) lab.parentElement.insertAdjacentHTML('afterend', '<div id="sgDefTimeHint" class="sg-deftime" style="display:none;"></div>');
+            ['timeStartHour', 'timeStartMin', 'timeEndHour', 'timeEndMin', 'eventHasEndTime'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', () => { if (!window.__sgProgTime) { $('addEventModal').dataset.sgTouched = '1'; const h = $('sgDefTimeHint'); if (h) h.style.display = 'none'; } }); });
+            const td = $('eventTargetDay');
+            td.addEventListener('change', () => { const m = $('addEventModal'); if (parseInt(($('eventEditIndex') || {}).value || '-1', 10) < 0 && m.dataset.sgTouched !== '1') sgApplyDefaultTime(); });
+        }
+        function sgMoveInsertBox() {
+            const ib = document.getElementById('sgInsertBox'), adv = document.getElementById('sgEvAdv');
+            if (ib && adv && ib.parentElement !== adv) adv.insertBefore(ib, adv.children[1] || null);
+        }
+        function sgSyncCostBox() {
+            const box = document.getElementById('sgEvCostBox'); if (!box) return;
+            const plan = getCurrentPlan();
+            let open = false;
+            try { const k = getPlanStatus(plan).key; open = (k === 'going' || k === 'done'); } catch (e) {}
+            const val = id => ((document.getElementById(id) || {}).value || '').trim();
+            if (['eventActualCostNum', 'eventActualMealCostNum', 'eventActualTransCostNum', 'eventActualBaseCostNum', 'eventReceiptNoteStr'].some(id => val(id)) || (document.getElementById('eventIsPaid') || {}).checked || document.querySelectorAll('#eventModalReceiptsPreview img').length) open = true;
+            box.open = open;
+        }
+        function sgApplyDefaultTime() {
+            const $ = id => document.getElementById(id);
+            const hint = $('sgDefTimeHint'); if (hint) hint.style.display = 'none';
+            const plan = getCurrentPlan(); if (!plan || !$('timeStartHour')) return;
+            const dayNum = parseInt(($('eventTargetDay') || {}).value || '1', 10);
+            const day = (plan.days || []).find(d => d.dayNum === dayNum);
+            const evs = day ? (day.events || []).filter(e => !sgIsCand(e)) : [];
+            if (!evs.length) return;                       // 當日尚無站點才用 09:00
+            let last = null, lastEnd = -1;
+            evs.forEach(e => { const p = parseTimeString(e.time); if (p.startMinutes >= 9999) return; const en = p.hasEnd ? p.endMinutes : p.startMinutes + 60; if (en > lastEnd) { lastEnd = en; last = e; } });
+            if (!last) return;
+            let start = lastEnd + 15;                     // 站間移動以 15 分鐘緩衝估計
+            start = Math.ceil(start / 5) * 5;
+            if (start > 22 * 60 + 30) return;
+            const end = Math.min(start + 60, 23 * 60 + 55);
+            const f = n => [String(Math.floor(n / 60)).padStart(2, '0'), String(n % 60).padStart(2, '0')];
+            const [sh, sm] = f(start), [eh, em] = f(end);
+            window.__sgProgTime = true;
+            try {
+                [['timeStartHour', sh], ['timeStartMin', sm], ['timeEndHour', eh], ['timeEndMin', em]].forEach(([id, v]) => {
+                    const el = $(id); if (!el) return;
+                    if (!Array.from(el.options || []).some(o => o.value === v)) return;
+                    el.value = v; el.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            } finally { window.__sgProgTime = false; }
+            if (hint) { hint.style.display = ''; hint.innerHTML = `⏱ 預設接在前一站「${escapeHtml(last.title)}」（${f(lastEnd).join(':')} 結束）之後，加 15 分鐘移動緩衝（<b>估計</b>），可直接改。`; }
+        }
+        const __origOpenAddEventV3391 = openAddEventModal;
+        openAddEventModal = function () {
+            const r = __origOpenAddEventV3391.apply(this, arguments);
+            try {
+                sgReorgEventForm(); sgMoveInsertBox();
+                const m = document.getElementById('addEventModal'); if (m) delete m.dataset.sgTouched;
+                sgApplyDefaultTime();
+                sgSyncCostBox();
+                const b = document.querySelector('#eventForm .modal-body'); if (b) b.scrollTop = 0;
+            } catch (e) { console.warn('新增表單整理失敗', e); }
+            return r;
+        };
+        const __origOpenEditEventV3391 = openEditEventModal;
+        openEditEventModal = function () {
+            const r = __origOpenEditEventV3391.apply(this, arguments);
+            try {
+                sgReorgEventForm(); sgMoveInsertBox();
+                const m = document.getElementById('addEventModal'); if (m) m.dataset.sgTouched = '1';
+                const h = document.getElementById('sgDefTimeHint'); if (h) h.style.display = 'none';
+                sgSyncCostBox();
+                const b = document.querySelector('#eventForm .modal-body'); if (b) b.scrollTop = 0;
+            } catch (e) { console.warn('編輯表單整理失敗', e); }
+            return r;
+        };
+        try { sgReorgEventForm(); } catch (e) { console.warn(e); }
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #addEventModal .modal-dialog{display:flex;flex-direction:column;max-height:92vh;}
+                #addEventModal #eventForm{display:flex;flex-direction:column;min-height:0;flex:1;}
+                #addEventModal .modal-body{overflow-y:auto;flex:1;min-height:0;}
+                #addEventModal .modal-footer{flex-shrink:0;position:sticky;bottom:0;background:#fff;z-index:3;border-top:1px solid #e5eaf1;box-shadow:0 -6px 12px -10px rgba(15,23,42,.25);}
+                .sg-adv{border:1px solid #e2e8f0;border-radius:10px;margin:0 0 12px;background:#fafbfc;}
+                .sg-adv > summary{cursor:pointer;padding:9px 12px;font-size:0.84rem;font-weight:700;color:#475569;list-style:none;}
+                .sg-adv > summary::-webkit-details-marker{display:none;}
+                .sg-adv > summary::before{content:'▸';display:inline-block;width:1em;transition:transform .15s;color:#94a3b8;}
+                .sg-adv[open] > summary::before{transform:rotate(90deg);}
+                .sg-adv > summary small{font-weight:500;color:#94a3b8;font-size:0.72rem;}
+                .sg-adv > :not(summary){margin:0 12px 12px !important;}
+                .sg-adv-cost > summary{color:#15803d;}
+                .sg-deftime{font-size:0.74rem;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:4px 10px;margin:-6px 0 10px;}
+                @media (max-width:700px){ #addEventModal .modal-dialog{max-height:100dvh;border-radius:0;} }
+            `;
+            document.head.appendChild(st);
+        })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
