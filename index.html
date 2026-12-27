@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.38.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.39.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -23551,6 +23551,426 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+
+        // ===== V3.39.0（優化規格 第二期）：P1-8 批次操作預覽＋Undo＋版本紀錄；P1-4/5 順延單一開關＋影響預覽、移動彈窗三段；P1-6 地圖起訖地分開驗證；P1-7 離開→移動→抵達；P1-9 刪除移入「管理」並可復原 =====
+        // ---------- 共用：快照、模擬執行、差異 ----------
+        function sgSnapPlan(plan) { return JSON.stringify(plan); }
+        function sgRestorePlan(plan, snap) {
+            const o = JSON.parse(snap);
+            Object.keys(plan).forEach(k => delete plan[k]);
+            Object.assign(plan, o);
+        }
+        function sgRowsOf(plan) {
+            const rows = [], cnt = {};
+            (plan.days || []).forEach(d => {
+                (d.events || []).forEach(e => {
+                    if (sgIsCand(e)) return;
+                    const k = (e.spotGuideId || e.majorTransId || e.title) + '|' + e.type;
+                    cnt[k] = (cnt[k] || 0) + 1;
+                    rows.push({ k: k + '#' + cnt[k], day: d.dayNum, title: e.title || '', time: e.time || '' });
+                });
+                if (d.firstTransit && d.firstTransit.startTimeStr) rows.push({ k: 'ft|' + d.dayNum, day: d.dayNum, title: '起程交通（離開時間）', time: d.firstTransit.startTimeStr });
+            });
+            return rows;
+        }
+        function sgOverlapsOf(plan) {
+            const out = [];
+            (plan.days || []).forEach(d => {
+                const evs = (d.events || []).filter(e => !sgIsCand(e) && e.type !== 'hotel');
+                for (let i = 1; i < evs.length; i++) {
+                    const a = parseTimeString(evs[i - 1].time), b = parseTimeString(evs[i].time);
+                    const aEnd = a.hasEnd ? a.endMinutes : a.startMinutes;
+                    if (a.startMinutes < 9999 && b.startMinutes < 9999 && b.startMinutes < aEnd) out.push(`Day ${d.dayNum}「${evs[i - 1].title}」與「${evs[i].title}」`);
+                }
+            });
+            return out;
+        }
+        function sgDiffRows(before, after) {
+            const am = {}; after.forEach(r => { am[r.k] = r; });
+            const out = [];
+            before.forEach(b => { const a = am[b.k]; if (a && (a.time !== b.time || a.day !== b.day)) out.push({ title: b.title, d0: b.day, d1: a.day, t0: b.time, t1: a.time }); });
+            return out;
+        }
+        const SG_DRY_STUBS = ['saveState', 'renderAll', 'renderTimelineView', 'renderBudgetWidget', 'renderBudgetView', 'renderTripSummary', 'renderActualExpensesView', 'showToast', 'closeModal', 'openModal', 'selectDayTab', 'renderLogisticsView'];
+        function sgDryBegin() {
+            const saved = {};
+            SG_DRY_STUBS.forEach(n => { if (typeof window[n] === 'function') { saved[n] = window[n]; window[n] = function () { return undefined; }; } });
+            saved.__confirm = window.confirm; window.confirm = () => true;
+            saved.__fetch = window.fetch; window.fetch = () => Promise.reject(new Error('dry-run'));
+            return saved;
+        }
+        function sgDryEnd(saved) {
+            Object.keys(saved).forEach(n => { if (n === '__confirm') window.confirm = saved[n]; else if (n === '__fetch') window.fetch = saved[n]; else window[n] = saved[n]; });
+        }
+        // 同步版：模擬執行後還原，回傳「影響」
+        function sgDryRunSync(fn) {
+            const plan = getCurrentPlan(); if (!plan) return null;
+            const snap = sgSnapPlan(plan), tab = appState.activeDayTab, before = sgRowsOf(plan);
+            const saved = sgDryBegin();
+            let res = null;
+            try { fn(); res = { diffs: sgDiffRows(before, sgRowsOf(plan)), overlaps: sgOverlapsOf(plan) }; }
+            catch (e) { console.warn('模擬執行失敗', e); }
+            finally { sgDryEnd(saved); sgRestorePlan(plan, snap); appState.activeDayTab = tab; }
+            return res;
+        }
+        async function sgDryRunAsync(fn) {
+            const plan = getCurrentPlan(); if (!plan) return null;
+            const snap = sgSnapPlan(plan), tab = appState.activeDayTab, before = sgRowsOf(plan);
+            const saved = sgDryBegin();
+            let res = null;
+            try { await fn(); res = { diffs: sgDiffRows(before, sgRowsOf(plan)), overlaps: sgOverlapsOf(plan) }; }
+            catch (e) { console.warn('模擬執行失敗', e); }
+            finally { sgDryEnd(saved); sgRestorePlan(plan, snap); appState.activeDayTab = tab; }
+            return res;
+        }
+        // ---------- 版本紀錄與回收區（存在這台裝置的瀏覽器） ----------
+        function sgStoreGet(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+        function sgStoreSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+        function sgHistoryPush(plan, name) {
+            const h = sgStoreGet('sg_hist_v1', {});
+            const arr = h[plan.id] = h[plan.id] || [];
+            arr.unshift({ t: Date.now(), name, json: sgSnapPlan(plan) });
+            arr.length = Math.min(arr.length, 6);
+            if (!sgStoreSet('sg_hist_v1', h)) { Object.keys(h).forEach(k => { h[k].length = Math.min(h[k].length, 2); }); sgStoreSet('sg_hist_v1', h); }
+        }
+        function sgTrashPush(plan) {
+            const t = sgStoreGet('sg_trash_v1', []).filter(x => Date.now() - x.t < 30 * 86400000);
+            t.unshift({ t: Date.now(), id: plan.id, title: plan.title, range: plan.dateRange || '', json: sgSnapPlan(plan) });
+            t.length = Math.min(t.length, 5);
+            sgStoreSet('sg_trash_v1', t);
+        }
+        // ---------- P1-8：預覽彈窗＋30 秒 Undo ----------
+        function sgBatchPreview(name, res) {
+            return new Promise(resolve => {
+                let box = document.getElementById('sgPrevModal');
+                if (box) box.remove();
+                const fmt = r => (r.d0 !== r.d1 ? `<span class="x">Day ${r.d0} → Day ${r.d1}</span> ` : '') + `<s>${escapeHtml(r.t0)}</s> → <b>${escapeHtml(r.t1)}</b>`;
+                const list = res.diffs.slice(0, 14).map(r => `<li><span class="n">${escapeHtml(r.title)}</span><span class="t">${fmt(r)}</span></li>`).join('') + (res.diffs.length > 14 ? `<li class="more">…還有 ${res.diffs.length - 14} 站</li>` : '');
+                const warns = [];
+                if (res.diffs.some(r => r.d0 !== r.d1)) warns.push('⚠️ 有站點會換天');
+                if (res.overlaps.length) warns.push(`⚠️ 執行後仍有 ${res.overlaps.length} 處時間重疊：${res.overlaps.slice(0, 2).join('、')}${res.overlaps.length > 2 ? '…' : ''}`);
+                document.body.insertAdjacentHTML('beforeend', `<div id="sgPrevModal" class="sg-prev-back"><div class="sg-prev-box">
+                    <div class="sg-prev-h">📋 先看影響範圍：${escapeHtml(name)}</div>
+                    <div class="sg-prev-sub">${res.diffs.length ? `將改動 <b>${res.diffs.length}</b> 個站點的時間（舊 → 新）：` : '不會改動任何站點的時間。'}</div>
+                    <ul class="sg-prev-list">${list}</ul>
+                    ${warns.length ? `<div class="sg-prev-warn">${warns.join('<br>')}</div>` : ''}
+                    <div class="sg-prev-foot"><span>執行後 30 秒內可「復原」，也可在「⋯ 管理 › 版本紀錄」還原。</span><div><button type="button" class="n-btn" data-a="no">取消</button><button type="button" class="n-btn n-btn-primary" data-a="ok">確定執行</button></div></div>
+                </div></div>`);
+                box = document.getElementById('sgPrevModal');
+                box.querySelector('[data-a="no"]').onclick = () => { box.remove(); resolve(false); };
+                box.querySelector('[data-a="ok"]').onclick = () => { box.remove(); resolve(true); };
+                box.addEventListener('click', e => { if (e.target === box) { box.remove(); resolve(false); } });
+            });
+        }
+        function sgShowUndoLong(msg, planId, snap) {
+            sgShowUndo(msg, () => {
+                const plan = appState.plans[planId];
+                if (!plan) { showToast('warning', '找不到原本的計畫，無法復原'); return; }
+                sgRestorePlan(plan, snap);
+                saveState();
+                renderAll();
+                showToast('success', '已復原到操作前的狀態');
+            });
+            clearTimeout(window.__sgUndoTimer);
+            window.__sgUndoTimer = setTimeout(() => { const b = document.getElementById('sgUndoBar'); if (b) b.style.display = 'none'; }, 30000);
+        }
+        function sgWrapBatch(fnName, label, opts) {
+            const orig = window[fnName];
+            if (typeof orig !== 'function') return;
+            window[fnName] = async function () {
+                if (window.__sgBatchBusy) return orig.apply(this, arguments);
+                const self = this, args = arguments;
+                window.__sgBatchBusy = true;
+                try {
+                    const plan = getCurrentPlan();
+                    if (!plan) return orig.apply(self, args);
+                    const dry = await sgDryRunAsync(() => orig.apply(self, args));
+                    if (dry) {
+                        if (!dry.diffs.length) showToast('info', `「${label}」不會改變任何站點的時間`);
+                        else if (!(await sgBatchPreview(label, dry))) return;
+                    }
+                    const snap = sgSnapPlan(plan), pid = plan.id;
+                    sgHistoryPush(plan, label);
+                    const r = await orig.apply(self, args);
+                    if (sgSnapPlan(getCurrentPlan() || plan) !== snap) sgShowUndoLong(`已執行「${label}」`, pid, snap);
+                    return r;
+                } finally { window.__sgBatchBusy = false; }
+            };
+        }
+        sgWrapBatch('autoResolveConflict', '一鍵順延排解');
+        sgWrapBatch('syncNextEventWithTransit', '對齊次站');
+        sgWrapBatch('sortActiveDayEventsManually', '依時間排序');
+        sgWrapBatch('applyMoveDay', '整天移動');
+        sgWrapBatch('applyLodgingFirstTransitAll', '全部天數依住宿設定起程交通');
+
+        // ---------- P1-9：刪除移入「⋯ 管理」，確認框含名稱／日期／站點數，可從回收區復原 ----------
+        function sgStopCount(plan) { return (plan.days || []).reduce((a, d) => a + (d.events || []).filter(e => !sgIsCand(e)).length, 0); }
+        deleteCurrentPlan = function () {
+            const keys = Object.keys(appState.plans);
+            if (keys.length <= 1) { showToast('error', '無法刪除唯一的旅行計畫！'); return; }
+            const p = getCurrentPlan();
+            if (!confirm(`確定要刪除這個計畫嗎？\n\n計畫：${(p.title || '').trim()}\n日期：${p.dateRange || '未設定'}\n內容：${(p.days || []).length} 天、${sgStopCount(p)} 個行程站點\n\n⚠️ 雲端同步後，其他裝置上也會一併刪除。\n刪除後 30 天內可到「⋯ 管理 › 回收區」復原（只存在這台裝置）。`)) return;
+            sgTrashPush(p);
+            delete appState.plans[appState.activePlanId];
+            appState.activePlanId = Object.keys(appState.plans)[0];
+            setActivePlanPref(appState.activePlanId);
+            saveState();
+            renderAll();
+            showToast('success', '已刪除旅行計畫（可在「⋯ 管理 › 回收區」復原）');
+        };
+        function sgToggleMgMenu(ev) { if (ev) ev.stopPropagation(); const m = document.getElementById('sgMgMenu'); if (m) m.classList.toggle('open'); }
+        document.addEventListener('click', e => { const m = document.getElementById('sgMgMenu'); if (m && !(e.target.closest && e.target.closest('#sgMgWrap'))) m.classList.remove('open'); });
+        function sgInstallMgMenu() {
+            const old = document.querySelector('.okr-plan-badge-pill button[onclick="deleteCurrentPlan()"]');
+            if (!old || document.getElementById('sgMgWrap')) return;
+            old.insertAdjacentHTML('afterend', `<span id="sgMgWrap" class="sg-mg-wrap"><button type="button" class="sg-mg-btn" onclick="sgToggleMgMenu(event)" title="計畫管理：版本紀錄、回收區、刪除">⋯ 管理</button><div id="sgMgMenu" class="sg-mg-menu">
+                <button type="button" onclick="sgOpenHistory()">🕘 版本紀錄（還原）</button>
+                <button type="button" onclick="sgOpenTrash()">♻️ 回收區（已刪除的計畫）</button>
+                <hr><button type="button" class="danger" onclick="sgToggleMgMenu(); deleteCurrentPlan()">🗑️ 刪除此計畫…</button></div></span>`);
+            old.remove();
+        }
+        function sgListModal(id, title, bodyHtml) {
+            let m = document.getElementById(id); if (m) m.remove();
+            document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop" id="${id}" onclick="handleBackdropClick(event, '${id}')"><div class="modal-dialog" style="max-width:560px;" onclick="event.stopPropagation();"><div class="modal-header"><div class="modal-title">${title}</div><button type="button" class="modal-close-btn" onclick="closeModal('${id}')"><i class="fa-solid fa-xmark"></i></button></div><div class="modal-body">${bodyHtml}</div></div></div>`);
+            openModal(id);
+        }
+        const SG_FMT_T = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+        function sgOpenHistory() {
+            sgToggleMgMenu();
+            const plan = getCurrentPlan(); if (!plan) return;
+            const arr = sgStoreGet('sg_hist_v1', {})[plan.id] || [];
+            sgListModal('sgHistModal', '🕘 版本紀錄（這個計畫）', arr.length ? `<div class="sg-hint">批次操作前會自動留存，最多 6 筆，只存在這台裝置。還原前會先把目前狀態也存一份。</div>` + arr.map((x, i) => `<div class="sg-lrow"><div><b>${escapeHtml(x.name)}</b><small>${SG_FMT_T(x.t)} ‧ 操作前的狀態</small></div><button type="button" class="n-btn n-btn-primary" onclick="sgRestoreHistory(${i})">還原</button></div>`).join('') : '<div class="sg-hint">目前沒有版本紀錄。執行順延、排序、整天移動等批次操作時會自動留存。</div>');
+        }
+        function sgRestoreHistory(i) {
+            const plan = getCurrentPlan(); if (!plan) return;
+            const arr = sgStoreGet('sg_hist_v1', {})[plan.id] || [];
+            const x = arr[i]; if (!x) return;
+            if (!confirm(`把這個計畫還原到「${x.name}」之前（${SG_FMT_T(x.t)}）的狀態？\n目前的狀態會先存進版本紀錄。`)) return;
+            sgHistoryPush(plan, '還原前的狀態');
+            sgRestorePlan(plan, x.json);
+            saveState(); closeModal('sgHistModal'); renderAll();
+            showToast('success', '已還原');
+        }
+        function sgOpenTrash() {
+            sgToggleMgMenu();
+            const t = sgStoreGet('sg_trash_v1', []).filter(x => Date.now() - x.t < 30 * 86400000);
+            sgListModal('sgTrashModal', '♻️ 回收區（已刪除的計畫）', t.length ? `<div class="sg-hint">刪除後保留 30 天，只存在這台裝置；在別的裝置刪除的計畫無法從這裡還原。</div>` + t.map((x, i) => { let n = 0; try { n = sgStopCount(JSON.parse(x.json)); } catch (e) {} return `<div class="sg-lrow"><div><b>${escapeHtml((x.title || '').trim())}</b><small>${escapeHtml(x.range)} ‧ ${n} 個站點 ‧ 刪除於 ${SG_FMT_T(x.t)}</small></div><button type="button" class="n-btn n-btn-primary" onclick="sgRestoreTrash(${i})">還原</button></div>`; }).join('') : '<div class="sg-hint">回收區是空的。</div>');
+        }
+        function sgRestoreTrash(i) {
+            const t = sgStoreGet('sg_trash_v1', []);
+            const x = t[i]; if (!x) return;
+            const p = JSON.parse(x.json);
+            if (appState.plans[p.id]) { showToast('warning', '這個計畫已經存在'); return; }
+            appState.plans[p.id] = p;
+            appState.activePlanId = p.id;
+            setActivePlanPref(p.id);
+            t.splice(i, 1); sgStoreSet('sg_trash_v1', t);
+            saveState(); closeModal('sgTrashModal'); renderAll();
+            showToast('success', `已還原「${(p.title || '').trim()}」`);
+        }
+        sgInstallMgMenu();
+
+        // ---------- P1-6／P1-7：地圖起訖地分開驗證、離開→移動→抵達 ----------
+        function sgCleanPlace(s, side) {
+            s = String(s || '').trim();
+            if (s.indexOf('➔') >= 0) { const p = s.split('➔').map(x => x.trim()).filter(Boolean); s = side === 'from' ? p[p.length - 1] : p[0]; }
+            return (s || '').trim();
+        }
+        function sgMapEndpoints(dayNum, idx) {
+            const plan = getCurrentPlan();
+            const day = plan && plan.days.find(d => d.dayNum === Number(dayNum));
+            if (!day || !day.events[idx]) return null;
+            if (idx === 0) {
+                const hotel = (typeof getDayLodging === 'function') ? getDayLodging(plan, Number(dayNum)) : null;
+                const typed = ((document.getElementById('transitFromLocInput') || {}).value || '').trim();
+                const from = (hotel && typed === hotel.name && hotel.addr) ? hotel.addr : typed;
+                const f = day.events[0];
+                return { from: sgCleanPlace(from, 'from'), to: sgCleanPlace(f.loc || f.title, 'to') };
+            }
+            const p = day.events[idx - 1], c = day.events[idx];
+            return { from: sgCleanPlace(p.loc || p.title, 'from'), to: sgCleanPlace(c.loc || c.title, 'to') };
+        }
+        function sgOpenMapChecked(dayNum, idx, mode, provider) {
+            const ep = sgMapEndpoints(dayNum, idx);
+            if (!ep) return;
+            if (!ep.from || !ep.to) { showToast('warning', `起點或終點是空的（起點：${ep.from || '未填'}｜終點：${ep.to || '未填'}），請先在行程填寫地點`); return; }
+            if (ep.from === ep.to) { showToast('warning', `起點和終點相同（${ep.from}），不需要查路線`); return; }
+            const url = getMapRouteUrl(ep.from, ep.to, mode, provider);
+            if (!url) { showToast('warning', '未能取得足夠的地點資訊以規劃地圖路線！'); return; }
+            showToast('info', `將查詢：${ep.from} → ${ep.to}`);
+            window.open(url, '_blank');
+        }
+        openTransitExternalMap = function (mode, provider) {
+            sgOpenMapChecked(Number((document.getElementById('transitDayNum') || {}).value || 1), Number((document.getElementById('transitEventIdx') || {}).value || 1), mode || 'driving', provider || 'google');
+        };
+        openTransitExternalMapQuick = function (dayNum, idx) { sgOpenMapChecked(dayNum, Number(idx), 'driving', 'google'); };
+        function sgRefreshMapPreview() {
+            const el = document.getElementById('sgMapPreview'); if (!el) return;
+            const ep = sgMapEndpoints(Number((document.getElementById('transitDayNum') || {}).value || 1), Number((document.getElementById('transitEventIdx') || {}).value || 1));
+            if (!ep) { el.textContent = ''; return; }
+            const bad = !ep.from || !ep.to || ep.from === ep.to;
+            el.className = 'sg-map-prev' + (bad ? ' bad' : '');
+            el.innerHTML = `將查詢：<b>${escapeHtml(ep.from || '（未填起點）')}</b> → <b>${escapeHtml(ep.to || '（未填終點）')}</b>${bad ? ' ⚠️' : ''}`;
+        }
+        // ---------- P1-4／P1-5：移動彈窗三段式＋順延單一開關＋影響預覽 ----------
+        function sgImpactHtml(diffs, skipTitle) {
+            const rows = diffs.filter(r => r.title !== skipTitle);
+            if (!rows.length) return '<div class="sg-imp ok">✅ 不影響其他站</div>';
+            return `<div class="sg-imp"><div class="h">儲存後會改動 ${rows.length} 站（舊 → 新）：</div><ul>${rows.slice(0, 8).map(r => `<li><span>${escapeHtml(r.title)}</span><span>${r.d0 !== r.d1 ? `Day ${r.d0}→${r.d1} ` : ''}<s>${escapeHtml(r.t0)}</s> → <b>${escapeHtml(r.t1)}</b></span></li>`).join('')}${rows.length > 8 ? `<li class="more">…還有 ${rows.length - 8} 站</li>` : ''}</ul></div>`;
+        }
+        let __sgImpTimer = null;
+        function sgRefreshTransitImpact() {
+            const box = document.getElementById('sgTransitImpact'); if (!box) return;
+            const m = document.getElementById('transitSettingsModal');
+            if (!m || !m.classList.contains('active')) return;
+            const res = sgDryRunSync(() => handleSaveTransitSubmit({ preventDefault() {}, stopPropagation() {} }));
+            box.innerHTML = res ? sgImpactHtml(res.diffs) : '';
+            sgRefreshMapPreview();
+        }
+        function sgTransitShiftToggle(on) {
+            const a = document.getElementById('transitSyncNextEventTime'), b = document.getElementById('transitCascadeNextEvents');
+            if (a) a.checked = on; if (b) b.checked = on;
+            updateTransitLivePreview();
+        }
+        function sgEnhanceTransitModal() {
+            const m = document.getElementById('transitSettingsModal'); if (!m) return;
+            const body = m.querySelector('.modal-body'); if (!body) return;
+            if (body.dataset.sgEnh !== '1') {
+                body.dataset.sgEnh = '1';
+                const h = (n, t, s) => `<div class="sg-tm-sec"><span>${n}</span>${t}<small>${s || ''}</small></div>`;
+                const mapBtn = body.querySelector('[onclick^="openTransitExternalMap("]');
+                const mapPanel = mapBtn && mapBtn.closest('div[style*="border:1px solid #bae6fd"]');
+                if (mapPanel) { mapPanel.insertAdjacentHTML('beforebegin', h('①', '查路線', '確認起訖地，開地圖查車程')); mapPanel.insertAdjacentHTML('beforeend', '<div id="sgMapPreview" class="sg-map-prev"></div>'); }
+                const tg = body.querySelector('#transitTitleInput'); const tgrp = tg && tg.closest('.form-group');
+                if (tgrp) tgrp.insertAdjacentHTML('beforebegin', h('②', '時間與步行', '移動方式、分鐘數、步行負擔'));
+                const sync = body.querySelector('#transitSyncNextEventTime'); const smart = sync && sync.closest('div[style*="background:#f0fdf4"]');
+                if (smart) {
+                    smart.insertAdjacentHTML('beforebegin', h('③', '是否順延後續站'));
+                    smart.querySelectorAll(':scope > label').forEach(l => { l.style.display = 'none'; });
+                    smart.insertAdjacentHTML('afterbegin', `<label class="sg-sw"><input type="checkbox" id="sgTransitShift" onchange="sgTransitShiftToggle(this.checked)"><span><b>順延後續站點</b>：保持各站停留與移動時間，整段往後推</span></label>`);
+                    smart.insertAdjacentHTML('beforeend', '<div id="sgTransitImpact"></div>');
+                }
+                const prev = body.querySelector('#transitPreviewBox');
+                if (prev) { const st = document.createElement('div'); st.id = 'sgTmStick'; st.innerHTML = '<div class="sg-tm-stick-h">📌 試算結果</div>'; body.appendChild(st); st.appendChild(prev); }
+                const sp = Array.from(body.querySelectorAll('span')).find(s => s.textContent.trim() === '出發前站'); if (sp) sp.textContent = '前站結束／離開';
+                const sp2 = Array.from(body.querySelectorAll('span')).find(s => s.textContent.trim() === '抵達次站'); if (sp2) sp2.textContent = '抵達本站';
+                body.addEventListener('change', e => { if (e.target && (e.target.id === 'transitModeSelect')) updateTransitLivePreview(); });
+            }
+            const sw = document.getElementById('sgTransitShift');
+            const a = document.getElementById('transitSyncNextEventTime'), b = document.getElementById('transitCascadeNextEvents');
+            if (sw && a && b) sw.checked = a.checked && b.checked;
+        }
+        const __origOpenTransitModalV3390 = openTransitSettingsModal;
+        openTransitSettingsModal = function () {
+            const r = __origOpenTransitModalV3390.apply(this, arguments);
+            try {
+                sgEnhanceTransitModal();
+                const e = document.getElementById('transitFromEndTime'); if (e) e.textContent = e.textContent.replace(/ 出發$/, ' 離開');
+                updateTransitLivePreview();
+            } catch (err) { console.warn('移動彈窗整理失敗', err); }
+            return r;
+        };
+        const __origTransitPreviewV3390 = updateTransitLivePreview;
+        updateTransitLivePreview = function () {
+            const r = __origTransitPreviewV3390.apply(this, arguments);
+            try {
+                const box = document.getElementById('transitPreviewBox');
+                const plan = getCurrentPlan();
+                const dayNum = Number((document.getElementById('transitDayNum') || {}).value || 1), idx = Number((document.getElementById('transitEventIdx') || {}).value || 1);
+                const day = plan && plan.days.find(d => d.dayNum === dayNum);
+                if (box && day && idx > 0 && day.events[idx]) {
+                    const p = parseTimeString(day.events[idx - 1].time), mins = parseInt((document.getElementById('transitMinutesInput') || {}).value || '0', 10) || 0;
+                    const leave = p.hasEnd ? p.endMinutes : p.startMinutes, arr = leave + mins;
+                    const f = n => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+                    const modeSel = document.getElementById('transitModeSelect');
+                    const modeTxt = modeSel ? modeSel.options[modeSel.selectedIndex].text.replace(/^\S+\s/, '') : '移動';
+                    const walk = (document.getElementById('transitWalkInput') || {}).value;
+                    box.insertAdjacentHTML('afterbegin', `<div class="sg-3seg"><span>前站結束／離開 <b>${f(leave)}</b></span><i>→</i><span>移動（${escapeHtml(modeTxt)}・${mins} 分${walk ? `・步行 ${escapeHtml(walk)} 分` : ''}）</span><i>→</i><span>抵達本站 <b>${f(arr)}</b></span></div>`);
+                }
+                clearTimeout(__sgImpTimer); __sgImpTimer = setTimeout(sgRefreshTransitImpact, 120);
+            } catch (e) {}
+            return r;
+        };
+        // 新增／編輯站點：順延單一開關＋影響預覽
+        let __sgEvImpTimer = null;
+        function sgRefreshEventImpact() {
+            const box = document.getElementById('sgEventImpact'); const m = document.getElementById('addEventModal');
+            if (!box || !m || !m.classList.contains('active')) return;
+            const sw = document.getElementById('eventCascadeShift');
+            const w = document.getElementById('cascadeShiftWrapper');
+            if (!sw || !w || w.style.display === 'none') { box.innerHTML = ''; return; }
+            if (!sw.checked) { box.innerHTML = '<div class="sg-imp off">未開啟順延：只改這一站，其他站維持原時間。</div>'; return; }
+            const title = ((document.getElementById('eventTitleStr') || {}).value || '').trim();
+            const res = sgDryRunSync(() => handleSaveEventSubmit({ preventDefault() {}, stopPropagation() {} }));
+            box.innerHTML = res ? sgImpactHtml(res.diffs, title) : '';
+        }
+        function sgEnhanceEventModal() {
+            const w = document.getElementById('cascadeShiftWrapper'); if (!w || w.dataset.sgEnh === '1') return;
+            w.dataset.sgEnh = '1';
+            const sp = w.querySelector('label span'); if (sp) sp.innerHTML = '<strong>🔗 順延後續站點：</strong>保持各站停留與移動時間，整段往後推';
+            w.insertAdjacentHTML('beforeend', '<div id="sgEventImpact"></div>');
+            const m = document.getElementById('addEventModal');
+            ['input', 'change'].forEach(ev => m.addEventListener(ev, () => { clearTimeout(__sgEvImpTimer); __sgEvImpTimer = setTimeout(sgRefreshEventImpact, 200); }));
+        }
+        const __origOpenEditEventV3390 = openEditEventModal;
+        openEditEventModal = function () {
+            const r = __origOpenEditEventV3390.apply(this, arguments);
+            try { sgEnhanceEventModal(); setTimeout(sgRefreshEventImpact, 60); } catch (e) {}
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-prev-back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100100;display:flex;align-items:center;justify-content:center;padding:12px;}
+                .sg-prev-box{background:#fff;border-radius:16px;max-width:520px;width:100%;max-height:86vh;display:flex;flex-direction:column;padding:16px 18px;box-shadow:0 20px 50px rgba(15,23,42,.35);}
+                .sg-prev-h{font-weight:800;font-size:1rem;color:#0f172a;}
+                .sg-prev-sub{font-size:0.84rem;color:#475569;margin:6px 0;}
+                .sg-prev-list{list-style:none;margin:0 0 8px;padding:0;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;}
+                .sg-prev-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;font-size:0.8rem;border-bottom:1px solid #f1f5f9;}
+                .sg-prev-list li .n{font-weight:700;color:#334155;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+                .sg-prev-list li .t{white-space:nowrap;color:#64748b;font-variant-numeric:tabular-nums;}
+                .sg-prev-list li .t b{color:#0f766e;} .sg-prev-list li .x{color:#b45309;font-weight:700;}
+                .sg-prev-list li.more{color:#94a3b8;justify-content:center;}
+                .sg-prev-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:6px 10px;font-size:0.78rem;margin-bottom:8px;}
+                .sg-prev-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:0.72rem;color:#94a3b8;}
+                .sg-prev-foot > div{display:flex;gap:8px;}
+                .sg-mg-wrap{position:relative;display:inline-block;}
+                .sg-mg-btn{background:transparent;border:1px solid #cbd5e1;color:#475569;border-radius:999px;font-size:0.72rem;font-weight:700;padding:1px 9px;cursor:pointer;margin-left:2px;}
+                .sg-mg-btn:hover{background:#f1f5f9;}
+                .sg-mg-menu{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:210px;z-index:5000;background:#fff;border:1px solid #e3ecf1;border-radius:14px;padding:6px;box-shadow:0 12px 30px rgba(15,23,42,.18);}
+                .sg-mg-menu.open{display:block;}
+                .sg-mg-menu button{display:block;width:100%;text-align:left;border:none;background:transparent;padding:8px 10px;border-radius:9px;font-size:0.82rem;font-weight:600;color:#334155;cursor:pointer;}
+                .sg-mg-menu button:hover{background:#f1f5f9;}
+                .sg-mg-menu button.danger{color:#dc2626;} .sg-mg-menu button.danger:hover{background:#fef2f2;}
+                .sg-mg-menu hr{border:none;border-top:1px solid #eef2f6;margin:4px 0;}
+                .sg-hint{font-size:0.78rem;color:#64748b;margin-bottom:8px;line-height:1.6;}
+                .sg-lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #f1f5f9;}
+                .sg-lrow small{display:block;color:#94a3b8;font-size:0.72rem;}
+                .sg-tm-sec{display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;padding-bottom:4px;border-bottom:2px solid #bae6fd;font-weight:800;color:#0369a1;font-size:0.9rem;}
+                .sg-tm-sec span{background:#0284c7;color:#fff;border-radius:999px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:0.72rem;flex-shrink:0;}
+                .sg-tm-sec small{font-weight:500;color:#64748b;font-size:0.72rem;}
+                #sgTmStick{position:sticky;bottom:-1px;z-index:5;background:#fff;border-top:2px solid #bae6fd;margin:8px -4px 0;padding:6px 4px 2px;box-shadow:0 -6px 10px -8px rgba(15,23,42,.25);}
+                #sgTmStick .sg-tm-stick-h{font-size:0.72rem;font-weight:800;color:#0369a1;margin-bottom:3px;}
+                #sgTmStick #transitPreviewBox{margin-bottom:4px !important;}
+                .sg-3seg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:0.78rem;margin-bottom:5px;color:#334155;}
+                .sg-3seg i{font-style:normal;color:#0284c7;font-weight:800;}
+                .sg-3seg span{background:#e0f2fe;border-radius:8px;padding:2px 8px;}
+                .sg-sw{display:flex;align-items:flex-start;gap:8px;font-size:0.8rem;color:#15803d;cursor:pointer;user-select:none;margin-bottom:6px;}
+                .sg-sw input{margin-top:3px;}
+                .sg-imp{margin-top:6px;background:#fff;border:1px dashed #86efac;border-radius:8px;padding:6px 10px;font-size:0.76rem;color:#334155;}
+                .sg-imp.ok{color:#15803d;border-style:solid;} .sg-imp.off{color:#64748b;border-color:#cbd5e1;}
+                .sg-imp .h{font-weight:700;margin-bottom:3px;color:#0f766e;}
+                .sg-imp ul{list-style:none;margin:0;padding:0;}
+                .sg-imp li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;}
+                .sg-imp li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+                .sg-imp li span:last-child{white-space:nowrap;color:#64748b;font-variant-numeric:tabular-nums;} .sg-imp li b{color:#0f766e;}
+                .sg-imp li.more{justify-content:center;color:#94a3b8;}
+                .sg-map-prev{margin-top:8px;font-size:0.76rem;color:#0369a1;background:#fff;border:1px solid #bae6fd;border-radius:8px;padding:4px 10px;}
+                .sg-map-prev.bad{color:#b45309;background:#fffbeb;border-color:#fde68a;}
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgEnhanceTransitModal(); sgEnhanceEventModal(); } catch (e) { console.warn(e); }
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
