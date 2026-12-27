@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.39.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.40.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -24099,6 +24099,266 @@ const firebaseConfig = {
                 .sg-adv-cost > summary{color:#15803d;}
                 .sg-deftime{font-size:0.74rem;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:4px 10px;margin:-6px 0 10px;}
                 @media (max-width:700px){ #addEventModal .modal-dialog{max-height:100dvh;border-radius:0;} }
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.40.0（優化規格 第四期）：P2-1 低頻工具收進選單；P2-2 文字標籤＋aria-label；P2-3 看板範圍與空狀態；P2-4 新增計畫記住上次設定；P2-5 區間即時顯示；P2-6 匯出範圍標示；手機版修正；資料透明度 =====
+        // ---------- P2-1：首頁頂部精簡 ----------
+        function sgToggleToolsMenu(ev) { if (ev) ev.stopPropagation(); const m = document.getElementById('sgToolsMenu'); if (m) m.classList.toggle('open'); }
+        document.addEventListener('click', e => { const m = document.getElementById('sgToolsMenu'); if (m && !(e.target.closest && e.target.closest('#sgToolsWrap'))) m.classList.remove('open'); });
+        function sgInstallToolsMenu() {
+            const actions = document.querySelector('.okr-header-actions');
+            if (!actions || document.getElementById('sgToolsWrap')) return;
+            const blank = actions.querySelector('a.mint-outline'), calc = actions.querySelector('a.purple-outline');
+            const ver = document.getElementById('appVersionTag');
+            const wrap = document.createElement('div');
+            wrap.id = 'sgToolsWrap';
+            wrap.innerHTML = `<button type="button" class="okr-action-pill slate-outline" id="sgToolsBtn" onclick="sgToggleToolsMenu(event)" title="空白範本、支出計算機、資料與同步說明、版本"><i class="fa-solid fa-ellipsis"></i> <span class="topbar-btn-text">更多</span></button><div id="sgToolsMenu"></div>`;
+            const menu = wrap.querySelector('#sgToolsMenu');
+            [blank, calc].forEach(a => { if (a) { a.className = 'sg-tools-item'; a.querySelectorAll('.topbar-btn-text').forEach(s => s.className = 'sg-tools-txt'); menu.appendChild(a); } });
+            menu.insertAdjacentHTML('beforeend', `<button type="button" class="sg-tools-item" onclick="sgToggleToolsMenu(); sgOpenDataPanel()"><i class="fa-solid fa-shield-halved"></i> <span class="sg-tools-txt">資料與同步說明</span></button><div class="sg-tools-ver"><span>版本</span></div>`);
+            if (ver) menu.querySelector('.sg-tools-ver').appendChild(ver);
+            const exp = document.getElementById('sgExportWrap');
+            if (exp) exp.before(wrap); else actions.appendChild(wrap);
+            const eb = exp && exp.querySelector('button'); if (eb) { eb.classList.remove('green-outline'); eb.classList.add('slate-outline'); }
+        }
+        // ---------- P2-2：圖示按鈕加文字標籤與 aria-label ----------
+        const SG_LABEL_MAP = [[/地圖|路線/, '路線'], [/設定/, '設定'], [/更多/, '更多'], [/刪除|移除/, '刪除'], [/編輯|修改/, '編輯'], [/新增/, '新增'], [/複製/, '複製'], [/匯出|分享/, '匯出']];
+        function sgA11yPass(root) {
+            (root || document).querySelectorAll('button, a.n-btn, [role="button"]').forEach(b => {
+                if (b.dataset.sgl === '1') return;
+                const txt = (b.textContent || '').replace(/\s+/g, '').trim();
+                const title = b.getAttribute('title') || '';
+                if (!b.getAttribute('aria-label') && !txt) b.setAttribute('aria-label', title || (b.classList.contains('modal-close-btn') ? '關閉' : '按鈕'));
+                if (!txt) {
+                    b.dataset.sgl = '1';
+                    if (b.closest('#dayCardsContainer') && !b.closest('.tl-drag-group') && !b.classList.contains('tl-drag-handle')) {
+                        const hit = SG_LABEL_MAP.find(([re]) => re.test(title));
+                        if (hit) b.insertAdjacentHTML('beforeend', `<span class="sg-bl">${hit[1]}</span>`);
+                    }
+                }
+            });
+        }
+        let __sgA11yTimer = null;
+        new MutationObserver(() => { clearTimeout(__sgA11yTimer); __sgA11yTimer = setTimeout(() => sgA11yPass(), 250); }).observe(document.body, { childList: true, subtree: true });
+        // ---------- P2-3：景點與餐廳看板範圍／空狀態 ----------
+        function sgKbLogiOn() { try { return localStorage.getItem('sg_kb_logi') === '1'; } catch (e) { return false; } }
+        function sgKbSetLogi(on) { try { localStorage.setItem('sg_kb_logi', on ? '1' : '0'); } catch (e) {} renderSpotGuidesView(); }
+        const __origRenderSpotGuidesV3400 = renderSpotGuidesView;
+        renderSpotGuidesView = function () {
+            const r = __origRenderSpotGuidesV3400.apply(this, arguments);
+            try {
+                const plan = getCurrentPlan();
+                const cols = document.querySelectorAll('#spotGuidesContainer .sg-kb-col');
+                if (!plan || !cols.length) return r;
+                const logi = sgKbLogiOn();
+                cols.forEach(col => {
+                    const drop = col.getAttribute('ondrop') || '';
+                    const m = drop.match(/sgKbDrop\(event,\s*'(\d+)'\)/);
+                    const emp = col.querySelector('.sg-kb-empty');
+                    if (emp) emp.textContent = '尚無景點與餐廳安排（拖曳卡片到此）';
+                    if (m && logi && !col.querySelector('.sg-kb-logi')) {
+                        const day = plan.days.find(d => d.dayNum === Number(m[1]));
+                        const evs = day ? (day.events || []).filter(e => !sgIsCand(e) && (e.type === 'flight' || e.type === 'hotel' || e.type === 'trans')) : [];
+                        const head = col.querySelector('.sg-kb-col-head');
+                        if (head && evs.length) head.insertAdjacentHTML('afterend', `<div class="sg-kb-logi">${evs.map(e => `<div><span>${e.type === 'flight' ? '✈️' : e.type === 'hotel' ? '🏨' : '🚗'}</span><b>${escapeHtml((e.time || '').split(' - ')[0])}</b> ${escapeHtml(e.title)}</div>`).join('')}</div>`);
+                    }
+                });
+                const box = document.getElementById('spotGuidesContainer');
+                if (!document.getElementById('sgKbScope') && box.querySelector('.sg-kb-col')) box.insertAdjacentHTML('afterbegin', `<div id="sgKbScope" class="sg-kb-scope"><b>景點與餐廳看板</b><span>只顯示景點與餐廳；航班、住宿、交通在「總覽與行程」時間軸</span><label><input type="checkbox" ${logi ? 'checked' : ''} onchange="sgKbSetLogi(this.checked)"> 顯示交通／住宿</label></div>`);
+            } catch (e) { console.warn('看板標示失敗', e); }
+            return r;
+        };
+        // ---------- P2-4／P2-5：新增計畫 ----------
+        function sgNewPlanRemember() {
+            const g = id => (document.getElementById(id) || {}).value;
+            try { localStorage.setItem('sg_new_plan_defaults', JSON.stringify({ mc: g('newPlanMemberCount'), cur: g('newPlanCurrencySelect'), rate: g('newPlanExchangeRate') })); } catch (e) {}
+        }
+        const __origCreatePlanSubmitV3400 = handleCreatePlanSubmit;
+        handleCreatePlanSubmit = function () { try { sgNewPlanRemember(); } catch (e) {} return __origCreatePlanSubmitV3400.apply(this, arguments); };
+        function sgNewRangeRefresh() {
+            const m = document.getElementById('createPlanModal');
+            if (!m || !m.classList.contains('active')) return;
+            let el = document.getElementById('sgNewRange');
+            const days = document.getElementById('newPlanDaysCount');
+            if (!el && days) { days.insertAdjacentHTML('afterend', '<div id="sgNewRange" class="sg-newrange"></div>'); el = document.getElementById('sgNewRange'); }
+            if (!el) return;
+            const s = (document.getElementById('newPlanStartDate') || {}).value || (bcalState.create || {}).startDate, e = (document.getElementById('newPlanEndDate') || {}).value || (bcalState.create || {}).endDate;
+            const n = (s && e) ? bcalDiffDaysInclusive(s, e) : 0;
+            el.innerHTML = s && e ? `📅 <b>${s}</b> 至 <b>${e}</b>，共 <b>${n}</b> 天　<small>改天數或在行事曆改結束日，另一個會自動換算</small>` : '';
+        }
+        setInterval(sgNewRangeRefresh, 300);
+        const __origOpenCreatePlanV3400 = openCreatePlanModal;
+        openCreatePlanModal = function () {
+            const r = __origOpenCreatePlanV3400.apply(this, arguments);
+            try {
+                const d = JSON.parse(localStorage.getItem('sg_new_plan_defaults') || 'null');
+                if (d) {
+                    if (d.mc) document.getElementById('newPlanMemberCount').value = d.mc;
+                    const sel = document.getElementById('newPlanCurrencySelect');
+                    if (sel && d.cur && Array.from(sel.options).some(o => o.value === d.cur)) { sel.value = d.cur; if (d.rate) document.getElementById('newPlanExchangeRate').value = d.rate; }
+                    const hint = document.getElementById('sgNewCurHint'); if (hint) hint.textContent = '已帶入上次建立計畫時的人數與幣別';
+                }
+            } catch (e) {}
+            return r;
+        };
+        // ---------- P2-6：匯出彈窗標示格式、範圍、內容摘要 ----------
+        function sgExportScopeInfo() {
+            const plan = getCurrentPlan();
+            const nPlans = Object.keys(appState.plans).length;
+            const stops = plan ? sgStopCount(plan) : 0;
+            const range = plan ? (plan.dateRange || '') : '';
+            return { plan, nPlans, stops, range, days: plan ? (plan.days || []).length : 0 };
+        }
+        function sgPatchExportModal() {
+            const i = sgExportScopeInfo();
+            const cur = `目前計畫「${escapeHtml((i.plan.title || '').trim())}」`;
+            const sum = `${i.days} 天、${i.stops} 個站點${i.range ? '、' + escapeHtml(i.range) : ''}`;
+            const set = (id, icon, name, scope, desc, danger) => {
+                const b = document.getElementById(id); if (!b) return;
+                b.innerHTML = `<span class="sg-ex-ic">${icon}</span><span class="sg-ex-tx"><b>${name}</b><small><em class="${danger ? 'all' : 'one'}">${scope}</em> ${desc}</small></span>`;
+            };
+            set('exportTabBtnFamily', '📖', '隨身小冊（網頁／HTML／文字／PDF）', '目前計畫', sum);
+            set('exportTabBtnCalendar', '📅', 'iPhone 行事曆（.ics）', '目前計畫', `${i.stops} 個行程事件`);
+            set('exportTabBtnNotes', '📝', 'iPhone 備忘錄（文字）', '目前計畫', sum);
+            set('exportTabBtnJson', '💾', '完整 JSON 備份', `全部 ${i.nPlans} 個計畫`, '包含所有計畫的完整資料，可用來還原', true);
+            const body = document.querySelector('#exportModal .modal-body');
+            if (body && !document.getElementById('sgExportNote')) body.insertAdjacentHTML('afterbegin', `<div id="sgExportNote" class="sg-ex-note">${cur}：${sum}。<b>只有「JSON 備份」是全部計畫</b>，其餘都只匯出目前計畫。</div>`);
+            const n = document.getElementById('sgExportNote'); if (n) n.innerHTML = `${cur}：${sum}。<b>只有「JSON 備份」是全部計畫</b>，其餘都只匯出目前計畫。`;
+        }
+        const __origOpenExportV3400 = openExportModal;
+        openExportModal = function () { const r = __origOpenExportV3400.apply(this, arguments); try { sgPatchExportModal(); } catch (e) { console.warn(e); } return r; };
+        // 還原備份前先預覽（會覆寫哪些、移除哪些），並先把本機版本留存
+        const __origImportJsonV3400 = handleImportJsonFile;
+        handleImportJsonFile = function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.plans || !Object.keys(parsed.plans).length) { showToast('error', '匯入失敗', 'JSON 格式不符或缺少 plans 欄位'); return; }
+                    const loc = appState.plans, inc = parsed.plans;
+                    const nm = p => (p.title || '').trim();
+                    const over = Object.keys(inc).filter(k => loc[k] && JSON.stringify(loc[k]) !== JSON.stringify(inc[k])).map(k => nm(inc[k]));
+                    const same = Object.keys(inc).filter(k => loc[k] && JSON.stringify(loc[k]) === JSON.stringify(inc[k])).map(k => nm(inc[k]));
+                    const add = Object.keys(inc).filter(k => !loc[k]).map(k => nm(inc[k]));
+                    const gone = Object.keys(loc).filter(k => !inc[k]).map(k => nm(loc[k]));
+                    const msg = `從備份還原（備份含 ${Object.keys(inc).length} 個計畫）\n\n` +
+                        `• 覆寫成備份內容：${over.length ? over.join('、') : '無'}\n• 新增：${add.length ? add.join('、') : '無'}\n• 內容相同：${same.length ? same.join('、') : '無'}\n` +
+                        `• 本機有、備份沒有（會被移除）：${gone.length ? gone.join('、') : '無'}\n\n` +
+                        `此動作會取代目前全部計畫並同步到雲端。\n確定前會先把被覆寫／移除的計畫存進「管理 › 版本紀錄／回收區」。`;
+                    if (!confirm(msg)) return;
+                    Object.keys(loc).forEach(k => { if (inc[k]) { if (JSON.stringify(loc[k]) !== JSON.stringify(inc[k])) sgHistoryPush(loc[k], '還原備份前的版本'); } else sgTrashPush(loc[k]); });
+                    appState = parsed; saveState(); renderAll();
+                    showToast('success', '成功匯入旅行計畫資料！');
+                } catch (err) { showToast('error', '檔案解析錯誤', err.message); }
+                finally { try { event.target.value = ''; } catch (e2) {} }
+            };
+            reader.readAsText(file);
+        };
+        // ---------- 資料透明度：同步狀態、離線、被覆寫版本、說明面板 ----------
+        function sgHistoryPushRaw(planId, name, json) {
+            const h = sgStoreGet('sg_hist_v1', {});
+            const arr = h[planId] = h[planId] || [];
+            arr.unshift({ t: Date.now(), name, json });
+            arr.length = Math.min(arr.length, 6);
+            if (!sgStoreSet('sg_hist_v1', h)) { Object.keys(h).forEach(k => { h[k].length = Math.min(h[k].length, 2); }); sgStoreSet('sg_hist_v1', h); }
+        }
+        window.__sgLastJson = window.__sgLastJson || {};
+        function sgTrackOverwritten() {
+            const recv = (typeof isReceivingCloudUpdate !== 'undefined' && isReceivingCloudUpdate);
+            const changed = [];
+            Object.keys(appState.plans || {}).forEach(id => {
+                const cur = JSON.stringify(appState.plans[id]);
+                const prev = window.__sgLastJson[id];
+                if (recv && prev && prev !== cur) { sgHistoryPushRaw(id, '同步前的本機版本（被雲端覆寫）', prev); changed.push((appState.plans[id].title || '').trim()); }
+                window.__sgLastJson[id] = cur;
+            });
+            if (changed.length) showToast('info', `其他裝置更新了：${changed.slice(0, 2).join('、')}${changed.length > 2 ? ' 等' : ''}`, '原本這台裝置的版本已留存，可在「⋯ 管理 › 版本紀錄」查看', 4500);
+        }
+        const __origRenderAllV3400 = renderAll;
+        renderAll = function () {
+            const r = __origRenderAllV3400.apply(this, arguments);
+            try { sgTrackOverwritten(); sgA11yPass(); } catch (e) { console.warn(e); }
+            return r;
+        };
+        const __origCloudUIV3400 = updateCloudStatusUI;
+        updateCloudStatusUI = function (status, label) {
+            if (status === 'error' && !/重試/.test(String(label || ''))) label = String(label || '') + '（點此重試）';
+            window.__sgCloudState = { status, label, t: Date.now() };
+            return __origCloudUIV3400.call(this, status, label);
+        };
+        window.addEventListener('offline', () => { try { updateCloudStatusUI('offline', '📴 離線：變更先存在本機，連線後自動同步'); } catch (e) {} });
+        window.addEventListener('online', () => { try { updateCloudStatusUI('syncing', '🔄 已連線，同步中…'); pushStateToCloud(); } catch (e) {} });
+        function sgOpenDataPanel() {
+            let m = document.getElementById('sgDataModal'); if (m) m.remove();
+            const st = window.__sgCloudState || {}, online = navigator.onLine;
+            const hist = Object.values(sgStoreGet('sg_hist_v1', {})).reduce((a, x) => a + x.length, 0);
+            const trash = sgStoreGet('sg_trash_v1', []).length;
+            const stateTxt = !online ? '📴 離線中：可以檢視與編輯，變更先存在這台裝置，連線後自動上傳' : (st.status === 'error' ? '⚠️ 上次同步失敗，可按下方「立即重試」' : (st.status === 'connected' ? '✅ 已同步' : '☁️ 同步中或尚未設定雲端'));
+            const row = (q, a) => `<div class="sg-dp-q"><b>${q}</b><div>${a}</div></div>`;
+            document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop" id="sgDataModal" onclick="handleBackdropClick(event, 'sgDataModal')"><div class="modal-dialog" style="max-width:600px;" onclick="event.stopPropagation();"><div class="modal-header"><div class="modal-title"><i class="fa-solid fa-shield-halved" style="color:#0f766e;"></i> 我的資料現在安不安全？</div><button type="button" class="modal-close-btn" aria-label="關閉" onclick="closeModal('sgDataModal')"><i class="fa-solid fa-xmark"></i></button></div><div class="modal-body">
+                <div class="sg-dp-now">${stateTxt}<small>${escapeHtml(String(st.label || '').replace(/（點此重試）/, ''))}</small></div>
+                ${row('① 資料同步了沒？', '每次修改都會先存在這台裝置，再上傳雲端；頁首圖示會顯示「已同步 時間」、「同步中」、「離線」或「同步失敗（點此重試）」。')}
+                ${row('② 離線能不能改？', '可以。離線時照常檢視與編輯，變更暫存在這台裝置的瀏覽器；恢復連線後會自動上傳。<br>⚠️ 兩台裝置同時修改時，以<b>較晚上傳的為準</b>（整份覆蓋）。被覆蓋的那一份會自動存成「版本紀錄」，不會直接消失。')}
+                ${row('③ 刪錯或改錯怎麼救？', `• 批次操作（順延、排序、整天移動…）後 30 秒內按「復原」<br>• 「⋯ 管理 › 版本紀錄」：目前有 <b>${hist}</b> 筆，可還原到操作前<br>• 「⋯ 管理 › 回收區」：刪除的計畫保留 30 天，目前 <b>${trash}</b> 個<br>• 匯出「完整 JSON 備份」（全部計畫），可用「從備份還原」預覽後再覆寫`)}
+                <div class="sg-dp-btns"><button type="button" class="n-btn n-btn-primary" onclick="try{pushStateToCloud();showToast('info','已重新送出同步')}catch(e){}">立即重試同步</button><button type="button" class="n-btn" onclick="closeModal('sgDataModal'); openExportModal(); switchExportTab('json')">💾 匯出全部備份</button><button type="button" class="n-btn" onclick="closeModal('sgDataModal'); document.getElementById('importJsonFileInput').click()">📂 從備份還原…</button></div>
+                <div class="sg-hint" style="margin-top:8px;">版本紀錄與回收區只存在這台裝置的瀏覽器，換裝置或清除瀏覽資料就會消失，重要資料請定期匯出 JSON 備份。</div>
+            </div></div></div>`);
+            openModal('sgDataModal');
+        }
+        // ---------- 手機版：浮動換算鈕、Day 分頁、寬表 ----------
+        function sgDayChipsScrollActive() {
+            const bar = document.getElementById('dayChipsBar'); if (!bar) return;
+            const a = bar.querySelector('.day-chip.active'); if (a && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, a.offsetLeft - bar.clientWidth / 2 + a.offsetWidth / 2);
+        }
+        const __origRenderTimelineV3400 = renderTimelineView;
+        renderTimelineView = function () { const r = __origRenderTimelineV3400.apply(this, arguments); try { sgDayChipsScrollActive(); sgA11yPass(document.getElementById('dayCardsContainer')); } catch (e) {} return r; };
+        sgInstallToolsMenu();
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgToolsWrap{position:relative;display:inline-block;}
+                #sgToolsMenu{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:220px;z-index:5000;background:#fff;border:1px solid #e3ecf1;border-radius:14px;padding:6px;box-shadow:0 12px 30px rgba(15,23,42,.18);}
+                #sgToolsMenu.open{display:block;}
+                #sgToolsMenu .sg-tools-item{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;border:none;background:transparent;padding:9px 12px;border-radius:9px;font-size:0.84rem;font-weight:600;color:#334155;cursor:pointer;text-decoration:none;font-family:inherit;}
+                #sgToolsMenu .sg-tools-item:hover{background:#f1f5f9;}
+                #sgToolsMenu .sg-tools-txt{display:inline !important;}
+                .sg-tools-ver{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px 4px;margin-top:4px;border-top:1px solid #eef2f6;font-size:0.74rem;color:#94a3b8;}
+                .sg-tools-ver .okr-version-tag{margin:0;}
+                .sg-bl{font-size:0.68rem;font-weight:700;margin-left:3px;white-space:nowrap;}
+                .sg-kb-scope{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;font-size:0.8rem;color:#475569;}
+                .sg-kb-scope span{color:#94a3b8;font-size:0.74rem;}
+                .sg-kb-scope label{margin-left:auto;display:inline-flex;gap:5px;align-items:center;cursor:pointer;font-weight:600;}
+                .sg-kb-logi{margin:6px 0;padding:6px 8px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;font-size:0.72rem;color:#64748b;line-height:1.6;}
+                .sg-kb-logi b{font-variant-numeric:tabular-nums;color:#334155;}
+                .sg-newrange{margin-top:6px;font-size:0.8rem;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:5px 10px;}
+                .sg-newrange small{color:#64748b;margin-left:6px;}
+                #exportModal .modal-body > div[style*="display: flex; gap: 4px; border-bottom"]{flex-direction:column;gap:6px !important;border-bottom:none !important;overflow:visible !important;}
+                #exportModal .export-tab-btn{display:flex;align-items:center;gap:10px;text-align:left;width:100%;box-sizing:border-box;padding:9px 12px;white-space:normal;}
+                .sg-ex-ic{font-size:1.2rem;flex-shrink:0;}
+                .sg-ex-tx b{display:block;font-size:0.88rem;color:#0f172a;}
+                .sg-ex-tx small{display:block;font-size:0.74rem;color:#64748b;font-weight:500;margin-top:1px;}
+                .sg-ex-tx em{font-style:normal;font-weight:800;border-radius:999px;padding:0 8px;font-size:0.7rem;margin-right:4px;}
+                .sg-ex-tx em.one{background:#e0f2fe;color:#0369a1;} .sg-ex-tx em.all{background:#fef3c7;color:#b45309;}
+                .sg-ex-note{font-size:0.8rem;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:7px 12px;margin-bottom:10px;line-height:1.6;}
+                .sg-dp-now{background:#f0fdfa;border:1px solid #99d5c9;border-radius:10px;padding:8px 12px;font-weight:700;color:#134e4a;margin-bottom:10px;font-size:0.9rem;}
+                .sg-dp-now small{display:block;font-weight:500;color:#64748b;font-size:0.74rem;margin-top:2px;}
+                .sg-dp-q{margin-bottom:10px;font-size:0.84rem;color:#475569;line-height:1.7;} .sg-dp-q b{color:#0f172a;display:block;}
+                .sg-dp-btns{display:flex;gap:8px;flex-wrap:wrap;}
+                /* 手機：浮動換算鈕不擋彈窗的儲存列；Day 分頁可橫向捲動 */
+                body:has(.modal-backdrop.active) #fxFab, body:has(.modal-backdrop.active) #fxPanel{display:none !important;}
+                #view-timeline #dayChipsBar{overflow-x:auto;white-space:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch;flex-wrap:nowrap !important;}
+                #view-timeline #dayChipsBar .day-chip{flex:0 0 auto;}
+                @media (max-width:700px){
+                    #sgToolsBtn .topbar-btn-text{display:none;}
+                    .okr-header-actions{flex-wrap:wrap;}
+                    .timeline-event-row button, .timeline-transit-actions button, .sg-ft-row button{min-height:36px;}
+                    .sg-bud-scroll, .sg-pk-scroll{-webkit-overflow-scrolling:touch;}
+                    .sg-bud-table th.dcol, .sg-bud-table td.dcol{max-width:150px;min-width:120px;}
+                }
             `;
             document.head.appendChild(st);
         })();
