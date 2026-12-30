@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.43.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.44.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -23959,6 +23959,116 @@ const firebaseConfig = {
             document.head.appendChild(st);
         })();
         try { if (getCurrentPlan()) sgDashRender(); } catch (e) { console.warn(e); }
+        // ===== V3.44.0：導覽列重整（單一主導覽：總覽／每日行程／機票住宿／景點餐廳／購買清單／費用記帳；旅行階段改為總覽內的篩選） =====
+        // 依「調整導覽列建議」：取消頂端「全部／規劃／訂票／旅途中」整排；「總覽與行程」拆成「總覽」與「每日行程」。
+        // 階段篩選只影響總覽的「下一步要處理」，不會讓任何功能分頁消失。
+        var sgDailyMode = false, __sgKeepDaily = false;
+        var SG_PH = [['all', '全部'], ['plan', '規劃中'], ['book', '訂票中'], ['trip', '旅途中'], ['done', '已完成']];
+        function sgPhGet() { try { const k = localStorage.getItem('sg_phase') || 'all'; return SG_PH.some(p => p[0] === k) ? k : 'all'; } catch (e) { return 'all'; } }
+        // 舊的「使用階段」導覽（V3.42.0）停用：不再隱藏任何分頁
+        sgInstallStage = function () { const s = document.getElementById('sgStage'); if (s) s.remove(); };
+        sgStageApply = function () { document.querySelectorAll('.view-tab-btn.sg-stage-hide').forEach(b => b.classList.remove('sg-stage-hide')); const s = document.getElementById('sgStage'); if (s) s.remove(); };
+        sgStageSet = function (k) { sgPhSet(k === 'all' ? 'all' : k); };
+        function sgNavInstall() {
+            const tabs = document.querySelector('#okrMainPillNavbar .view-tabs-list'); if (!tabs) return;
+            const lab = (id, full, short) => { const b = document.getElementById('tabBtn-' + id); if (!b) return; const f = b.querySelector('.tb-full'), s = b.querySelector('.tb-short'); if (f) f.textContent = ' ' + full; if (s) s.textContent = short; };
+            lab('timeline', '總覽', '總覽'); lab('logistics', '機票住宿', '機票住宿'); lab('spots', '景點餐廳', '景點餐廳'); lab('shopping', '購買清單', '購買'); lab('expenses', '費用記帳', '費用');
+            const tl = document.getElementById('tabBtn-timeline'); if (tl) tl.setAttribute('onclick', 'sgOpenOverview()');
+            if (!document.getElementById('tabBtn-daily') && tl) {
+                tl.insertAdjacentHTML('afterend', '<button class="view-tab-btn" id="tabBtn-daily" onclick="sgOpenDaily()"><i class="fa-solid fa-calendar-days"></i><span class="tb-full"> 每日行程</span><span class="tb-short">每日行程</span></button>');
+            }
+            const s = document.getElementById('sgStage'); if (s) s.remove();
+            document.querySelectorAll('.view-tab-btn.sg-stage-hide').forEach(b => b.classList.remove('sg-stage-hide'));
+        }
+        function sgNavApply() {
+            const onTl = appState.activeView === 'timeline';
+            document.body.classList.toggle('sg-daily', onTl && sgDailyMode);
+            const det = document.getElementById('sgDashDetail'); if (det) det.classList.toggle('open', onTl && sgDailyMode);
+            const t = document.getElementById('sgDashToggle'); if (t && t.parentNode) t.parentNode.style.display = 'none';
+            const bt = document.getElementById('tabBtn-timeline'), bd = document.getElementById('tabBtn-daily');
+            if (bt) bt.classList.toggle('active', onTl && !sgDailyMode);
+            if (bd) bd.classList.toggle('active', onTl && sgDailyMode);
+        }
+        function sgOpenOverview() { sgDailyMode = false; __sgKeepDaily = true; try { switchView('timeline'); } finally { __sgKeepDaily = false; } sgNavApply(); window.scrollTo(0, 0); }
+        function sgOpenDaily(dayNum) {
+            sgDailyMode = true; __sgKeepDaily = true;
+            try { switchView('timeline'); if (dayNum) selectDayTab(Number(dayNum)); } finally { __sgKeepDaily = false; }
+            sgNavApply(); window.scrollTo(0, 0);
+        }
+        const __origSwitchViewV3440 = switchView;
+        switchView = function (v) {
+            // 從別的分頁回到 timeline（沒有指定每日行程）時，預設是「總覽」
+            if (v === 'timeline' && appState.activeView !== 'timeline' && !__sgKeepDaily) sgDailyMode = false;
+            const r = __origSwitchViewV3440.apply(this, arguments);
+            try { sgNavApply(); } catch (e) {}
+            return r;
+        };
+        // 總覽裡的「展開詳細行程」「點每日一列」「行前待辦」改為開啟「每日行程」分頁
+        sgDashToggle = function () { try { sgNavApply(); } catch (e) {} };
+        const __origDashGoV3440 = sgDashGo;
+        sgDashGo = function (t) {
+            if (String(t).indexOf('day:') === 0) { sgOpenDaily(Number(String(t).slice(4))); return; }
+            if (t === 'todo') { sgOpenDaily(); setTimeout(() => { const b = document.getElementById('toolsCalloutBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); return; }
+            return __origDashGoV3440.apply(this, arguments);
+        };
+        // ---------- 旅行階段篩選（只篩選「下一步要處理」） ----------
+        function sgPhSet(k) { try { localStorage.setItem('sg_phase', k); } catch (e) {} try { sgDashRender(); } catch (e) {} }
+        function sgPhOf(text) {
+            if (/回程航班|預訂尚未確認|飯店房型/.test(text)) return ['book'];
+            if (/重疊/.test(text)) return ['plan', 'trip'];
+            if (/餐廳還沒排|資料修正/.test(text)) return ['plan'];
+            if (/行前待辦/.test(text)) return ['plan', 'book'];
+            return ['plan'];
+        }
+        function sgPhasePost() {
+            const sec = document.querySelector('#sgDash .sgd-next'); if (!sec) return;
+            const plan = getCurrentPlan(), cur = sgPhGet();
+            let bar = sec.querySelector('.sgd-ph'); if (bar) bar.remove();
+            const live = sgTripOngoing(plan);
+            sec.querySelector('h3').insertAdjacentHTML('afterend', `<div class="sgd-ph" role="group" aria-label="旅行階段篩選"><span class="lb">旅行階段篩選<small>（只篩選下面的待處理事項）</small></span><div class="chips">${SG_PH.map(p => `<button type="button" class="${cur === p[0] ? 'on' : ''} ${p[0] === 'trip' && live ? 'live' : ''}" onclick="sgPhSet('${p[0]}')">${p[1]}</button>`).join('')}</div></div>`);
+            const rows = Array.from(sec.querySelectorAll('.nrow')).filter(r => !r.classList.contains('ok'));
+            const h3 = sec.querySelector('h3');
+            const old = sec.querySelector('.sgd-empty'); if (old) old.remove();
+            if (cur === 'done') {
+                rows.forEach(r => r.style.display = 'none'); const okRow = sec.querySelector('.nrow.ok'); if (okRow) okRow.style.display = 'none';
+                const lines = [];
+                sgDashBookItems(plan).filter(b => b.status === 'booked').forEach(b => lines.push(`${b.label} 已訂`));
+                const prep = sgPrepStats(plan); if (prep.done) lines.push(`行前待辦已完成 ${prep.done}/${prep.total}`);
+                const tips = plan.spotTips || [], sc = tips.filter(s => s && s.scheduled).length; if (sc) lines.push(`景點餐廳已排定 ${sc}/${tips.length}`);
+                h3.textContent = `已完成（${lines.length} 項）`;
+                sec.insertAdjacentHTML('beforeend', `<div class="sgd-empty done">${lines.length ? lines.map(l => '✔ ' + escapeHtml(l)).join('<br>') : '還沒有已完成的項目'}</div>`);
+                return;
+            }
+            let shown = 0;
+            rows.forEach(r => { const ok = cur === 'all' || sgPhOf(r.textContent).indexOf(cur) >= 0; r.style.display = ok ? '' : 'none'; if (ok) shown++; });
+            const okRow = sec.querySelector('.nrow.ok'); if (okRow) okRow.style.display = '';
+            h3.textContent = `下一步要處理（${cur === 'all' ? rows.length : shown} 項）`;
+            if (cur !== 'all' && shown === 0) sec.insertAdjacentHTML('beforeend', '<div class="sgd-empty">這個階段沒有待處理事項 ✓</div>');
+        }
+        const __origDashRenderV3440 = sgDashRender;
+        sgDashRender = function () {
+            const r = __origDashRenderV3440.apply(this, arguments);
+            try { sgPhasePost(); sgNavApply(); } catch (e) { console.warn(e); }
+            return r;
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgStage{display:none !important;}
+                @media (max-width:700px){ #okrMainPillNavbar .okr-pill-tabs{grid-template-columns:repeat(6,minmax(0,1fr)) !important;} #okrMainPillNavbar .view-tab-btn{padding-left:1px !important;padding-right:1px !important;} #okrMainPillNavbar .view-tab-btn .tb-short{font-size:0.7rem;letter-spacing:-0.2px;white-space:nowrap;} }
+                .sgd-ph{margin:2px 0 8px;}
+                .sgd-ph .lb{display:block;font-size:0.8rem;font-weight:700;color:#475569;margin-bottom:5px;} .sgd-ph .lb small{font-weight:400;color:#94a3b8;margin-left:4px;}
+                .sgd-ph .chips{display:flex;flex-wrap:wrap;gap:6px;}
+                .sgd-ph button{border:none;background:#f1f5f9;color:#475569;border-radius:999px;padding:3px 13px;font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;position:relative;}
+                .sgd-ph button.on{background:#dbeafe;color:#1d4ed8;} .sgd-ph button.live::after{content:'';position:absolute;top:3px;right:5px;width:6px;height:6px;border-radius:50%;background:#16a34a;}
+                .sgd-empty{font-size:0.9rem;color:#64748b;padding:10px 0;line-height:1.9;} .sgd-empty.done{color:#15803d;}
+                body.sg-daily #sgDash{display:none !important;}
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgNavInstall(); sgNavApply(); if (getCurrentPlan()) sgDashRender(); } catch (e) { console.warn(e); }
+        const __origRenderAllV3440 = renderAll;
+        renderAll = function () { const r = __origRenderAllV3440.apply(this, arguments); try { sgNavInstall(); sgNavApply(); } catch (e) {} return r; };
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
