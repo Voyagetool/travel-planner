@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.40.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.41.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -13077,7 +13077,11 @@ const firebaseConfig = {
             .sg-kb-title{font-weight:800;font-size:0.86rem;color:#0f172a;line-height:1.3;word-break:break-word;}
             .sg-kb-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;font-size:0.7rem;color:#475569;}
             .sg-kb-chip{background:#f1f5f9;border-radius:6px;padding:1px 6px;}
-            .sg-kb-act{display:flex;gap:4px;margin-top:7px;align-items:center;flex-wrap:wrap;}
+            .sg-kb-act{display:none;gap:4px;margin-top:7px;align-items:center;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding-top:7px;}
+            .sg-kb-card.menu-open .sg-kb-act{display:flex;}
+            .sg-kb-title{display:flex;align-items:flex-start;gap:4px;}
+            .sg-kb-more{margin-left:auto;border:0;background:transparent;color:#64748b;font-size:1.1rem;line-height:1;padding:4px 8px;margin-top:-4px;cursor:pointer;border-radius:6px;}
+            .sg-kb-more:hover{background:#f1f5f9;}
             .sg-kb-act select{font-size:0.7rem;padding:2px 3px;border:1px solid #cbd5e1;border-radius:6px;max-width:112px;background:#fff;}
             .sg-kb-children{margin-top:6px;border-top:1px dashed #e2e8f0;padding-top:5px;display:grid;gap:3px;}
             .sg-kb-child{display:flex;align-items:center;gap:5px;font-size:0.74rem;color:#334155;}
@@ -13089,6 +13093,31 @@ const firebaseConfig = {
             .sg-kb-child-edit .r{display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
             .sg-kb-empty{text-align:center;color:#94a3b8;font-size:0.74rem;padding:12px 0;border:1px dashed #cbd5e1;border-radius:8px;}
         </style>`;
+
+        function sgKbToggleMenu(btn) {
+            const card = btn.closest('.sg-kb-card');
+            const open = !card.classList.contains('menu-open');
+            document.querySelectorAll('.sg-kb-card.menu-open').forEach(c => { c.classList.remove('menu-open'); c.querySelector('.sg-kb-more').setAttribute('aria-expanded', 'false'); });
+            card.classList.toggle('menu-open', open);
+            btn.setAttribute('aria-expanded', String(open));
+        }
+        function sgKbCardClick(ev, idx) {
+            if (ev.target.closest('button, select, input, textarea, a, label, .sg-kb-act, .sg-kb-children')) return;
+            openAddSpotGuideModal(idx);
+        }
+
+        // 公休提醒：讀取「營業備註」的週X公休，另內建南京週一閉館景點
+        function sgClosedWarning(item, ymd) {
+            if (!ymd) return '';
+            const p = ymd.split('-');
+            const day = new Date(+p[0], +p[1] - 1, +p[2]).getDay();
+            const wd = '日一二三四五六';
+            const re = /(?:週|周|星期|禮拜)([一二三四五六日天])(?:全天|固定)?(?:公休|閉館|休館|店休|定休|休息|不開放)/g;
+            let closed = false, m;
+            while ((m = re.exec(item.openNote || ''))) if (wd.indexOf(m[1] === '天' ? '日' : m[1]) === day) closed = true;
+            if (day === 1 && /南京博物[院館]|中山陵|南京總統府/.test(item.name || '')) closed = true;
+            return closed ? `週${wd[day]}可能公休` : '';
+        }
 
         function sgKanbanDayColumns(plan) {
             const info = (typeof buildPlanDateToDayMap === 'function') ? buildPlanDateToDayMap(plan) : { map: {} };
@@ -13223,21 +13252,24 @@ const firebaseConfig = {
                 const isFood = item.category === 'food';
                 const kids = (Array.isArray(item.children) ? item.children : []).filter(c => c && c.name);
                 const chips = [];
-                if (info.timeDisplay) chips.push(`<span class="sg-kb-chip"><i class="fa-regular fa-clock"></i> ${escapeHtml(info.timeDisplay)}</span>`);
+                if (info.timeDisplay && curKey !== 'pending') chips.push(`<span class="sg-kb-chip"><i class="fa-regular fa-clock"></i> ${escapeHtml(info.timeDisplay)}</span>`);
                 if (isFood && item.mealType === 'lunch') chips.push('<span class="sg-kb-chip" style="background:#fff7ed;color:#c2410c;">午餐</span>');
                 if (isFood && item.mealType === 'dinner') chips.push('<span class="sg-kb-chip" style="background:#fef2f2;color:#b91c1c;">晚餐</span>');
                 if (kids.length) chips.push(`<span class="sg-kb-chip"><i class="fa-solid fa-sitemap"></i> ${kids.length} 個細部</span>`);
                 if (item.hasBooking) chips.push(`<span class="sg-kb-chip" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-ticket"></i> ${escapeHtml(item.bookingStatus || '需預約')}</span>`);
-                return `<div class="sg-kb-card ${isFood ? 'food' : 'k-' + sgSpotKindOf(item)} ${sgKbCollapsedSet().has(item.id) ? 'collapsed' : ''}" draggable="true" ondragstart="sgKbDragStart(event, ${idx})" ondragend="sgKbDragEnd(event)">
-                    <div class="sg-kb-title"><button type="button" class="sg-kb-tog" onclick="sgKbToggleCard('${item.id}')" title="${sgKbCollapsedSet().has(item.id) ? '展開' : '縮小'}"><i class="fa-solid fa-chevron-${sgKbCollapsedSet().has(item.id) ? 'right' : 'down'}"></i></button>${sgSpotKindIcon(item)} ${escapeHtml(item.name)}</div>
+                const dayCol = cols.find(c => String(c.dayNum) === String(curKey));
+                const warn = sgClosedWarning(item, dayCol && dayCol.ymd);
+                if (warn) chips.unshift(`<span class="sg-kb-chip" style="background:#fee2e2;color:#b91c1c;font-weight:800;">⚠️ ${warn}</span>`);
+                return `<div class="sg-kb-card ${isFood ? 'food' : 'k-' + sgSpotKindOf(item)} ${sgKbCollapsedSet().has(item.id) ? 'collapsed' : ''}" draggable="true" ondragstart="sgKbDragStart(event, ${idx})" ondragend="sgKbDragEnd(event)" onclick="sgKbCardClick(event, ${idx})">
+                    <div class="sg-kb-title"><button type="button" class="sg-kb-tog" onclick="sgKbToggleCard('${item.id}')" title="${sgKbCollapsedSet().has(item.id) ? '展開' : '縮小'}"><i class="fa-solid fa-chevron-${sgKbCollapsedSet().has(item.id) ? 'right' : 'down'}"></i></button>${sgSpotKindIcon(item)} ${escapeHtml(item.name)}<button type="button" class="sg-kb-more" onclick="sgKbToggleMenu(this)" title="更多操作" aria-label="更多操作" aria-expanded="false">⋯</button></div>
                     ${chips.length ? `<div class="sg-kb-meta">${chips.join('')}</div>` : ''}
                     ${sgKbChildrenHtml(plan, item, idx)}
                     <div class="sg-kb-act">
                         <select onchange="if(this.value){moveSpotToColumn(${idx}, this.value);}" title="移到其他欄位">${optionsHtml(curKey)}</select>
-                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;margin-left:auto;" onclick="openAddSpotGuideModal(${idx})"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;" onclick="openAddSpotGuideModal(${idx}); openSgMergePicker();" title="整合"><i class="fa-solid fa-object-group"></i></button>
-                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;color:#0f766e;" onclick="sgArchiveSpot(${idx})" title="封存（這次不去，留給下次使用）"><i class="fa-solid fa-box-archive"></i></button>
-                        <button type="button" class="n-btn n-btn-danger" style="padding:1px 7px;font-size:0.7rem;" onclick="deleteSpotGuideItem(${idx})"><i class="fa-regular fa-trash-can"></i></button>
+                        <button type="button" class="n-btn" style="padding:5px 8px;font-size:0.75rem;" onclick="openAddSpotGuideModal(${idx})"><i class="fa-solid fa-pen"></i> 編輯</button>
+                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;" onclick="openAddSpotGuideModal(${idx}); openSgMergePicker();" title="整合"><i class="fa-solid fa-object-group"></i> 整合</button>
+                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;color:#0f766e;" onclick="sgArchiveSpot(${idx})" title="封存（這次不去，留給下次使用）"><i class="fa-solid fa-box-archive"></i> 封存</button>
+                        <button type="button" class="n-btn n-btn-danger" style="padding:1px 7px;font-size:0.7rem;" onclick="deleteSpotGuideItem(${idx})"><i class="fa-regular fa-trash-can"></i> 刪除</button>
                     </div>
                 </div>`;
             };
@@ -13256,7 +13288,7 @@ const firebaseConfig = {
             cols.forEach(c => {
                 html += colHtml(String(c.dayNum), `<i class="fa-regular fa-calendar" style="color:#0284c7;"></i> Day ${c.dayNum} <small>${escapeHtml(c.label)}</small>`, buckets[c.dayNum]);
             });
-            html += '</div><div style="font-size:0.72rem;color:#94a3b8;">提示：電腦可直接拖曳卡片到欄位；手機請用卡片上的「移至…」選單。排入後會自動同步到該天時間軸。</div>';
+            html += '</div><div style="font-size:0.72rem;color:#94a3b8;">提示：電腦可直接拖曳卡片到欄位；點卡片可編輯；手機請按卡片右上角「⋯」移動。排入後會自動同步到該天時間軸。</div>';
             container.innerHTML = html;
         }
 
@@ -14197,6 +14229,7 @@ const firebaseConfig = {
                 .sg-kb-tog{border:none;background:transparent;color:#64748b;cursor:pointer;padding:0 4px 0 0;font-size:0.72rem;}
                 .sg-kb-card.collapsed{padding-top:6px;padding-bottom:6px;}
                 .sg-kb-card.collapsed .sg-kb-children,.sg-kb-card.collapsed .sg-kb-act{display:none;}
+                .sg-kb-card.collapsed.menu-open .sg-kb-act{display:flex;}
                 .sg-kb-card.collapsed .sg-kb-meta .sg-kb-chip:not(:first-child){display:none;}
             `;
             document.head.appendChild(st);
@@ -23206,7 +23239,7 @@ const firebaseConfig = {
                     const same = Object.keys(inc).filter(k => loc[k] && JSON.stringify(loc[k]) === JSON.stringify(inc[k])).map(k => nm(inc[k]));
                     const add = Object.keys(inc).filter(k => !loc[k]).map(k => nm(inc[k]));
                     const gone = Object.keys(loc).filter(k => !inc[k]).map(k => nm(loc[k]));
-                    const msg = `從備份還原（備份含 ${Object.keys(inc).length} 個計畫）\n\n` +
+                    const msg = `匯入會取代目前全部資料（現有 ${Object.keys(loc).length} 個計畫 → 備份內 ${Object.keys(inc).length} 個計畫）。\n建議先下載一份目前的備份。\n\n` +
                         `• 覆寫成備份內容：${over.length ? over.join('、') : '無'}\n• 新增：${add.length ? add.join('、') : '無'}\n• 內容相同：${same.length ? same.join('、') : '無'}\n` +
                         `• 本機有、備份沒有（會被移除）：${gone.length ? gone.join('、') : '無'}\n\n` +
                         `此動作會取代目前全部計畫並同步到雲端。\n確定前會先把被覆寫／移除的計畫存進「管理 › 版本紀錄／回收區」。`;
@@ -36576,6 +36609,12 @@ const firebaseConfig = {
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (parsed.plans && Object.keys(parsed.plans).length > 0) {
+                        const oldN = Object.keys((appState && appState.plans) || {}).length;
+                        const newN = Object.keys(parsed.plans).length;
+                        if (!confirm(`匯入會取代目前全部資料（現有 ${oldN} 個計畫 → 備份內 ${newN} 個計畫）。\n建議先下載一份目前的備份。確定要匯入嗎？`)) {
+                            event.target.value = '';
+                            return;
+                        }
                         appState = parsed;
                         saveState();
                         renderAll();
@@ -36586,6 +36625,7 @@ const firebaseConfig = {
                 } catch(err) {
                     showToast('error', '檔案解析錯誤', err.message);
                 }
+                event.target.value = '';
             };
             reader.readAsText(file);
         }
