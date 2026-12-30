@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.40.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.42.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -14116,7 +14116,11 @@ const firebaseConfig = {
             .sg-kb-title{font-weight:800;font-size:0.86rem;color:#0f172a;line-height:1.3;word-break:break-word;}
             .sg-kb-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;font-size:0.7rem;color:#475569;}
             .sg-kb-chip{background:#f1f5f9;border-radius:6px;padding:1px 6px;}
-            .sg-kb-act{display:flex;gap:4px;margin-top:7px;align-items:center;flex-wrap:wrap;}
+            .sg-kb-act{display:none;gap:4px;margin-top:7px;align-items:center;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding-top:7px;}
+            .sg-kb-card.menu-open .sg-kb-act{display:flex;}
+            .sg-kb-title{display:flex;align-items:flex-start;gap:4px;}
+            .sg-kb-more{margin-left:auto;border:0;background:transparent;color:#64748b;font-size:1.1rem;line-height:1;padding:4px 8px;margin-top:-4px;cursor:pointer;border-radius:6px;}
+            .sg-kb-more:hover{background:#f1f5f9;}
             .sg-kb-act select{font-size:0.7rem;padding:2px 3px;border:1px solid #cbd5e1;border-radius:6px;max-width:112px;background:#fff;}
             .sg-kb-children{margin-top:6px;border-top:1px dashed #e2e8f0;padding-top:5px;display:grid;gap:3px;}
             .sg-kb-child{display:flex;align-items:center;gap:5px;font-size:0.74rem;color:#334155;}
@@ -14128,6 +14132,31 @@ const firebaseConfig = {
             .sg-kb-child-edit .r{display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
             .sg-kb-empty{text-align:center;color:#94a3b8;font-size:0.74rem;padding:12px 0;border:1px dashed #cbd5e1;border-radius:8px;}
         </style>`;
+
+        function sgKbToggleMenu(btn) {
+            const card = btn.closest('.sg-kb-card');
+            const open = !card.classList.contains('menu-open');
+            document.querySelectorAll('.sg-kb-card.menu-open').forEach(c => { c.classList.remove('menu-open'); c.querySelector('.sg-kb-more').setAttribute('aria-expanded', 'false'); });
+            card.classList.toggle('menu-open', open);
+            btn.setAttribute('aria-expanded', String(open));
+        }
+        function sgKbCardClick(ev, idx) {
+            if (ev.target.closest('button, select, input, textarea, a, label, .sg-kb-act, .sg-kb-children')) return;
+            openAddSpotGuideModal(idx);
+        }
+
+        // 公休提醒：讀取「營業備註」的週X公休，另內建南京週一閉館景點
+        function sgClosedWarning(item, ymd) {
+            if (!ymd) return '';
+            const p = ymd.split('-');
+            const day = new Date(+p[0], +p[1] - 1, +p[2]).getDay();
+            const wd = '日一二三四五六';
+            const re = /(?:週|周|星期|禮拜)([一二三四五六日天])(?:全天|固定)?(?:公休|閉館|休館|店休|定休|休息|不開放)/g;
+            let closed = false, m;
+            while ((m = re.exec(item.openNote || ''))) if (wd.indexOf(m[1] === '天' ? '日' : m[1]) === day) closed = true;
+            if (day === 1 && /南京博物[院館]|中山陵|南京總統府/.test(item.name || '')) closed = true;
+            return closed ? `週${wd[day]}可能公休` : '';
+        }
 
         function sgKanbanDayColumns(plan) {
             const info = (typeof buildPlanDateToDayMap === 'function') ? buildPlanDateToDayMap(plan) : { map: {} };
@@ -14262,21 +14291,24 @@ const firebaseConfig = {
                 const isFood = item.category === 'food';
                 const kids = (Array.isArray(item.children) ? item.children : []).filter(c => c && c.name);
                 const chips = [];
-                if (info.timeDisplay) chips.push(`<span class="sg-kb-chip"><i class="fa-regular fa-clock"></i> ${escapeHtml(info.timeDisplay)}</span>`);
+                if (info.timeDisplay && curKey !== 'pending') chips.push(`<span class="sg-kb-chip"><i class="fa-regular fa-clock"></i> ${escapeHtml(info.timeDisplay)}</span>`);
                 if (isFood && item.mealType === 'lunch') chips.push('<span class="sg-kb-chip" style="background:#fff7ed;color:#c2410c;">午餐</span>');
-                if (isFood && item.mealType === 'dinner') chips.push('<span class="sg-kb-chip" style="background:#fef2f2;color:#b91c1c;">晚餐</span>');
+                if (isFood && item.mealType === 'dinner') chips.push('<span class="sg-kb-chip" style="background:#fef2f2;color:#b91c1c;">晚餐</span>'); if (isFood && item.mealType === 'breakfast') chips.push('<span class="sg-kb-chip" style="background:#fffbeb;color:#b45309;">早餐</span>'); if (isFood && item.mealType === 'snack') chips.push('<span class="sg-kb-chip" style="background:#fdf4ff;color:#a21caf;">點心</span>');
                 if (kids.length) chips.push(`<span class="sg-kb-chip"><i class="fa-solid fa-sitemap"></i> ${kids.length} 個細部</span>`);
                 if (item.hasBooking) chips.push(`<span class="sg-kb-chip" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-ticket"></i> ${escapeHtml(item.bookingStatus || '需預約')}</span>`);
-                return `<div class="sg-kb-card ${isFood ? 'food' : 'k-' + sgSpotKindOf(item)} ${sgKbCollapsedSet().has(item.id) ? 'collapsed' : ''}" draggable="true" ondragstart="sgKbDragStart(event, ${idx})" ondragend="sgKbDragEnd(event)">
-                    <div class="sg-kb-title"><button type="button" class="sg-kb-tog" onclick="sgKbToggleCard('${item.id}')" title="${sgKbCollapsedSet().has(item.id) ? '展開' : '縮小'}"><i class="fa-solid fa-chevron-${sgKbCollapsedSet().has(item.id) ? 'right' : 'down'}"></i></button>${sgSpotKindIcon(item)} ${escapeHtml(item.name)}</div>
+                const dayCol = cols.find(c => String(c.dayNum) === String(curKey));
+                const warn = sgClosedWarning(item, dayCol && dayCol.ymd);
+                if (warn) chips.unshift(`<span class="sg-kb-chip" style="background:#fee2e2;color:#b91c1c;font-weight:800;">⚠️ ${warn}</span>`);
+                return `<div class="sg-kb-card ${isFood ? 'food' : 'k-' + sgSpotKindOf(item)} ${sgKbCollapsedSet().has(item.id) ? 'collapsed' : ''}" draggable="true" ondragstart="sgKbDragStart(event, ${idx})" ondragend="sgKbDragEnd(event)" onclick="sgKbCardClick(event, ${idx})">
+                    <div class="sg-kb-title"><button type="button" class="sg-kb-tog" onclick="sgKbToggleCard('${item.id}')" title="${sgKbCollapsedSet().has(item.id) ? '展開' : '縮小'}"><i class="fa-solid fa-chevron-${sgKbCollapsedSet().has(item.id) ? 'right' : 'down'}"></i></button>${sgSpotKindIcon(item)} ${escapeHtml(item.name)}<button type="button" class="sg-kb-more" onclick="sgKbToggleMenu(this)" title="更多操作" aria-label="更多操作" aria-expanded="false">⋯</button></div>
                     ${chips.length ? `<div class="sg-kb-meta">${chips.join('')}</div>` : ''}
                     ${sgKbChildrenHtml(plan, item, idx)}
                     <div class="sg-kb-act">
                         <select onchange="if(this.value){moveSpotToColumn(${idx}, this.value);}" title="移到其他欄位">${optionsHtml(curKey)}</select>
-                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;margin-left:auto;" onclick="openAddSpotGuideModal(${idx})"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;" onclick="openAddSpotGuideModal(${idx}); openSgMergePicker();" title="整合"><i class="fa-solid fa-object-group"></i></button>
-                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;color:#0f766e;" onclick="sgArchiveSpot(${idx})" title="封存（這次不去，留給下次使用）"><i class="fa-solid fa-box-archive"></i></button>
-                        <button type="button" class="n-btn n-btn-danger" style="padding:1px 7px;font-size:0.7rem;" onclick="deleteSpotGuideItem(${idx})"><i class="fa-regular fa-trash-can"></i></button>
+                        <button type="button" class="n-btn" style="padding:5px 8px;font-size:0.75rem;" onclick="openAddSpotGuideModal(${idx})"><i class="fa-solid fa-pen"></i> 編輯</button>
+                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;" onclick="openAddSpotGuideModal(${idx}); openSgMergePicker();" title="整合"><i class="fa-solid fa-object-group"></i> 整合</button>
+                        <button type="button" class="n-btn" style="padding:1px 7px;font-size:0.7rem;color:#0f766e;" onclick="sgArchiveSpot(${idx})" title="封存（這次不去，留給下次使用）"><i class="fa-solid fa-box-archive"></i> 封存</button>
+                        <button type="button" class="n-btn n-btn-danger" style="padding:1px 7px;font-size:0.7rem;" onclick="deleteSpotGuideItem(${idx})"><i class="fa-regular fa-trash-can"></i> 刪除</button>
                     </div>
                 </div>`;
             };
@@ -14295,7 +14327,7 @@ const firebaseConfig = {
             cols.forEach(c => {
                 html += colHtml(String(c.dayNum), `<i class="fa-regular fa-calendar" style="color:#0284c7;"></i> Day ${c.dayNum} <small>${escapeHtml(c.label)}</small>`, buckets[c.dayNum]);
             });
-            html += '</div><div style="font-size:0.72rem;color:#94a3b8;">提示：電腦可直接拖曳卡片到欄位；手機請用卡片上的「移至…」選單。排入後會自動同步到該天時間軸。</div>';
+            html += '</div><div style="font-size:0.72rem;color:#94a3b8;">提示：電腦可直接拖曳卡片到欄位；點卡片可編輯；手機請按卡片右上角「⋯」移動。排入後會自動同步到該天時間軸。</div>';
             container.innerHTML = html;
         }
 
@@ -15236,6 +15268,7 @@ const firebaseConfig = {
                 .sg-kb-tog{border:none;background:transparent;color:#64748b;cursor:pointer;padding:0 4px 0 0;font-size:0.72rem;}
                 .sg-kb-card.collapsed{padding-top:6px;padding-bottom:6px;}
                 .sg-kb-card.collapsed .sg-kb-children,.sg-kb-card.collapsed .sg-kb-act{display:none;}
+                .sg-kb-card.collapsed.menu-open .sg-kb-act{display:flex;}
                 .sg-kb-card.collapsed .sg-kb-meta .sg-kb-chip:not(:first-child){display:none;}
             `;
             document.head.appendChild(st);
@@ -24245,7 +24278,7 @@ const firebaseConfig = {
                     const same = Object.keys(inc).filter(k => loc[k] && JSON.stringify(loc[k]) === JSON.stringify(inc[k])).map(k => nm(inc[k]));
                     const add = Object.keys(inc).filter(k => !loc[k]).map(k => nm(inc[k]));
                     const gone = Object.keys(loc).filter(k => !inc[k]).map(k => nm(loc[k]));
-                    const msg = `從備份還原（備份含 ${Object.keys(inc).length} 個計畫）\n\n` +
+                    const msg = `匯入會取代目前全部資料（現有 ${Object.keys(loc).length} 個計畫 → 備份內 ${Object.keys(inc).length} 個計畫）。\n建議先下載一份目前的備份。\n\n` +
                         `• 覆寫成備份內容：${over.length ? over.join('、') : '無'}\n• 新增：${add.length ? add.join('、') : '無'}\n• 內容相同：${same.length ? same.join('、') : '無'}\n` +
                         `• 本機有、備份沒有（會被移除）：${gone.length ? gone.join('、') : '無'}\n\n` +
                         `此動作會取代目前全部計畫並同步到雲端。\n確定前會先把被覆寫／移除的計畫存進「管理 › 版本紀錄／回收區」。`;
@@ -24359,6 +24392,330 @@ const firebaseConfig = {
                     .sg-bud-scroll, .sg-pk-scroll{-webkit-overflow-scrolling:touch;}
                     .sg-bud-table th.dcol, .sg-bud-table td.dcol{max-width:150px;min-width:120px;}
                 }
+            `;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V3.42.0：資料修正建議（南京行程）＋ 規劃／訂票／旅途中、分享／匯出、時間軸地圖標號、預約資訊帶入、營業時間警告、站間距離估算、附近景點提示、自動帶入時間 =====
+        // ---------- A. 資料修正建議：先預覽、按下才套用、可復原（寫入前先存版本紀錄） ----------
+        var SG_WD = ['日', '一', '二', '三', '四', '五', '六'];
+        function sgSpotByName(plan, re) { return (plan.spotTips || []).find(s => s && re.test(String(s.name || ''))); }
+        var SG_NJ_ADDR = [
+            [/^雞鳴寺$/, '江蘇省南京市玄武區雞鳴寺路1號'],
+            [/^南京城牆$/, '江蘇省南京市玄武區解放門8號（明城牆台城段登城口）'],
+            [/^玄武湖$/, '江蘇省南京市玄武區玄武門路1號（玄武門）'],
+            [/南京總統府/, '江蘇省南京市玄武區長江路292號'],
+            [/^夫子廟$/, '江蘇省南京市秦淮區貢院街152號（夫子廟）'],
+            [/^中山陵$/, '江蘇省南京市玄武區石象路7號（鐘山風景區）'],
+            [/南京博物[院館]/, '江蘇省南京市玄武區中山東路321號'],
+            [/^明孝陵$/, '江蘇省南京市玄武區石象路7號（鐘山風景區・明孝陵）'],
+            [/^老門東$/, '江蘇省南京市秦淮區剪子巷54號']
+        ];
+        var SG_FIXES = [{
+            id: 'nj-20261230', planId: 'plan-1791445843502', title: '南京行程資料修正（依 2026/12/30 建議）',
+            build(plan) {
+                const rows = [], ops = [];
+                const ymdOf = s => s && s.visitDate;
+                const wd = ymd => { const p = String(ymd || '').split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).getDay() : -1; };
+                // 1. 2/26 與 2/27 對調：讓中山陵排在週五
+                const sun = sgSpotByName(plan, /^中山陵$/);
+                if (sun && sun.scheduled && (wd(ymdOf(sun)) === 6 || wd(ymdOf(sun)) === 0)) {
+                    const dn = (plan.days || []).find(d => (d.events || []).some(e => e.spotGuideId === sun.id));
+                    const fri = (plan.days || []).find(d => { const y = sgYmdFromDayNum(plan, d.dayNum); return wd(y) === 5 && d.dayNum < (dn ? dn.dayNum : 99) && d.dayNum > 1; });
+                    if (dn && fri) {
+                        rows.push([`Day ${fri.dayNum}（${sgYmdFromDayNum(plan, fri.dayNum)} 週五）與 Day ${dn.dayNum}（${sgYmdFromDayNum(plan, dn.dayNum)} 週${SG_WD[wd(sgYmdFromDayNum(plan, dn.dayNum))]}）`, '中山陵排在週末', `對調兩天整天行程，中山陵改到週五，避開週末人潮`]);
+                        ops.push(() => moveWholeDay(plan, fri.dayNum, dn.dayNum, true));
+                    }
+                }
+                // 2. 夫子廟與大報恩寺同時段 → 夫子廟改傍晚
+                const fz = sgSpotByName(plan, /^夫子廟$/), dbe = sgSpotByName(plan, /大報恩寺/);
+                if (fz && dbe && fz.scheduled && dbe.scheduled && fz.visitDate === dbe.visitDate && fz.visitStartTime === dbe.visitStartTime) {
+                    rows.push(['夫子廟 ' + fz.visitDate, `${fz.visitStartTime}–${fz.visitEndTime}（與大報恩寺同時段）`, '18:00–20:00（傍晚）']);
+                    ops.push(() => { fz.visitStartTime = '18:00'; fz.visitEndTime = '20:00'; });
+                }
+                // 3. 需預約
+                [[/^中山陵$/, '中山陵'], [/南京博物[院館]/, '南京博物院']].forEach(([re, nm]) => {
+                    const s = sgSpotByName(plan, re);
+                    if (s && !s.hasBooking) { rows.push([nm, '未標示需預約', '勾選「需預約」（會出現在行前提醒）']); ops.push(() => { s.hasBooking = true; }); }
+                });
+                // 4. 名稱修正
+                [[/南京博物館/, '南京博物館', '南京博物院'], [/李紀清真館/, '李紀清真館', '李記清真館']].forEach(([re, a, b]) => {
+                    const s = sgSpotByName(plan, re);
+                    if (s) { rows.push(['名稱', a, b]); ops.push(() => { s.name = String(s.name).replace(a, b); }); }
+                });
+                // 5. 補地址
+                SG_NJ_ADDR.forEach(([re, addr]) => {
+                    const s = sgSpotByName(plan, re);
+                    if (s && !String(s.address || '').trim()) { rows.push(['地址：' + s.name, '（空白）', addr]); ops.push(() => { s.address = addr; }); }
+                });
+                const noAddr = (plan.spotTips || []).filter(s => s && /金宏興/.test(s.name) && !String(s.address || '').trim()).map(s => s.name);
+                return { rows, ops, note: noAddr.length ? `⚠️ 「${noAddr.join('、')}」查不到可靠地址，這項沒有動，請你自己補。` : '' };
+            }
+        }];
+        function sgFixPending(plan) {
+            if (!plan) return null;
+            const fx = SG_FIXES.find(f => f.planId === plan.id && !(plan.dataFixes || []).includes(f.id));
+            if (!fx) return null;
+            let dis = []; try { dis = JSON.parse(localStorage.getItem('sg_fix_dismiss') || '[]'); } catch (e) {}
+            const b = fx.build(plan);
+            return b.rows.length ? { fx, b, dismissed: dis.includes(fx.id + '|' + plan.id) } : null;
+        }
+        function sgFixBarRender() {
+            const old = document.getElementById('sgFixBar'); if (old) old.remove();
+            const plan = getCurrentPlan();
+            const f = sgFixPending(plan);
+            const host = document.getElementById('view-timeline');
+            if (!f || f.dismissed || !host) return;
+            host.insertAdjacentHTML('afterbegin', `<div id="sgFixBar" class="sg-fixbar"><span>🛠️ 「${escapeHtml((plan.title || '').trim())}」有 <b>${f.b.rows.length}</b> 項資料修正建議（對調行程日、時段重疊、需預約、名稱、地址）</span><div><button type="button" class="n-btn n-btn-primary" onclick="sgFixOpen()">看內容並套用</button><button type="button" class="n-btn" onclick="sgFixDismiss()">先不要</button></div></div>`);
+        }
+        function sgFixDismiss() {
+            const plan = getCurrentPlan(), f = sgFixPending(plan); if (!f) return;
+            let dis = []; try { dis = JSON.parse(localStorage.getItem('sg_fix_dismiss') || '[]'); } catch (e) {}
+            dis.push(f.fx.id + '|' + plan.id); localStorage.setItem('sg_fix_dismiss', JSON.stringify(dis));
+            sgFixBarRender();
+        }
+        function sgFixOpen() {
+            const plan = getCurrentPlan(), f = sgFixPending(plan); if (!f) return;
+            let m = document.getElementById('sgFixModal'); if (m) m.remove();
+            document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop" id="sgFixModal" onclick="handleBackdropClick(event, 'sgFixModal')"><div class="modal-dialog" style="max-width:680px;" onclick="event.stopPropagation();"><div class="modal-header"><div class="modal-title">🛠️ ${escapeHtml(f.fx.title)}</div><button type="button" class="modal-close-btn" aria-label="關閉" onclick="closeModal('sgFixModal')"><i class="fa-solid fa-xmark"></i></button></div><div class="modal-body">
+                <div class="sg-hint">套用前會先把目前的計畫存進「⋯ 管理 › 版本紀錄」，套用後 30 秒內可按「復原」。以雲端目前的資料為準，沒有符合的項目不會被動到。</div>
+                <table class="sg-fix-table"><thead><tr><th>項目</th><th>原本</th><th>修正後</th></tr></thead><tbody>${f.b.rows.map(r => `<tr><td>${escapeHtml(r[0])}</td><td>${escapeHtml(r[1])}</td><td><b>${escapeHtml(r[2])}</b></td></tr>`).join('')}</tbody></table>
+                ${f.b.note ? `<div class="sg-prev-warn" style="margin-top:8px;">${escapeHtml(f.b.note)}</div>` : ''}
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button type="button" class="n-btn" onclick="closeModal('sgFixModal')">取消</button><button type="button" class="n-btn n-btn-primary" onclick="sgFixApply()">套用 ${f.b.rows.length} 項修正</button></div></div></div></div>`);
+            openModal('sgFixModal');
+        }
+        function sgFixApply() {
+            const plan = getCurrentPlan(), f = sgFixPending(plan); if (!f) return;
+            const snap = sgSnapPlan(plan), pid = plan.id;
+            sgHistoryPush(plan, f.fx.title);
+            const touched = new Set();
+            try {
+                f.b.ops.forEach(op => op());
+                // 重新把景點資料同步到每日時間軸（名稱、時間、預約備註會一起更新），再同步餐別費用
+                (plan.spotTips || []).forEach(s => { if (s && s.scheduled && s.visitDate) { try { syncSpotGuideToDailySchedule(plan, s); } catch (e) { console.warn(e); } } });
+                (plan.days || []).forEach(d => { d.events = sortDayEventsByTime(d.events || []); });
+                try { syncMealsFromSpotGuides(plan); } catch (e) {}
+                plan.dataFixes = (plan.dataFixes || []).concat([f.fx.id]);
+            } catch (e) { console.error(e); sgRestorePlan(plan, snap); showToast('error', '套用失敗，已還原', e.message || ''); return; }
+            saveState(); closeModal('sgFixModal'); renderAll();
+            sgShowUndoLong(`已套用「${f.fx.title}」`, pid, snap);
+        }
+        // ---------- B. 規劃／訂票／旅途中 ----------
+        var SG_STAGES = { all: { t: '全部', tabs: ['timeline', 'logistics', 'spots', 'shopping', 'expenses'] }, plan: { t: '規劃', tabs: ['timeline', 'spots', 'shopping'] }, book: { t: '訂票', tabs: ['logistics', 'expenses'] }, trip: { t: '旅途中', tabs: ['timeline', 'shopping', 'expenses'] } };
+        function sgStageGet() { try { return localStorage.getItem('sg_stage') || 'all'; } catch (e) { return 'all'; } }
+        function sgTripOngoing(plan) { try { const i = buildPlanDateToDayMap(plan), t = sgTodayYmd(); return !!(i.startYmd && i.startYmd <= t && t <= i.endYmd); } catch (e) { return false; } }
+        function sgStageSet(k) {
+            if (!SG_STAGES[k]) k = 'all';
+            try { localStorage.setItem('sg_stage', k); } catch (e) {}
+            sgStageApply();
+            const st = SG_STAGES[k];
+            const cur = appState.activeView || 'timeline';
+            if (st.tabs.indexOf(cur) < 0) switchView(st.tabs[0]);
+        }
+        function sgStageApply() {
+            const k = sgStageGet(), st = SG_STAGES[k] || SG_STAGES.all;
+            SG_STAGES.all.tabs.forEach(v => { const b = document.getElementById('tabBtn-' + v); if (b) b.classList.toggle('sg-stage-hide', st.tabs.indexOf(v) < 0); });
+            document.querySelectorAll('.sg-stage button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+            const trip = document.querySelector('.sg-stage button[data-k="trip"]'); if (trip) trip.classList.toggle('live', sgTripOngoing(getCurrentPlan()));
+        }
+        function sgInstallStage() {
+            const nav = document.getElementById('okrMainPillNavbar'); if (!nav || document.getElementById('sgStage')) return;
+            const box = document.createElement('div');
+            box.id = 'sgStage'; box.className = 'sg-stage'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '使用階段');
+            box.innerHTML = Object.keys(SG_STAGES).map(k => `<button type="button" data-k="${k}" onclick="sgStageSet('${k}')" title="${k === 'all' ? '顯示全部功能' : '只顯示「' + SG_STAGES[k].t + '」會用到的分頁'}">${SG_STAGES[k].t}</button>`).join('');
+            nav.insertBefore(box, nav.firstChild);
+            sgStageApply();
+        }
+        // ---------- C. 分享／匯出合併入口、設定與工具 ----------
+        function sgPatchShareMenu() {
+            const wrap = document.getElementById('sgExportWrap'); if (!wrap) return;
+            const btn = wrap.querySelector('button'); const tx = btn && btn.querySelector('.topbar-btn-text'); if (tx) tx.textContent = '分享／匯出';
+            const menu = document.getElementById('sgExportMenu');
+            if (menu && !menu.dataset.sgShare) {
+                menu.dataset.sgShare = '1';
+                menu.innerHTML = `<button type="button" onclick="sgExportMenuGo('booklet')">📖 隨身手冊<small>可分享、可列印的旅遊小手冊</small></button>
+                    <button type="button" onclick="sgToggleExportMenu(); openExportModal(); switchExportTab('calendar')">📅 行事曆（.ics）<small>匯入 iPhone／Google 行事曆</small></button>
+                    <button type="button" onclick="sgToggleExportMenu(); openExportModal(); switchExportTab('notes')">📝 備忘錄文字<small>貼到 iPhone 備忘錄</small></button>
+                    <button type="button" onclick="sgToggleExportMenu(); openExportModal(); switchExportTab('json')">💾 完整備份（全部計畫）<small>JSON，可用來還原</small></button>`;
+            }
+            const tm = document.getElementById('sgToolsMenu');
+            if (tm && !tm.querySelector('[data-sg-set]')) {
+                tm.insertAdjacentHTML('afterbegin', `<button type="button" class="sg-tools-item" data-sg-set="1" onclick="sgToggleToolsMenu(); openCloudSyncModal()"><i class="fa-solid fa-cloud"></i> <span class="sg-tools-txt">雲端同步設定</span></button><button type="button" class="sg-tools-item" data-sg-set="1" onclick="sgToggleToolsMenu(); fxTogglePanel(true)"><i class="fa-solid fa-calculator"></i> <span class="sg-tools-txt">匯率換算</span></button><div class="sg-tools-sep">設定與工具</div>`);
+            }
+        }
+        // ---------- D. 時間軸：地圖標號、預約資訊、營業時間警告、站間距離 ----------
+        function sgTlLetters(plan, day) {
+            const map = {};
+            const hotel = getDayLodging(plan, day.dayNum);
+            let n = (hotel && (hotel.addr || hotel.name)) ? 1 : 0;
+            (day.events || []).forEach((ev, i) => {
+                if (!ev || sgIsCand(ev) || ev.type === 'flight' || ev.majorTransId) return;
+                if (ev.type === 'trans' && !ev.loc) return;
+                map[i] = n < 10 ? 'ABCDEFGHIJ'[n] : '·';
+                n++;
+            });
+            return map;
+        }
+        function sgEnhanceTimelineRows() {
+            const plan = getCurrentPlan();
+            const day = plan && plan.days.find(d => d.dayNum === appState.activeDayTab);
+            const box = document.getElementById('dayCardsContainer');
+            if (!day || !box) return;
+            const letters = sgTlLetters(plan, day);
+            box.querySelectorAll('.timeline-event-row[data-idx]').forEach(row => {
+                const i = Number(row.dataset.idx), ev = day.events[i];
+                if (!ev || row.dataset.sgEnh === '1') return;
+                row.dataset.sgEnh = '1';
+                const tag = row.querySelector('.timeline-time-tag');
+                if (tag && letters[i]) tag.insertAdjacentHTML('beforebegin', `<span class="sg-mapno" title="當日地圖的標號 ${letters[i]}（和「當日地圖」的路線點一致）">${letters[i]}</span>`);
+                const sp = ev.spotGuideId ? sgFindSpotObj(plan, ev.spotGuideId) : null;
+                const chipHost = row.querySelector('.tl-status-chip');
+                if (sp && sp.hasBooking && chipHost) {
+                    const done = sp.bookingStatus === '已完成';
+                    const idx = (plan.spotTips || []).indexOf(sp);
+                    const bits = [done ? '已預約' : '需預約'];
+                    if (!done && sp.bookingDate) bits.push('搶票 ' + sgFmtMd(sp.bookingDate) + (sp.bookingTime ? ' ' + sp.bookingTime : ''));
+                    if (sp.bookingPlatform) bits.push(sp.bookingPlatform);
+                    chipHost.insertAdjacentHTML('afterend', `<span class="sg-bk-chip ${done ? 'ok' : ''}" ${idx >= 0 ? `onclick="event.stopPropagation(); openAddSpotGuideModal(${idx})"` : ''} title="預約資料只在景點頁填一次，這裡自動帶入；點一下可編輯">🎫 ${escapeHtml(bits.join('・'))}</span>`);
+                }
+                if (sp && typeof sgOpenRangesOf === 'function') {
+                    const rs = sgOpenRangesOf(sp);
+                    const p = parseTimeString(ev.time);
+                    if (rs.length && p.startMinutes < 9999) {
+                        const end = p.hasEnd ? p.endMinutes : p.startMinutes;
+                        const hit = rs.find(r => p.startMinutes >= r.s && p.startMinutes < r.e);
+                        let msg = '';
+                        if (!hit) msg = `不在營業時段（${rs.map(r => sgMinToHhmm(r.s) + '–' + sgMinToHhmm(r.e)).join('、')}）`;
+                        else if (end > hit.e) msg = `營業至 ${sgMinToHhmm(hit.e)}，預計停留到 ${sgMinToHhmm(end)}（超過 ${end - hit.e} 分）`;
+                        if (msg && chipHost) chipHost.insertAdjacentHTML('afterend', `<span class="sg-closing-chip" title="依景點資料的營業時間判斷">⚠️ ${escapeHtml(msg)}</span>`);
+                    }
+                }
+            });
+            // 站間距離（用「估算站間距離」按鈕算出後顯示）
+            const dist = sgDistGet();
+            box.querySelectorAll('.timeline-transit-row').forEach(tr => {
+                const next = tr.nextElementSibling;
+                if (!next || !next.dataset || next.dataset.idx === undefined || tr.querySelector('.sg-dist')) return;
+                const i = Number(next.dataset.idx), a = day.events[i - 1], b = day.events[i];
+                if (!a || !b) return;
+                const r = dist[sgDistKey(plan, a, b)];
+                if (r) tr.insertAdjacentHTML('afterbegin', `<span class="sg-dist" title="直線距離估算，僅供參考；實際路線請按「地圖路線」">📏 約 ${r.km} km・步行約 ${r.walk} 分／車程約 ${r.car} 分</span>`);
+            });
+            if (!document.getElementById('sgDistBtn')) {
+                const bar = box.querySelector('.tl-status-bar');
+                if (bar) bar.insertAdjacentHTML('beforeend', `<button type="button" id="sgDistBtn" class="tl-status-link" onclick="sgEstimateDay()" title="用地址定位每一站，估算相鄰兩站的直線距離與大概時間（需要網路，結果會存在這台裝置）"><i class="fa-solid fa-ruler"></i> 估算站間距離</button>`);
+            }
+        }
+        function sgDistGet() { try { return JSON.parse(localStorage.getItem('sg_dist_v1') || '{}'); } catch (e) { return {}; } }
+        function sgDistKey(plan, a, b) { const s = sgStopOfEvent(plan, a), t = sgStopOfEvent(plan, b); return [s.addr || s.name, t.addr || t.name].join('→'); }
+        async function sgEstimateDay() {
+            const plan = getCurrentPlan();
+            const day = plan && plan.days.find(d => d.dayNum === appState.activeDayTab);
+            if (!day) return;
+            const cc = (SG_CUR_CC[plan.currencyCode || ''] || ''); window.__sgGeoCC = cc;
+            const evs = day.events.filter(e => e && !sgIsCand(e) && e.type !== 'flight' && !e.majorTransId);
+            const dist = sgDistGet();
+            let done = 0, fail = 0;
+            const btn = document.getElementById('sgDistBtn');
+            for (let i = 1; i < evs.length; i++) {
+                const key = sgDistKey(plan, evs[i - 1], evs[i]);
+                if (dist[key]) continue;
+                if (btn) btn.textContent = `估算中… ${i}/${evs.length - 1}`;
+                const [o, d] = [await sgGeoStop(sgStopOfEvent(plan, evs[i - 1])), await sgGeoStop(sgStopOfEvent(plan, evs[i]))];
+                if (!o || !d || o.err || d.err) { fail++; continue; }
+                const km = haversineKm(o.lat, o.lng, d.lat, d.lng);
+                dist[key] = { km: Math.round(km * 10) / 10, walk: Math.max(1, Math.round(km * 1.3 / 4.5 * 60)), car: Math.max(3, Math.round(km * 1.4 / 22 * 60 + 4)) };
+                done++;
+                try { localStorage.setItem('sg_dist_v1', JSON.stringify(dist)); } catch (e) {}
+                await new Promise(r => setTimeout(r, 1100));   // 定位服務限制每秒 1 次
+            }
+            renderTimelineView();
+            showToast(fail ? 'warning' : 'success', fail ? `有 ${fail} 段找不到地點，請在行程補上地址` : `已估算 ${done} 段站間距離`);
+        }
+        // ---------- E. 排餐廳時提示同天景點 ----------
+        function sgFoodNearHint() {
+            const typeEl = document.getElementById('eventTypeSelect'), host = document.getElementById('eventLocStr');
+            if (!typeEl || !host) return;
+            let box = document.getElementById('sgFoodNear');
+            if (typeEl.value !== 'food') { if (box) box.style.display = 'none'; return; }
+            const plan = getCurrentPlan();
+            const dn = parseInt((document.getElementById('eventTargetDay') || {}).value || '1', 10);
+            const day = plan && plan.days.find(d => d.dayNum === dn);
+            const spots = day ? (day.events || []).filter(e => e && !sgIsCand(e) && (e.type === 'spot' || e.type === 'shopping')) : [];
+            if (!box) { host.closest('.form-group').insertAdjacentHTML('afterend', '<div id="sgFoodNear" class="sg-foodnear"></div>'); box = document.getElementById('sgFoodNear'); }
+            box.style.display = '';
+            box.innerHTML = spots.length ? `🍽️ 這一天的景點：${spots.map(e => `<span>${escapeHtml((e.time || '').split(' - ')[0])} ${escapeHtml(e.title)}</span>`).join('')}<small>挑順路的店比較省交通；排好後可按時間軸的「估算站間距離」看距離。</small>` : '🍽️ 這一天還沒有景點，先排景點再挑附近的餐廳會比較順。';
+        }
+        // ---------- F. 排入某天：依前一站自動帶入時間 ----------
+        function sgRound5(n) { return Math.ceil(n / 5) * 5; }
+        const __origMoveSpotToColumnV3420 = moveSpotToColumn;
+        moveSpotToColumn = function (idx, key) {
+            const plan = getCurrentPlan();
+            const item = plan && plan.spotTips && plan.spotTips[idx];
+            const wasPending = !!item && !(item.scheduled && item.visitDate);
+            const snap = plan ? sgSnapPlan(plan) : null;
+            const r = __origMoveSpotToColumnV3420.apply(this, arguments);
+            try {
+                if (!wasPending || !item || key === 'pending' || !item.scheduled || !item.visitDate) return r;
+                const day = plan.days.find(d => String(d.dayNum) === String(key));
+                const evs = day ? (day.events || []).filter(e => e && !sgIsCand(e) && e.spotGuideId !== item.id && e.type !== 'flight' && e.type !== 'hotel') : [];
+                let prevEnd = -1, prev = null;
+                evs.forEach(e => { const p = parseTimeString(e.time); if (p.startMinutes >= 9999) return; const en = p.hasEnd ? p.endMinutes : p.startMinutes + 60; if (en > prevEnd) { prevEnd = en; prev = e; } });
+                if (!prev) return r;
+                let start = sgRound5(prevEnd + 15);
+                if (item.category === 'food') { const meal = item.mealType === 'lunch' ? 12 * 60 : item.mealType === 'dinner' ? 18 * 60 : 0; if (meal && meal > start) start = meal; }
+                const s0 = sgHhmmToMin(item.visitStartTime || ''), e0 = sgHhmmToMin(item.visitEndTime || '');
+                const dur = (s0 !== null && e0 !== null && e0 > s0) ? e0 - s0 : 60;
+                if (start >= 23 * 60) return r;
+                item.visitStartTime = sgMinToHhmm(start); item.visitEndTime = sgMinToHhmm(Math.min(start + dur, 23 * 60 + 55));
+                syncSpotGuideToDailySchedule(plan, item);
+                try { syncMealsFromSpotGuides(plan); } catch (e) {}
+                saveState(); renderAll();
+                sgShowUndoLong(`已依前一站「${prev.title}」帶入 ${item.visitStartTime}（可在編輯修改）`, plan.id, snap);
+            } catch (e) { console.warn('自動帶入時間失敗', e); }
+            return r;
+        };
+        // ---------- 接上渲染流程 ----------
+        const __origRenderTimelineV3420 = renderTimelineView;
+        renderTimelineView = function () {
+            const r = __origRenderTimelineV3420.apply(this, arguments);
+            try { sgEnhanceTimelineRows(); sgFixBarRender(); } catch (e) { console.warn('時間軸補強失敗', e); }
+            return r;
+        };
+        const __origRenderAllV3420 = renderAll;
+        renderAll = function () {
+            const r = __origRenderAllV3420.apply(this, arguments);
+            try { sgStageApply(); sgPatchShareMenu(); sgFoodNearHint(); } catch (e) {}
+            return r;
+        };
+        ['eventTypeSelect', 'eventTargetDay'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', sgFoodNearHint); });
+        const __origOpenAddEventV3420 = openAddEventModal;
+        openAddEventModal = function () { const r = __origOpenAddEventV3420.apply(this, arguments); try { sgFoodNearHint(); } catch (e) {} return r; };
+        try { sgInstallStage(); sgPatchShareMenu(); } catch (e) { console.warn(e); }
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sg-fixbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:8px 14px;margin:0 0 12px;font-size:0.84rem;}
+                .sg-fixbar > div{display:flex;gap:8px;}
+                .sg-fix-table{width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:8px;}
+                .sg-fix-table th{text-align:left;font-size:0.72rem;color:#64748b;padding:5px 8px;border-bottom:1px solid #e2e8f0;}
+                .sg-fix-table td{padding:6px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;color:#475569;}
+                .sg-fix-table td:last-child{color:#0f766e;}
+                .sg-stage{display:inline-flex;gap:2px;background:#f1f5f9;border-radius:999px;padding:2px;margin-right:10px;flex-shrink:0;}
+                .sg-stage button{border:none;background:transparent;border-radius:999px;padding:3px 11px;font-size:0.76rem;font-weight:700;color:#64748b;cursor:pointer;font-family:inherit;position:relative;}
+                .sg-stage button.on{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.15);}
+                .sg-stage button.live::after{content:'';position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%;background:#16a34a;}
+                .view-tab-btn.sg-stage-hide{display:none !important;}
+                .sg-tools-sep{font-size:0.68rem;color:#94a3b8;padding:2px 12px 6px;border-bottom:1px solid #eef2f6;margin-bottom:4px;}
+                .sg-mapno{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#2563eb;color:#fff;font-size:0.7rem;font-weight:800;margin-right:5px;flex-shrink:0;}
+                .sg-bk-chip{font-size:0.68rem;font-weight:700;color:#b45309;background:#fef3c7;border:1px solid #fde68a;border-radius:999px;padding:0 8px;margin-left:3px;cursor:pointer;}
+                .sg-bk-chip.ok{color:#15803d;background:#dcfce7;border-color:#bbf7d0;}
+                .sg-closing-chip{font-size:0.68rem;font-weight:700;color:#b91c1c;background:#fee2e2;border:1px solid #fecaca;border-radius:999px;padding:0 8px;margin-left:3px;}
+                .sg-dist{font-size:0.7rem;color:#475569;background:#f1f5f9;border-radius:999px;padding:1px 8px;margin-right:6px;}
+                .sg-foodnear{font-size:0.76rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;margin:-6px 0 10px;line-height:1.7;}
+                .sg-foodnear span{display:inline-block;background:#fff;border:1px solid #fde68a;border-radius:999px;padding:0 8px;margin:0 4px 2px 0;}
+                .sg-foodnear small{display:block;color:#a16207;}
+                @media (max-width:700px){ .sg-stage{display:none;} }
             `;
             document.head.appendChild(st);
         })();
@@ -37596,6 +37953,12 @@ const firebaseConfig = {
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (parsed.plans && Object.keys(parsed.plans).length > 0) {
+                        const oldN = Object.keys((appState && appState.plans) || {}).length;
+                        const newN = Object.keys(parsed.plans).length;
+                        if (!confirm(`匯入會取代目前全部資料（現有 ${oldN} 個計畫 → 備份內 ${newN} 個計畫）。\n建議先下載一份目前的備份。確定要匯入嗎？`)) {
+                            event.target.value = '';
+                            return;
+                        }
                         appState = parsed;
                         saveState();
                         renderAll();
@@ -37606,6 +37969,7 @@ const firebaseConfig = {
                 } catch(err) {
                     showToast('error', '檔案解析錯誤', err.message);
                 }
+                event.target.value = '';
             };
             reader.readAsText(file);
         }
