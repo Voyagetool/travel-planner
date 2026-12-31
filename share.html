@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.4.3</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.5.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -25429,6 +25429,99 @@ const firebaseConfig = {
             document.head.appendChild(st);
         })();
         try { sgVerChip(); sgNavApply(); } catch (e) { console.warn(e); }
+        // ===== V4.5.0：修正回報（匯出視窗點選後自動關閉、手機彈窗不截斷＋底部抽屜、刪除行程找回、移除精簡／詳細、匯率入口與旅行設定回到手機） =====
+        // ---------- 1. 匯出視窗：點選任一匯出動作後自動關閉 ----------
+        document.addEventListener('click', ev => {
+            const b = ev.target.closest && ev.target.closest('#exportModal button'); if (!b) return;
+            if (b.classList.contains('export-tab-btn') || b.classList.contains('modal-close-btn')) return;
+            const t = (b.getAttribute('onclick') || '') + ' ' + (b.textContent || '');
+            if (/switchExportTab|closeModal|匯入|import/i.test(t)) return;
+            setTimeout(() => { try { closeModal('exportModal'); } catch (e) {} }, 450);
+        }, true);
+        // ---------- 3. 刪除行程：行程列「⋯」、編輯視窗都找得到；刪除前存版本紀錄並可復原 ----------
+        const __origDeleteEventItemV4500 = deleteEventItem;
+        deleteEventItem = function (dayNum, eIdx) {
+            const plan = getCurrentPlan(); if (!plan) return;
+            const day = plan.days.find(d => d.dayNum === Number(dayNum)), n0 = day ? (day.events || []).length : 0, snap = sgSnapPlan(plan), pid = plan.id, title = day && day.events[eIdx] ? day.events[eIdx].title : '';
+            try { sgHistoryPush(plan, `刪除行程：${title}`); } catch (e) {}
+            const r = __origDeleteEventItemV4500.apply(this, arguments);
+            const p2 = getCurrentPlan(), d2 = p2 && p2.days.find(d => d.dayNum === Number(dayNum));
+            if (d2 && (d2.events || []).length < n0) sgShowUndoLong(`已刪除「${title}」`, pid, snap);
+            return r;
+        };
+        const __origRowMenuV4500 = sgRowMenu;
+        sgRowMenu = function (ev, dayNum, i) {
+            // 沿用原本選單，最下面加上紅色「刪除此行程」
+            const orig = sgPopMenu;
+            sgPopMenu = function (e2, items, w) { sgPopMenu = orig; items.push({ t: '🗑️ 刪除此行程', danger: true, f: () => deleteEventItem(dayNum, i) }); return orig(e2, items, w); };
+            try { return __origRowMenuV4500.apply(this, arguments); } finally { sgPopMenu = orig; }
+        };
+        const __origPopMenuStyleV4500 = sgPopMenu;
+        sgPopMenu = function (ev, items, w) {
+            const r = __origPopMenuStyleV4500.apply(this, arguments);
+            const p = document.getElementById('sgPopM'); if (p) Array.from(p.children).forEach((b, i) => { if (items[i] && items[i].danger) b.classList.add('danger'); });
+            return r;
+        };
+        function sgEvModalExtras(isEdit, dayNum, idx) {
+            const m = document.getElementById('addEventModal'); if (!m) return;
+            const cancel = Array.from(m.querySelectorAll('button')).find(b => /closeModal\('addEventModal'\)/.test(b.getAttribute('onclick') || '') && /取消/.test(b.textContent));
+            let del = document.getElementById('sgEvDel');
+            if (!cancel) return;
+            if (!del) { del = document.createElement('button'); del.type = 'button'; del.id = 'sgEvDel'; del.className = 'n-btn n-btn-danger'; del.textContent = '🗑️ 刪除'; cancel.parentNode.insertBefore(del, cancel.parentNode.firstChild); }
+            del.style.display = isEdit ? '' : 'none';
+            del.onclick = () => { closeModal('addEventModal'); deleteEventItem(dayNum, idx); };
+            const t = m.querySelector('.modal-title');
+            if (t && isEdit) { const plan = getCurrentPlan(); let sub = ''; try { sub = `Day ${dayNum}・${getDayDateLabel(plan, plan.days.find(d => d.dayNum === Number(dayNum)))}`; } catch (e) {} t.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> 編輯行程 <small style="font-weight:600;color:#0D6E69;margin-left:6px;">${escapeHtml(sub)}</small>`; }
+        }
+        const __origOpenEditEventV4500 = openEditEventModal;
+        openEditEventModal = function (dayNum, eventIdx) { const r = __origOpenEditEventV4500.apply(this, arguments); try { sgEvModalExtras(true, dayNum, eventIdx); } catch (e) { console.warn(e); } return r; };
+        const __origOpenAddEventV4500 = openAddEventModal;
+        openAddEventModal = function () { const r = __origOpenAddEventV4500.apply(this, arguments); try { sgEvModalExtras(false); } catch (e) {} return r; };
+        // ---------- 5. 手機：匯率 chip、匯率換算小浮動鈕、旅行設定入口 ----------
+        sgFxFabLabel = function () { const b = document.getElementById('sgFxFab'); if (!b) return; const c = getPlanCurrency(getCurrentPlan()); b.innerHTML = '<span class="t">' + escapeHtml(c.symbol || c.code) + ' ⇄ NT$</span>'; };
+        function sgFxMobileInstall() {
+            const plan = getCurrentPlan(); if (!plan) return;
+            const act = document.querySelector('.okr-header-actions');
+            if (act && !document.getElementById('sgRateChip')) { const b = document.createElement('button'); b.id = 'sgRateChip'; b.type = 'button'; b.className = 'okr-action-pill slate-outline'; b.setAttribute('onclick', 'sgFxToggle()'); b.title = '匯率換算（點一下開啟）'; act.insertBefore(b, document.getElementById('sgToolsWrap') || null); }
+            const c = getPlanCurrency(plan), chip = document.getElementById('sgRateChip');
+            if (chip) chip.textContent = `${c.symbol || ''}1≈NT$${c.rate}`;
+            try { sgFxFabLabel(); } catch (e) {}
+            const mm = document.getElementById('sgMobMenu');
+            if (mm && !document.getElementById('sgMobSettings')) {
+                const b = document.createElement('button'); b.type = 'button'; b.id = 'sgMobSettings'; b.className = 'sg-tools-item';
+                b.innerHTML = '<span class="tx">⚙️ 旅行設定<small>日期、人數、當地幣別與匯率</small></span>'; b.addEventListener('click', () => { try { openEditPlanBaseModal(); } catch (e) {} });
+                mm.insertBefore(b, mm.children[1] || null);
+            }
+        }
+        const __origNavApplyV4500 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV4500.apply(this, arguments); try { sgFxMobileInstall(); } catch (e) { console.warn(e); } };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                /* 4. 精簡／詳細已沒有作用：移除（保留「當日地圖」） */
+                .tl-lite-seg,.tl-lite-hint{display:none !important;}
+                .sg-cf-pop button.danger{color:#C0392B;}
+                #sgEvDel{margin-right:auto;}
+                #sgRateChip{display:none;}
+                @media (max-width:768px){
+                    #sgRateChip{display:inline-flex;white-space:nowrap;font-weight:700;}
+                    html body #sgFxFab{display:flex !important;align-items:center;justify-content:center;position:fixed;right:14px;bottom:calc(142px + env(safe-area-inset-bottom));left:auto;width:auto;height:38px;min-width:0;padding:0 14px;border-radius:999px;border:none;background:var(--c-accent,#D99020);color:#2B1B03;font-weight:800;font-size:0.82rem;box-shadow:0 6px 16px rgba(15,23,42,.28);opacity:.95;z-index:880;font-family:inherit;}
+                    html body #sgFxFab span{white-space:nowrap;} html body #sgFxFab .t{display:inline !important;} html body #sgFxFab .ic{display:none !important;}
+                    #sgFxPanel{left:8px !important;right:8px !important;width:auto !important;max-width:none !important;bottom:96px !important;top:auto !important;max-height:70dvh;overflow:auto;}
+                    /* 3. 彈窗不被截斷：用動態視窗高度；編輯行程改底部抽屜 */
+                    .modal-dialog{max-height:92dvh !important;max-width:calc(100vw - 16px) !important;}
+                    #sgToolsMenu{max-width:calc(100vw - 16px);} .sg-cf-pop{max-width:calc(100vw - 16px);}
+                    #addEventModal{align-items:flex-end !important;padding:0 !important;}
+                    #addEventModal .modal-dialog{width:100% !important;max-width:100% !important;margin:0 !important;border-radius:20px 20px 0 0 !important;max-height:94dvh !important;display:flex;flex-direction:column;}
+                    #addEventModal .modal-dialog::before{content:'';display:block;flex:0 0 auto;width:44px;height:5px;border-radius:3px;background:#D9D2C5;margin:8px auto 0;}
+                    #addEventModal .modal-body{overflow-y:auto;flex:1 1 auto;-webkit-overflow-scrolling:touch;}
+                    #addEventModal .modal-dialog > :last-child{flex:0 0 auto;position:sticky;bottom:0;background:#fff;padding-bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 14px rgba(15,23,42,.06);}
+                    #addEventModal .modal-dialog > :last-child button{min-height:46px;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgNavApply(); } catch (e) { console.warn(e); }
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
