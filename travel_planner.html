@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.4.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.4.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -25563,7 +25563,7 @@ const firebaseConfig = {
             const m = document.getElementById('sgToolsMenu'); if (!m) return;
             let b = document.getElementById('sgThemeBtn');
             if (!b) { b = document.createElement('button'); b.id = 'sgThemeBtn'; b.type = 'button'; b.setAttribute('onclick', 'sgThemeToggle()'); m.appendChild(b); }
-            b.innerHTML = sgThemeIsV4() ? '🎨 改回舊配色<small>目前使用深青＋琥珀＋暖米底</small>' : '🎨 使用新配色（深青＋琥珀）<small>目前是舊配色</small>';
+            b.className = 'sg-tools-item'; b.innerHTML = '<span class="tx">' + (sgThemeIsV4() ? '🎨 改回舊配色<small>目前使用深青＋琥珀＋暖米底</small>' : '🎨 使用新配色（深青＋琥珀）<small>目前是舊配色</small>') + '</span>';
         }
         const __origNavApplyV4000 = sgNavApply;
         sgNavApply = function () { __origNavApplyV4000.apply(this, arguments); try { sgThemeApply(); sgThemeMenuItem(); } catch (e) {} };
@@ -25617,7 +25617,7 @@ const firebaseConfig = {
                 body.sg-v4 .modal-dialog{border-top:3px solid var(--c-primary);}
                 body.sg-v4 .n-btn-danger{color:var(--c-danger);}
                 @media (max-width:768px){ body.sg-v4 .okr-pill-navbar{background:#fff !important;border-top:1px solid var(--c-line) !important;} }
-                #sgThemeBtn{display:block;width:100%;text-align:left;} @media (max-width:768px){ .plan-status-btn .sg-cd{display:none;} } #sgThemeBtn small{display:block;font-weight:400;color:#94a3b8;font-size:0.72rem;}
+                #sgThemeBtn{width:100%;} @media (max-width:768px){ .plan-status-btn .sg-cd{display:none;} } #sgToolsMenu .sg-tools-item .tx small{display:block;font-weight:400;color:#94a3b8;font-size:0.72rem;margin-top:1px;} #sgMobMenu{display:none;} @media (max-width:768px){ #sgMobMenu{display:block;} }
             `;
             document.head.appendChild(st);
         })();
@@ -25999,7 +25999,7 @@ const firebaseConfig = {
             if (menu && !document.getElementById('sgMobMenu')) {
                 const wrap = document.createElement('div'); wrap.id = 'sgMobMenu';
                 wrap.innerHTML = '<div class="sg-tools-sep">手機快捷</div>';
-                const add = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = t; b.addEventListener('click', f); wrap.appendChild(b); };
+                const add = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sg-tools-item'; b.innerHTML = '<span class="tx">' + t + '</span>'; b.addEventListener('click', f); wrap.appendChild(b); };
                 add('📖 隨身手冊', () => sgExportMenuGo('booklet')); add('📤 匯出／同步<small>行事曆、備忘錄、JSON 備份</small>', () => sgExportMenuGo('export'));
                 add('➕ 新增計畫', () => { const p = document.querySelector('.okr-header-actions .primary-solid'); if (p) p.click(); });
                 menu.insertBefore(wrap, menu.firstChild);
