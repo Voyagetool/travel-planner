@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.47.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.0.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -23019,7 +23019,7 @@ const firebaseConfig = {
             const box = document.getElementById('sgEvCostBox'); if (!box) return;
             const plan = getCurrentPlan();
             let open = false;
-            try { const k = getPlanStatus(plan).key; open = !!(typeof sgTripStarted === 'function' ? (sgTripStarted(plan) || k === 'done') : (k === 'going' || k === 'done')); } catch (e) {}
+            try { const k = getPlanStatus(plan).key; open = !!(k === 'done' || (k === 'going' && (typeof sgTripStarted === 'function' ? sgTripStarted(plan) : true))); } catch (e) {}
             const val = id => ((document.getElementById(id) || {}).value || '').trim();
             if (['eventActualCostNum', 'eventActualMealCostNum', 'eventActualTransCostNum', 'eventActualBaseCostNum', 'eventReceiptNoteStr'].some(id => val(id)) || (document.getElementById('eventIsPaid') || {}).checked || document.querySelectorAll('#eventModalReceiptsPreview img').length) open = true;
             box.open = open;
@@ -24525,6 +24525,72 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+        // ===== V4.0.0：全站配色（深青 #0D6E69＋琥珀 #D99020＋暖米底 #F7F3EE；異常紅、提醒琥珀、完成綠）。可在「更多」切換回舊配色 =====
+        function sgThemeIsV4() { try { if (/[?&]theme=classic/.test(location.search)) return false; return localStorage.getItem('sg_theme') !== 'classic'; } catch (e) { return true; } }
+        function sgThemeApply() { document.body.classList.toggle('sg-v4', sgThemeIsV4()); }
+        function sgThemeToggle() { try { localStorage.setItem('sg_theme', sgThemeIsV4() ? 'classic' : 'v4'); } catch (e) {} sgThemeApply(); try { sgThemeMenuItem(); } catch (e) {} }
+        function sgThemeMenuItem() {
+            const m = document.getElementById('sgToolsMenu'); if (!m) return;
+            let b = document.getElementById('sgThemeBtn');
+            if (!b) { b = document.createElement('button'); b.id = 'sgThemeBtn'; b.type = 'button'; b.setAttribute('onclick', 'sgThemeToggle()'); m.appendChild(b); }
+            b.innerHTML = sgThemeIsV4() ? '🎨 改回舊配色<small>目前使用深青＋琥珀＋暖米底</small>' : '🎨 使用新配色（深青＋琥珀）<small>目前是舊配色</small>';
+        }
+        const __origNavApplyV4000 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV4000.apply(this, arguments); try { sgThemeApply(); sgThemeMenuItem(); } catch (e) {} };
+        (function () {
+            const st = document.createElement('style');
+            st.id = 'sgV4Style';
+            st.textContent = `
+                body.sg-v4{--sg-teal:#0D6E69;--sg-teal-d:#0A5753;--sg-teal-l:#E3F1F0;--sg-amber:#D99020;--sg-amber-l:#FBEFD5;--sg-cream:#F7F3EE;--sg-ink:#1F2933;--sg-red:#C0392B;--sg-red-l:#FBE5E2;--sg-green:#2E8B57;--sg-green-l:#E3F3EA;
+                    --notion-bg:#F7F3EE;--notion-text:#1F2933;--notion-text-sub:#5B6770;--notion-card:#fff;--hl-green-bg:#E3F3EA;--hl-green-text:#1E6B43;--hl-yellow-bg:#FBEFD5;--hl-yellow-text:#8A5A0E;--hl-red-bg:#FBE5E2;--hl-red-text:#C0392B;--hl-blue-bg:#E3F1F0;--hl-blue-text:#0D6E69;}
+                body.sg-v4,body.sg-v4 .okr-workspace-main{background:#F7F3EE !important;color:#1F2933;}
+                body.sg-v4 .okr-top-header,body.sg-v4 .okr-pill-navbar{background:#fff !important;border-color:#E7DFD3 !important;}
+                body.sg-v4 .view-tab-btn.active{background:rgba(13,110,105,.10) !important;color:#0D6E69 !important;}
+                body.sg-v4 .view-tab-btn:hover{color:#0D6E69;}
+                body.sg-v4 .n-btn-primary,body.sg-v4 .okr-action-pill.primary-solid{background:#0D6E69 !important;border-color:#0D6E69 !important;color:#fff !important;}
+                body.sg-v4 .n-btn-primary:hover,body.sg-v4 .okr-action-pill.primary-solid:hover{background:#0A5753 !important;}
+                body.sg-v4 .okr-nav-add-btn{background:#D99020 !important;border-color:#D99020 !important;color:#2B1B03 !important;font-weight:800;}
+                body.sg-v4 .okr-nav-add-btn:hover{background:#C47F14 !important;}
+                body.sg-v4 .plan-status-btn.going{background:#E3F3EA !important;color:#1E6B43 !important;border-color:#BFE3CE !important;}
+                body.sg-v4 .plan-status-btn.planning{background:#FBEFD5 !important;color:#8A5A0E !important;border-color:#F1D9A5 !important;}
+                body.sg-v4 .expenses-subtab-btn.active{background:rgba(13,110,105,.12) !important;color:#0D6E69 !important;border-color:rgba(13,110,105,.3) !important;}
+                body.sg-v4 .logistics-seg-cell{border-top-color:#0D6E69 !important;}
+                body.sg-v4 .logistics-seg-cell:nth-child(even){border-top-color:#D99020 !important;}
+                body.sg-v4 .logistics-seg-cell:last-child{border-top-color:#0D6E69 !important;}
+                body.sg-v4 .sgd-head,body.sg-v4 .sgd-kpi,body.sg-v4 .sgd-grid section,body.sg-v4 #sgStatusBar,body.sg-v4 .sgb-card,body.sg-v4 #sgBookStrip .bs,body.sg-v4 #sgBookStrip .hs{border-color:#E7DFD3;}
+                body.sg-v4 .sgd-head .chip.st-going{background:#E3F3EA;color:#1E6B43;} body.sg-v4 .sgd-head .chip.st-planning{background:#FBEFD5;color:#8A5A0E;}
+                body.sg-v4 .sgd-head .n.bad b{color:#C0392B;}
+                body.sg-v4 .sgd-ph button.on{background:rgba(13,110,105,.14);color:#0D6E69;}
+                body.sg-v4 .sgd-ph button{background:#F1ECE4;}
+                body.sg-v4 .sgd-kpi:hover{border-color:#0D6E69;}
+                body.sg-v4 .sgd-kpi .v{color:#0D6E69;}
+                body.sg-v4 .segbar i:nth-child(1) u{background:#0D6E69 !important;} body.sg-v4 .segbar i:nth-child(2) u{background:#2E8B57 !important;} body.sg-v4 .segbar i:nth-child(3) u{background:#D99020 !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(1) .bar i,body.sg-v4 .sgb-card .crow:nth-child(1) .bar i{background:#0D6E69 !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(2) .bar i,body.sg-v4 .sgb-card .crow:nth-child(2) .bar i{background:#5B7C8D !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(3) .bar i,body.sg-v4 .sgb-card .crow:nth-child(3) .bar i{background:#D99020 !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(4) .bar i,body.sg-v4 .sgb-card .crow:nth-child(4) .bar i{background:#6FB3AD !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(5) .bar i,body.sg-v4 .sgb-card .crow:nth-child(5) .bar i{background:#B7791F !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(6) .bar i,body.sg-v4 .sgb-card .crow:nth-child(6) .bar i{background:#A8A29A !important;}
+                body.sg-v4 .crow .bar{background:#EFE9DF !important;}
+                body.sg-v4 .sgd-kpi .s3 a:hover{color:#0D6E69;}
+                body.sg-v4 .nrow.err i{background:#C0392B;} body.sg-v4 .nrow.err .tx{color:#A93226;} body.sg-v4 .nrow.err .tg{background:#FBE5E2;color:#A93226;}
+                body.sg-v4 .nrow.warn i{background:#D99020;} body.sg-v4 .nrow.warn .tg{background:#FBEFD5;color:#8A5A0E;}
+                body.sg-v4 .bk.booked{background:#E3F3EA;border-color:#BFE3CE;color:#1E6B43;} body.sg-v4 .bk.pending{background:#FBEFD5;border-color:#F1D9A5;color:#8A5A0E;} body.sg-v4 .bk.error{background:#FBE5E2;border-color:#F0B8B1;color:#A93226;}
+                body.sg-v4 .walk.light{background:#E3F3EA;color:#1E6B43;} body.sg-v4 .walk.mid{background:#FBEFD5;color:#8A5A0E;} body.sg-v4 .walk.heavy{background:#FBE5E2;color:#A93226;}
+                body.sg-v4 .sg-cf-tag{background:#FBE5E2;border-color:#F0B8B1;color:#A93226;}
+                body.sg-v4 #sgStatusBar .c{color:#8A5A0E;} body.sg-v4 #sgStatusBar .p u{background:#2E8B57;}
+                body.sg-v4 .sg-meal-node{background:#FBF3DF;border-color:#EBCB86;color:#7A4F0C;} body.sg-v4 .sg-meal-node .nt{color:#8A5A0E;}
+                body.sg-v4 .sg-kb-col{background:#F1ECE4 !important;}
+                body.sg-v4 .sg-kb-place{background:#FBF3DF;border-color:#EBCB86;color:#7A4F0C;}
+                body.sg-v4 .sg-shop-empty{border-color:#D9CFBF;}
+                body.sg-v4 .modal-dialog{border-top:3px solid #0D6E69;}
+                body.sg-v4 .n-btn-danger{color:#C0392B;}
+                @media (max-width:700px){ body.sg-v4 .okr-pill-navbar{background:#fff !important;border-top:1px solid #E7DFD3 !important;} }
+                #sgThemeBtn{display:block;width:100%;text-align:left;} @media (max-width:700px){ .plan-status-btn .sg-cd{display:none;} } #sgThemeBtn small{display:block;font-weight:400;color:#94a3b8;font-size:0.72rem;}
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgThemeApply(); sgNavApply(); } catch (e) { console.warn(e); }
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
