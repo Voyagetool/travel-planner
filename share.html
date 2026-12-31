@@ -6121,11 +6121,11 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.4.2</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.4.3</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
-                <div class="okr-subtitle-meta-row" onclick="openEditPlanBaseModal()" title="點擊編輯旅行日期、同行人數、當地幣別與匯率設定">
+                <div class="okr-subtitle-meta-row" onclick="if (event.target === this) return; openEditPlanBaseModal()" title="點擊日期、人數或幣別可編輯旅行設定">
                     <span id="pageSubtitleText" style="color:#64748b;">2026.05.05 - 05.11 ‧ 3 人同行</span>
                     <span class="okr-meta-sep">/</span>
                     <span><i class="fa-regular fa-calendar" style="color:#64748b;"></i> <strong id="propDateRange" style="color:#334155; font-weight:600;">2026.05.05 - 05.11 (7天)</strong></span>
@@ -21044,7 +21044,7 @@ const firebaseConfig = {
             const st = document.createElement('style');
             st.textContent = `
                 .okr-meta-edit-hint{display:none !important;}
-                .okr-subtitle-meta-row{cursor:pointer;}
+                .okr-subtitle-meta-row{cursor:default;align-self:flex-start;width:fit-content;max-width:100%;} .okr-subtitle-meta-row > *{cursor:pointer;}
                 .okr-subtitle-meta-row:hover strong{text-decoration:underline dotted #94a3b8;}
                 @media (min-width:701px){
                     .okr-subtitle-meta-row{flex-wrap:nowrap !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
