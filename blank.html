@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.47.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.47.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -24499,6 +24499,32 @@ const firebaseConfig = {
             document.head.appendChild(st);
         })();
         try { sgNavApply(); if (document.getElementById('view-logistics') && appState.activeView === 'logistics') sgLogisticsPost(); } catch (e) { console.warn(e); }
+        // ===== V3.47.1：手機版排版微調（金額不換行、分頁列可橫滑、狀態列單行、卡片對齊） =====
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .logistics-seg-cell{display:flex;flex-direction:column;justify-content:center;min-width:0;}
+                @media (max-width:700px){
+                    #logisticsKpiGrid .logistics-seg-cell{padding:8px 8px !important;}
+                    #logisticsKpiGrid .logistics-seg-cell > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                    #logisticsKpiGrid .logistics-seg-cell > div:nth-child(2){font-size:1.02rem !important;}
+                    #logisticsKpiGrid .logistics-seg-cell > div:nth-child(3){font-size:0.68rem !important;}
+                    .expenses-subtabs-bar{flex-wrap:nowrap !important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+                    .expenses-subtabs-bar::-webkit-scrollbar{display:none;}
+                    .expenses-subtab-btn{flex:0 0 auto !important;white-space:nowrap;}
+                    #sgStatusBar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:4px 12px;}
+                    #sgStatusBar::-webkit-scrollbar{display:none;}
+                    #sgStatusBar .n,#sgStatusBar > span:nth-child(2),#sgStatusBar > span:nth-child(3),#sgStatusBar .r{display:none;}
+                    .day-total-chip{font-size:0.7rem !important;}
+                    .sgd-kpi{min-height:88px;}
+                    .sgd-kpi .v{white-space:nowrap;}
+                    .nrow .tx{min-width:0;}
+                    #sgBookStrip .bs,#sgBookStrip .hs{padding:8px 10px;}
+                    #sgBookStrip .bk{white-space:nowrap;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
