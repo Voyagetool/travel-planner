@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.4.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.4.2</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -25413,6 +25413,22 @@ const firebaseConfig = {
             document.head.appendChild(st);
         })();
         try { sgNavApply(); sgDashMobileFold(); } catch (e) { console.warn(e); }
+        // ===== V4.4.2：版本號顯示在標題旁（重新整理就能確認是不是最新版） =====
+        function sgVerChip() {
+            const t = (document.getElementById('appVersionTag') || {}).textContent || '';
+            const h = document.querySelector('.okr-brand-left h1, .okr-top-header h1'); if (!h || !t) return;
+            let c = document.getElementById('sgVerChip');
+            if (!c) { c = document.createElement('span'); c.id = 'sgVerChip'; c.title = '目前網站版本'; h.insertAdjacentElement('afterend', c); }
+            if (c.textContent !== t.trim()) c.textContent = t.trim();
+        }
+        const __origNavApplyV4420 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV4420.apply(this, arguments); try { sgVerChip(); } catch (e) {} };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `#sgVerChip{display:inline-block;align-self:center;font-size:0.7rem;font-weight:800;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:1px 9px;margin-left:8px;white-space:nowrap;vertical-align:middle;}`;
+            document.head.appendChild(st);
+        })();
+        try { sgVerChip(); sgNavApply(); } catch (e) { console.warn(e); }
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
