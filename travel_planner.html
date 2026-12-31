@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.44.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V3.45.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -24050,7 +24050,7 @@ const firebaseConfig = {
             const box = document.getElementById('sgEvCostBox'); if (!box) return;
             const plan = getCurrentPlan();
             let open = false;
-            try { const k = getPlanStatus(plan).key; open = (k === 'going' || k === 'done'); } catch (e) {}
+            try { const k = getPlanStatus(plan).key; open = !!(typeof sgTripStarted === 'function' ? (sgTripStarted(plan) || k === 'done') : (k === 'going' || k === 'done')); } catch (e) {}
             const val = id => ((document.getElementById(id) || {}).value || '').trim();
             if (['eventActualCostNum', 'eventActualMealCostNum', 'eventActualTransCostNum', 'eventActualBaseCostNum', 'eventReceiptNoteStr'].some(id => val(id)) || (document.getElementById('eventIsPaid') || {}).checked || document.querySelectorAll('#eventModalReceiptsPreview img').length) open = true;
             box.open = open;
@@ -25101,6 +25101,182 @@ const firebaseConfig = {
         try { sgNavInstall(); sgNavApply(); if (getCurrentPlan()) sgDashRender(); } catch (e) { console.warn(e); }
         const __origRenderAllV3440 = renderAll;
         renderAll = function () { const r = __origRenderAllV3440.apply(this, arguments); try { sgNavInstall(); sgNavApply(); } catch (e) {} return r; };
+        // ===== V3.45.0（P0 正確性）：結餘單一來源、時程衝突改紅點＋標籤、狀態倒數、eSIM 日期檢查、回程 MU5001 =====
+        // ---------- P0-3：旅程是否已開始（規劃期不預設展開旅途中核銷欄位） ----------
+        function sgTripStarted(plan) {
+            try { const i = buildPlanDateToDayMap(plan); return !!(i.startYmd && i.startYmd <= sgTodayYmd()); } catch (e) { return false; }
+        }
+        // 狀態倒數文字：安排中＝N 天後出發、進行中＝第 X 天／共 N 天、已完成＝已結束
+        function sgStatusCountdownText(plan) {
+            try {
+                const c = sgDashCountdown(plan);
+                if (c.big === '已結束') return '已結束';
+                if (typeof c.big === 'number') return c.big + ' 天後出發';
+                return String(c.big) + '／' + c.unit.replace('共 ', '共').replace(' 天', '天');
+            } catch (e) { return ''; }
+        }
+        const __origRenderPlanStatusUIV3450 = renderPlanStatusUI;
+        renderPlanStatusUI = function () {
+            const r = __origRenderPlanStatusUIV3450.apply(this, arguments);
+            try {
+                const btn = document.getElementById('planStatusBtn'), plan = getCurrentPlan();
+                if (btn && plan && !btn.querySelector('.sg-cd')) {
+                    const t = sgStatusCountdownText(plan);
+                    const chev = btn.querySelector('.chev');
+                    if (t && chev) chev.insertAdjacentHTML('beforebegin', `<span class="sg-cd">・${escapeHtml(t)}</span>`);
+                }
+            } catch (e) {}
+            return r;
+        };
+        // ---------- P0-2：時程衝突＝時間軸紅點＋右側小標籤，點開才有處理選項 ----------
+        function sgCfOverlapDays(plan) {
+            const m = {}; (typeof sgOverlapsOf === 'function' ? sgOverlapsOf(plan) : []).forEach(s => { const x = s.match(/^Day (\d+)/); if (x) m[x[1]] = (m[x[1]] || 0) + 1; }); return m;
+        }
+        function sgCfMenu(ev, dayNum, idx) {
+            ev.stopPropagation();
+            const old = document.getElementById('sgCfPop'); if (old) { old.remove(); return; }
+            const b = ev.currentTarget.getBoundingClientRect();
+            document.body.insertAdjacentHTML('beforeend', `<div id="sgCfPop" class="sg-cf-pop" style="top:${Math.round(b.bottom + window.scrollY + 4)}px;left:${Math.max(8, Math.min(Math.round(b.left + window.scrollX), window.innerWidth - 232))}px;">
+                <div class="t">這兩站時間重疊，要怎麼處理？</div>
+                <button type="button" onclick="sgCfDo('shift',${dayNum},${idx})">⚡ 一鍵順延<small>把這站（和後面的站）往後排</small></button>
+                <button type="button" onclick="sgCfDo('edit',${dayNum},${idx})">🕒 錯開時間<small>打開編輯，自己改時間</small></button>
+                <button type="button" onclick="sgCfDo('cand',${dayNum},${idx})">📌 設為候選<small>先保留但不佔時段、不計費</small></button></div>`);
+            setTimeout(() => document.addEventListener('click', function f() { const p = document.getElementById('sgCfPop'); if (p) p.remove(); document.removeEventListener('click', f); }), 0);
+        }
+        function sgCfDo(kind, dayNum, idx) {
+            const p = document.getElementById('sgCfPop'); if (p) p.remove();
+            if (kind === 'shift') autoResolveConflict(dayNum, idx);
+            else if (kind === 'edit') openEditEventModal(dayNum, idx);
+            else if (kind === 'cand') { sgSetCandidate(dayNum, idx, true); saveState(); renderAll(); }
+        }
+        function sgCfEnhance() {
+            const plan = getCurrentPlan(), box = document.getElementById('dayCardsContainer'); if (!plan || !box) return;
+            const day = plan.days.find(d => d.dayNum === appState.activeDayTab);
+            if (day) box.querySelectorAll('.timeline-transit-row').forEach(tr => {
+                const b = tr.querySelector('.conflict-badge'); if (!b || tr.dataset.sgCf) return;
+                tr.dataset.sgCf = '1';
+                const mins = (b.textContent.match(/重疊\s*(\d+)/) || [])[1] || '';
+                const next = tr.nextElementSibling, idx = next && next.dataset ? next.dataset.idx : undefined;
+                const danger = tr.querySelector('.n-btn-danger'); if (danger) danger.remove();
+                b.outerHTML = idx !== undefined ? `<button type="button" class="sg-cf-tag" onclick="sgCfMenu(event, ${day.dayNum}, ${idx})" title="點一下選擇處理方式">● 重疊${mins ? ' ' + mins + ' 分' : ''}</button>` : '';
+                if (next) next.classList.add('sg-cf-row');
+            });
+            const ov = sgCfOverlapDays(plan);
+            document.querySelectorAll('#dayChipsBar .day-chip').forEach(c => {
+                const m = (c.getAttribute('onclick') || '').match(/selectDayTab\((\d+)\)/);
+                if (m && ov[m[1]] && !c.querySelector('.sg-cf-chipdot')) c.insertAdjacentHTML('beforeend', '<i class="sg-cf-chipdot" title="這天有行程時間重疊">●</i>');
+            });
+        }
+        const __origRenderTimelineV3450 = renderTimelineView;
+        renderTimelineView = function () {
+            const r = __origRenderTimelineV3450.apply(this, arguments);
+            try { sgCfEnhance(); } catch (e) { console.warn(e); }
+            return r;
+        };
+        // 景點餐廳看板：同一天時間重疊的卡片標紅色「衝突」
+        function sgCfKanban() {
+            const plan = getCurrentPlan(); if (!plan) return;
+            const tips = plan.spotTips || [], bad = new Set();
+            const by = {};
+            tips.forEach((s, i) => { if (s && s.scheduled && s.visitDate && s.visitStartTime && !s.candidate) (by[s.visitDate] = by[s.visitDate] || []).push(i); });
+            Object.keys(by).forEach(d => {
+                const arr = by[d];
+                for (let a = 0; a < arr.length; a++) for (let b = a + 1; b < arr.length; b++) {
+                    const x = tips[arr[a]], y = tips[arr[b]];
+                    const xs = sgHhmmToMin(x.visitStartTime), xe = sgHhmmToMin(x.visitEndTime || x.visitStartTime), ys = sgHhmmToMin(y.visitStartTime), ye = sgHhmmToMin(y.visitEndTime || y.visitStartTime);
+                    if (xs < ye && ys < xe) { bad.add(arr[a]); bad.add(arr[b]); }
+                }
+            });
+            document.querySelectorAll('#spotGuidesContainer .sg-kb-card').forEach(c => {
+                const m = (c.getAttribute('ondragstart') || '').match(/sgKbDragStart\(event,\s*(\d+)\)/);
+                if (!m || !bad.has(Number(m[1])) || c.querySelector('.sg-kb-cf')) return;
+                const chips = c.querySelector('.sg-kb-chips, .sg-kb-meta') || c;
+                chips.insertAdjacentHTML('afterbegin', '<span class="sg-kb-chip sg-kb-cf" title="同一天有另一個行程和這個時間重疊" style="background:#fee2e2;color:#b91c1c;font-weight:800;">● 時間衝突</span>');
+            });
+        }
+        const __origRenderSpotsV3450 = renderSpotGuidesView;
+        renderSpotGuidesView = function () {
+            const r = __origRenderSpotsV3450.apply(this, arguments);
+            try { sgCfKanban(); } catch (e) { console.warn(e); }
+            return r;
+        };
+        // ---------- P0-4：行前預訂（eSIM 等）日期與 Day 對不起來 ----------
+        function sgMtDateIssues(plan) {
+            const out = [];
+            (plan.majorTransports || []).forEach(m => {
+                if (!m || m.preTrip || !m.useDate) return;
+                const d = String(m.date || '').match(/Day\s*(\d+)/); if (!d) return;
+                const exp = sgYmdFromDayNum(plan, Number(d[1]));
+                if (exp && exp !== m.useDate) out.push({ id: m.id, title: m.title || '行前預訂', useDate: m.useDate, day: d[1], exp });
+            });
+            return out;
+        }
+        function sgMtPreTrip(id) {
+            const plan = getCurrentPlan(); const m = (plan.majorTransports || []).find(x => x.id === id); if (!m) return;
+            const snap = sgSnapPlan(plan), pid = plan.id;
+            m.preTrip = true; m.date = String(m.date || '').replace(/Day\s*\d+/, '出發前');
+            saveState(); renderAll(); sgShowUndoLong(`已把「${m.title || '預訂'}」標為出發前`, pid, snap);
+        }
+        const __origDashNextV3450 = sgDashNextSteps;
+        sgDashNextSteps = function (plan) {
+            const rows = __origDashNextV3450.apply(this, arguments);
+            sgMtDateIssues(plan).forEach(x => rows.splice(Math.min(rows.length, rows.findIndex(r => r.sev === 'todo') < 0 ? rows.length : rows.findIndex(r => r.sev === 'todo')), 0, { sev: 'warn', tag: '日期', text: `${x.title} 日期 ${x.useDate.slice(5)} 與 Day ${x.day}（${x.exp.slice(5)}）對不起來`, act: '標出發前', go: `sgMtPreTrip('${x.id}')` }));
+            return rows;
+        };
+        // ---------- 核銷頁：沒有實際金額時不冒充、0 元徽章不顯示 ----------
+        const __origRenderActualV3450 = renderActualExpensesView;
+        renderActualExpensesView = function () {
+            const r = __origRenderActualV3450.apply(this, arguments);
+            try {
+                const box = document.getElementById('actualExpensesContainer'); if (!box) return r;
+                box.querySelectorAll('span').forEach(s => { if (s.children.length === 0 && /^(🎉 )?(餐食省|交通省) NT\$ 0$/.test(s.textContent.trim())) s.style.display = 'none'; });
+                box.querySelectorAll('div,span').forEach(s => { if (s.children.length === 0 && /^🎉 結餘 (NT\$|¥) ?0$/.test(s.textContent.trim())) s.style.display = 'none'; });
+            } catch (e) { console.warn(e); }
+            return r;
+        };
+        // ---------- 南京：回程航班編號 MU5001 ----------
+        (function () {
+            const fx = SG_FIXES.find(f => f.id === 'nj-20261230-flight');
+            if (fx) fx.build = function (plan) {
+                const rows = [], ops = [];
+                const legs = (plan.flights && plan.flights.legs) || [], o = legs.find(l => l.type === 'outbound'), i = legs.find(l => l.type === 'inbound');
+                if (o && i && sgDashFlightIssues(plan).length) {
+                    rows.push(['回程航班', `${i.flightNo || ''} ${i.depTime || ''} ${i.depLoc || ''} → ${i.arrLoc || ''}`, 'MU5001　14:40 南京祿口 (NKG) → 台北桃園 (TPE)；抵達時間待確認後再填']);
+                    ops.push(() => { i.depLoc = '南京祿口 (NKG)'; i.arrLoc = o.depLoc; i.depTime = '14:40'; i.arrTime = ''; i.flightNo = 'MU5001'; });
+                }
+                return { rows, ops, note: '' };
+            };
+            // 已套用過方向修正、但編號仍是空白或舊編號的情況
+            SG_FIXES.push({
+                id: 'nj-20261231-flightno', planId: 'plan-1791445843502', title: '南京回程航班編號改為 MU5001',
+                build(plan) {
+                    const rows = [], ops = [];
+                    const legs = (plan.flights && plan.flights.legs) || [], i = legs.find(l => l.type === 'inbound');
+                    if (i && !sgDashFlightIssues(plan).length && i.flightNo !== 'MU5001') {
+                        rows.push(['回程航班編號', i.flightNo || '（空白）', 'MU5001']);
+                        ops.push(() => { i.flightNo = 'MU5001'; });
+                    }
+                    return { rows, ops, note: '' };
+                }
+            });
+        })();
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .plan-status-btn .sg-cd{font-weight:600;font-size:0.72rem;opacity:.85;margin-left:2px;white-space:nowrap;}
+                .sg-cf-tag{border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:999px;font-size:0.72rem;font-weight:800;padding:1px 9px;cursor:pointer;font-family:inherit;margin-left:auto;white-space:nowrap;}
+                .sg-cf-tag:hover{background:#fee2e2;}
+                .timeline-event-row.sg-cf-row .timeline-time-tag,.timeline-event-row.sg-cf-row .timeline-dot{box-shadow:0 0 0 2px #fecaca;}
+                .timeline-event-row.sg-cf-row::before{content:'';position:absolute;left:-5px;top:14px;width:9px;height:9px;border-radius:50%;background:#dc2626;}
+                .timeline-event-row.sg-cf-row{position:relative;}
+                .sg-cf-chipdot{color:#dc2626;font-size:0.62rem;font-style:normal;margin-left:3px;vertical-align:middle;}
+                .sg-cf-pop{position:absolute;z-index:2400;width:224px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:8px;}
+                .sg-cf-pop .t{font-size:0.74rem;color:#64748b;padding:2px 6px 6px;}
+                .sg-cf-pop button{display:block;width:100%;text-align:left;border:none;background:transparent;border-radius:8px;padding:7px 8px;font-size:0.86rem;font-weight:700;cursor:pointer;font-family:inherit;color:#0f172a;}
+                .sg-cf-pop button:hover{background:#f1f5f9;} .sg-cf-pop button small{display:block;font-weight:400;font-size:0.72rem;color:#94a3b8;}
+            `;
+            document.head.appendChild(st);
+        })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
@@ -27365,17 +27541,18 @@ const firebaseConfig = {
 
             // 全程旅行總估算 vs 總實付（全團，含機票 + 包車接送大項 + 飯店 + 每日開銷）
             const grandEstGroupLocal = flEstGroup + mtEstGroup + htEstGroup + totalEstMealsGroupLocal + totalEstTransGroupLocal + totalEstSpotGroupLocal + totalEstExtraGroupLocal;
-            const grandEstGroupTwd = Math.round(grandEstGroupLocal * curr.rate);
+            const grandEstGroupTwd = (typeof sgBudgetBreakdown === 'function') ? Math.round(sgBudgetBreakdown(plan).grp) : Math.round(grandEstGroupLocal * curr.rate);
             const grandEstPersonTwd = Math.round(grandEstGroupTwd / m);
 
             const grandActGroupLocal = flActGroup + mtActGroup + htActGroup + totalActMealsGroupLocal + totalActTransGroupLocal + totalActSpotGroupLocal + totalActExtraGroupLocal;
-            const grandActGroupTwd = Math.round(grandActGroupLocal * curr.rate);
+            const grandActGroupTwd = grandEstGroupTwd + Math.round((grandActGroupLocal - grandEstGroupLocal) * curr.rate);
+            const sgNoAct = (typeof sgDashHasActual === 'function') && sgDashHasActual(plan) === 0;
             const grandActPersonTwd = Math.round(grandActGroupTwd / m);
 
             // 結餘或超支分析
             const diffGroupLocal = grandEstGroupLocal - grandActGroupLocal;
             const diffGroupTwd = grandEstGroupTwd - grandActGroupTwd;
-            const isSaved = diffGroupLocal >= 0;
+            const isSaved = diffGroupTwd >= 0;
 
             // 已支付與待付款金額
             let grandPaidGroupLocal = totalPaidCategoryGroupLocal;
@@ -27431,7 +27608,7 @@ const firebaseConfig = {
                                 <span style="font-size:0.72rem; background:#ffffff; padding:1px 6px; border-radius:999px; color:#166534;">🧾 發票 ${totalAllReceiptsCount} 張</span>
                             </div>
                             <div style="font-size:1.45rem; font-weight:800; color:#166534; margin:6px 0 2px;">
-                                NT$ ${grandActGroupTwd.toLocaleString()}
+                                ${sgNoAct ? '尚未填寫' : 'NT$ ' + grandActGroupTwd.toLocaleString()}
                             </div>
                             <div style="font-size:0.78rem; color:#15803d;">
                                 每人平均 ≈ <strong>NT$ ${grandActPersonTwd.toLocaleString()}</strong> ｜ 全團 ${curr.symbol} ${grandActGroupLocal.toLocaleString()}
@@ -27457,7 +27634,7 @@ const firebaseConfig = {
                                 <i class="fa-solid ${isSaved ? 'fa-piggy-bank' : 'fa-triangle-exclamation'}"></i> 總體收支差額對比
                             </div>
                             <div style="font-size:1.45rem; font-weight:800; color:${isSaved ? '#1e40af' : '#991b1b'}; margin:6px 0 2px;">
-                                ${isSaved ? `🎉 結餘 NT$ ${diffGroupTwd.toLocaleString()}` : `⚠️ 超支 NT$ ${Math.abs(diffGroupTwd).toLocaleString()}`}
+                                ${sgNoAct ? '結餘：尚未填寫實際金額' : (isSaved ? `🎉 結餘 NT$ ${diffGroupTwd.toLocaleString()}` : `⚠️ 結餘 −NT$ ${Math.abs(diffGroupTwd).toLocaleString()}（超支）`)}
                             </div>
                             <div style="font-size:0.78rem; color:${isSaved ? '#2563eb' : '#dc2626'};">
                                 ${isSaved ? `比原預算節省 ${curr.symbol} ${diffGroupLocal.toLocaleString()} (每人省 NT$ ${Math.round(diffGroupTwd / m).toLocaleString()})` : `超出原預算 ${curr.symbol} ${Math.abs(diffGroupLocal).toLocaleString()} (每人多 NT$ ${Math.round(Math.abs(diffGroupTwd) / m).toLocaleString()})`}
