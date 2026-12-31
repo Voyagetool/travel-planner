@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V3.44.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.4.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -6197,7 +6197,7 @@
         #fxPanel .fx-x{border:none;background:transparent;color:#94a3b8;cursor:pointer;}
         #fxPanel .fx-total{margin-top:8px;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;}
         #fxPanel .fx-total .big{font-size:1.15rem;font-weight:800;color:#166534;}
-        @media (max-width: 700px){
+        @media (max-width: 768px){
             #fxFab{right:12px;bottom:140px;width:46px;height:46px;}
             #fxPanel{left:8px;right:8px;width:auto;bottom:196px;max-height:62vh;}
         }
@@ -15600,7 +15600,7 @@ const firebaseConfig = {
                     #tlSideKpi .okr-kpi-icon-box{display:none !important;}
                 }
                 .tb-short{display:none;}
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     body{padding-bottom:84px !important;}
                     #okrMainPillNavbar{position:fixed !important;left:0 !important;right:0 !important;bottom:0 !important;top:auto !important;z-index:870 !important;background:#fff !important;border:none !important;border-top:1px solid #e2e8f0 !important;border-radius:0 !important;margin:0 !important;padding:4px 4px calc(4px + env(safe-area-inset-bottom)) !important;box-shadow:0 -4px 14px rgba(15,23,42,.1) !important;display:block !important;}
                     #okrMainPillNavbar .okr-pill-tabs{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:2px !important;overflow:visible !important;width:100% !important;flex-wrap:nowrap !important;}
@@ -15910,7 +15910,7 @@ const firebaseConfig = {
             const st = document.createElement('style');
             st.id = 'sgMobileFixStyle';
             st.textContent = `
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     .timeline-transit-row{flex-wrap:wrap !important;gap:4px 6px !important;}
                     .timeline-transit-badge{display:flex !important;flex-wrap:wrap !important;gap:3px 6px !important;max-width:100% !important;white-space:normal !important;align-items:center !important;}
                     .timeline-transit-badge > *{min-width:0 !important;}
@@ -15941,7 +15941,7 @@ const firebaseConfig = {
                 .meal-compact-btn{border:1px solid #d6e2ea;background:#f8fafc;border-radius:999px;padding:1px 10px;font-size:0.72rem;color:#475569;cursor:pointer;}
                 .meals-compact .meal-cost-badge,.meals-compact .day-subtotals-strip{display:none !important;}
                 .meals-compact .meal-col-item{padding-top:4px !important;padding-bottom:4px !important;}
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     #dayChipsBar .day-chip{flex:1 1 calc(25% - 6px) !important;min-width:0 !important;text-align:center;white-space:normal !important;padding:5px 3px !important;font-size:0.74rem !important;line-height:1.25;}
                     #okrMainPillNavbar{overflow:visible !important;}
                     #okrMainPillNavbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:140px;background:#fff;}
@@ -16037,7 +16037,7 @@ const firebaseConfig = {
                 .meals-compact .meal-col-head strong{font-size:0.78rem;}
                 .meals-compact .meal-compact-row{float:right;margin:0 0 0 6px;}
                 .meals-compact .meal-compact-btn{padding:0 8px;font-size:0.68rem;}
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     #dayChipsBar .day-chip{padding:4px 2px !important;font-size:0.72rem !important;line-height:1.2 !important;}
                     #dayChipsBar.day-filter-chips{gap:5px !important;}
                     #okrMainPillNavbar .okr-pill-tabs{align-items:stretch !important;}
@@ -16071,7 +16071,7 @@ const firebaseConfig = {
             const st = document.createElement('style');
             st.id = 'sgMobile3Style';
             st.textContent = `
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     #view-timeline .timeline-event-row{flex-wrap:wrap !important;}
                     #view-timeline .timeline-event-row > div[style*="flex:1"]{flex:1 1 calc(100% - 22px) !important;min-width:0 !important;}
                     #view-timeline .timeline-event-row > div[style*="flex-shrink:0"]{flex:1 1 100% !important;justify-content:flex-end !important;flex-wrap:wrap !important;margin-top:2px;padding-top:4px;border-top:1px dashed #eef2f6;}
@@ -16107,7 +16107,7 @@ const firebaseConfig = {
                 #spotGuidesContainer.sg-tile-grid .spot-guide-card [style*="margin-left:auto"]{flex-wrap:wrap;flex-shrink:1 !important;margin-left:0 !important;}
                 #spotGuidesContainer.sg-tile-detail{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));}
                 #spotGuidesContainer.sg-tile-detail .sg-tile.open{grid-column:auto;}
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     #spotGuidesContainer.sg-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
                     #spotGuidesContainer.sg-tile-detail{grid-template-columns:minmax(0,1fr);}
                 }
@@ -16120,10 +16120,10 @@ const firebaseConfig = {
                 .shop-tiles .shop-row.open{grid-column:1 / -1;}
                 .shop-tiles .shop-row.open .sub{display:block;}
                 .shop-tiles .shop-row .price{order:5;}
-                @media (max-width: 700px){ .shop-tiles{grid-template-columns:minmax(0,1fr) !important;padding:8px 6px;gap:6px;} }
+                @media (max-width: 768px){ .shop-tiles{grid-template-columns:minmax(0,1fr) !important;padding:8px 6px;gap:6px;} }
 
                 /* 手機：編輯視窗內容不再超出右側 */
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     .modal-dialog{max-width:100vw !important;}
                     .modal-body{overflow-x:hidden !important;}
                     .modal-body *{max-width:100%;box-sizing:border-box;}
@@ -16344,7 +16344,7 @@ const firebaseConfig = {
                 /* 購買清單方框：名稱獨占一列，價格與按鈕排第二列，文字不再被擠成一直行 */
                 .shop-tiles .shop-row .main{flex:1 1 0;min-width:90px;}
                 .shop-tiles{grid-template-columns:repeat(auto-fill,minmax(270px,1fr)) !important;}
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     /* 左下「＋」上移，避免誤觸 */
                     #okrMainPillNavbar .okr-navbar-right-actions{left:12px !important;right:auto !important;width:auto !important;bottom:200px !important;}
                     #okrMainPillNavbar .view-tab-btn{font-size:0.7rem !important;}
@@ -16577,7 +16577,7 @@ const firebaseConfig = {
                 #view-logistics .logistics-split-grid.single-col #ticketServiceCardsContainer{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(360px,1fr)) !important;gap:12px !important;}
                 #ticketTagBar{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px;}
                 #ticketServiceCardsContainer .major-trans-card{min-width:0;}
-                @media (max-width:700px){ #view-logistics .logistics-split-grid.single-col #ticketServiceCardsContainer{grid-template-columns:minmax(0,1fr) !important;} }
+                @media (max-width:768px){ #view-logistics .logistics-split-grid.single-col #ticketServiceCardsContainer{grid-template-columns:minmax(0,1fr) !important;} }
             `;
             document.head.appendChild(st);
         })();
@@ -16649,7 +16649,7 @@ const firebaseConfig = {
                 .sg-cat-head span{font-size:0.7rem;background:#fff;border:1px solid var(--cb);border-radius:999px;padding:0 7px;color:var(--ct);}
                 .sg-cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;}
                 .sg-cat-grid .major-trans-card{background:#fff;min-width:0;}
-                @media (max-width:700px){ .sg-cat-grid{grid-template-columns:minmax(0,1fr);} #sgBookMenu{right:0;} }
+                @media (max-width:768px){ .sg-cat-grid{grid-template-columns:minmax(0,1fr);} #sgBookMenu{right:0;} }
             `;
             document.head.appendChild(st);
         })();
@@ -16841,7 +16841,7 @@ const firebaseConfig = {
             st.id = 'sgShopPhotoStyle';
             st.textContent = `
                 .sg-shop-thumb{width:46px;height:46px;border-radius:9px;object-fit:cover;border:1px solid #e2e8f0;cursor:zoom-in;display:block;background:#f8fafc;}
-                @media (max-width:700px){ .sg-shop-thumb{width:52px;height:52px;} }
+                @media (max-width:768px){ .sg-shop-thumb{width:52px;height:52px;} }
             `;
             document.head.appendChild(st);
         })();
@@ -17440,7 +17440,7 @@ const firebaseConfig = {
             const st = document.createElement('style');
             st.id = 'sgMobileSelStyle';
             st.textContent = `
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     .cost-curr-select, .cost-mode-select, .modal-body select{height:auto !important;min-height:34px;line-height:1.35 !important;padding-top:4px !important;padding-bottom:4px !important;box-sizing:border-box;}
                     .cost-curr-select, .cost-mode-select{min-height:32px;}
                 }
@@ -17922,7 +17922,7 @@ const firebaseConfig = {
                 #sgMoreMenu button.danger:hover{background:#fef2f2;}
                 #sgUndoBar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:100002;background:#0f172a;color:#fff;border-radius:12px;padding:10px 14px;gap:14px;align-items:center;font-size:0.88rem;box-shadow:0 10px 26px rgba(0,0,0,.3);max-width:92vw;}
                 #sgUndoBar button{border:none;background:#fbbf24;color:#0f172a;font-weight:800;border-radius:8px;padding:4px 12px;cursor:pointer;white-space:nowrap;}
-                @media (max-width:700px){ #sgUndoBar{bottom:96px;} }
+                @media (max-width:768px){ #sgUndoBar{bottom:96px;} }
                 .timeline-event-row.sg-compact{padding-top:6px !important;padding-bottom:6px !important;background:#f0f9ff !important;border-style:dashed !important;cursor:pointer;}
                 .timeline-event-row.sg-compact .timeline-event-meta{display:none !important;}
                 .timeline-event-row.sg-compact .timeline-event-title{font-size:0.88rem !important;margin:0 !important;}
@@ -19250,7 +19250,7 @@ const firebaseConfig = {
         })();
 
         // ===== V3.28.0：景點精簡／詳細顯示料理類型；手機版景點依天數分組、不使用看板；手機總覽行程濃縮 =====
-        function sgIsMobile() { return window.innerWidth <= 700; }
+        function sgIsMobile() { return window.innerWidth <= 768; }
         // 依總覽行程找出景點實際排在第幾天、幾點（找不到就用景點本身的造訪日期）
         function sgItemSchedule(plan, item) {
             const ids = [item.id].concat((Array.isArray(item.children) ? item.children : []).filter(c => c && c.id).map(c => c.id));
@@ -19361,7 +19361,7 @@ const firebaseConfig = {
                 .sg-day-head .c{margin-left:auto;background:#e2e8f0;color:#334155;border-radius:999px;padding:0 8px;font-size:0.72rem;font-weight:800;}
                 .sg-day-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;}
                 .sg-m-time{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:0.72rem;}
-                @media (max-width:700px){
+                @media (max-width:768px){
                     /* 手機：不顯示看板按鈕 */
                     #spotGuidesContainer button[onclick="setSpotGuideViewMode('kanban')"]{display:none !important;}
                     /* 手機景點卡：已分組就不重複顯示「第 N 天」，操作按鈕展開後才出現 */
@@ -19712,7 +19712,7 @@ const firebaseConfig = {
                 #sgMapModal .sgm-btns .n-btn{height:34px;padding:0 14px;font-size:0.82rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;text-decoration:none;}
                 #sgMapModal .sgm-hint{font-size:0.74rem;color:#64748b;}
                 .sgm-pin span{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:0.74rem;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);box-sizing:border-box;}
-                @media (max-width:700px){ #sgMapModal{padding:0;} #sgMapModal .sgm-box{border-radius:0;height:100%;} #sgMapModal .sgm-foot{max-height:38%;} }
+                @media (max-width:768px){ #sgMapModal{padding:0;} #sgMapModal .sgm-box{border-radius:0;height:100%;} #sgMapModal .sgm-foot{max-height:38%;} }
             `;
             document.head.appendChild(st);
         })();
@@ -20607,7 +20607,7 @@ const firebaseConfig = {
         (function () {
             const st = document.createElement('style');
             st.textContent = `
-                #fxFab{display:none !important;}
+                #fxFab,#sgFxFab{display:none !important;}
                 #sgFxFab{position:fixed;right:18px;bottom:22px;z-index:9990;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 8px;border-radius:999px;border:1.5px solid #1f2937;background:#fff;color:#111827;font-weight:800;font-size:0.86rem;box-shadow:0 6px 18px rgba(15,23,42,.15);cursor:pointer;}
                 #sgFxFab .ic{width:26px;height:26px;border-radius:50%;border:1.5px solid #1f2937;display:inline-flex;align-items:center;justify-content:center;font-size:0.8rem;}
                 #sgFxPanel{display:none;position:fixed;right:18px;bottom:76px;z-index:9991;width:300px;background:#fff;border-radius:14px;box-shadow:0 14px 40px rgba(15,23,42,.18);border:1px solid #e5e7eb;padding:16px 18px 12px;font-family:inherit;}
@@ -20629,7 +20629,7 @@ const firebaseConfig = {
                 #sgFxPanel .f button{border:none;background:transparent;color:#0f766e;font-weight:700;cursor:pointer;font-size:0.72rem;}
                 #sgFxPanel .f2{text-align:center;margin-top:6px;font-size:0.74rem;}
                 #sgFxPanel .f2 a{color:#64748b;text-decoration:none;}
-                @media (max-width:700px){ #sgFxFab{right:12px;bottom:138px;height:40px;} #sgFxFab .t{font-size:0.78rem;} #sgFxPanel{left:10px;right:10px;width:auto;bottom:186px;} }
+                @media (max-width:768px){ #sgFxFab{right:12px;bottom:138px;height:40px;} #sgFxFab .t{font-size:0.78rem;} #sgFxPanel{left:10px;right:10px;width:auto;bottom:186px;} }
                 @media print{#sgFxFab,#sgFxPanel{display:none !important;}}
                 #sgEvToSpot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px dashed #7dd3fc;background:#f0f9ff;font-size:0.78rem;color:#0f172a;}
                 #sgEvToSpot > div{flex:1 1 220px;min-width:0;}
@@ -20741,7 +20741,7 @@ const firebaseConfig = {
                 #sgFxSum .fx-row .n-btn{height:30px;padding:0 12px;border-radius:999px;font-size:0.76rem;display:inline-flex;align-items:center;gap:5px;}
                 #sgFxSum .fx-total{padding:10px 14px;border-radius:14px;background:#ecf6f0;border:1px solid #cfe3d8;}
                 #sgFxSum .fx-total .big{font-size:1.1rem;font-weight:800;color:#1f4d3a;overflow-wrap:anywhere;}
-                @media (max-width:700px){
+                @media (max-width:768px){
                     /* 手機：匯率鈕縮成圓形，新增行程鈕移到右下、在匯率鈕上方 */
                     #sgFxFab{width:46px !important;height:46px !important;padding:0 !important;justify-content:center;right:12px !important;bottom:138px !important;}
                     #sgFxFab .t{display:none !important;}
@@ -21021,7 +21021,7 @@ const firebaseConfig = {
                 #editHotelModal .form-row > *{min-width:0 !important;}
                 #editHotelModal input[type="date"]{display:block;width:100% !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important;-webkit-appearance:none;appearance:none;min-height:40px;text-align:left;}
                 #editHotelModal input[type="date"]::-webkit-date-and-time-value{text-align:left;}
-                @media (max-width:700px){
+                @media (max-width:768px){
                     .okr-top-header{padding-top:calc(env(safe-area-inset-top, 0px) + 40px) !important;}
                     .bcal-trigger-bar{gap:4px !important;padding-left:8px !important;padding-right:8px !important;}
                     .bcal-slot-value{font-size:0.86rem !important;display:flex !important;flex-wrap:wrap;align-items:center;gap:2px 6px;white-space:normal !important;overflow:visible !important;}
@@ -21536,7 +21536,7 @@ const firebaseConfig = {
                 .sg-sub-col{min-width:0;max-width:100%;box-sizing:border-box;background:rgba(255,255,255,.55);border:1px solid rgba(15,23,42,.06);border-radius:12px;padding:4px 8px 8px;}
                 .sg-sub-col .sg-sc-sub{margin:4px 2px 6px !important;}
                 .sg-sub-col .shop-tiles{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(215px,1fr)) !important;gap:6px;padding:0 !important;}
-                @media (max-width: 700px){
+                @media (max-width: 768px){
                     #shopSummary .sg-shop-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}
                     #shopSummary .sg-shop-kpis .logistics-seg-cell:nth-child(n+4){border-top:1px solid #edf1f6;}
                     #shopListBody.sg-shop-grid{grid-template-columns:minmax(0,1fr);}
@@ -23019,7 +23019,7 @@ const firebaseConfig = {
             const box = document.getElementById('sgEvCostBox'); if (!box) return;
             const plan = getCurrentPlan();
             let open = false;
-            try { const k = getPlanStatus(plan).key; open = (k === 'going' || k === 'done'); } catch (e) {}
+            try { const k = getPlanStatus(plan).key; open = !!(k === 'done' || (k === 'going' && (typeof sgTripStarted === 'function' ? sgTripStarted(plan) : true))); } catch (e) {}
             const val = id => ((document.getElementById(id) || {}).value || '').trim();
             if (['eventActualCostNum', 'eventActualMealCostNum', 'eventActualTransCostNum', 'eventActualBaseCostNum', 'eventReceiptNoteStr'].some(id => val(id)) || (document.getElementById('eventIsPaid') || {}).checked || document.querySelectorAll('#eventModalReceiptsPreview img').length) open = true;
             box.open = open;
@@ -23092,7 +23092,7 @@ const firebaseConfig = {
                 .sg-adv > :not(summary){margin:0 12px 12px !important;}
                 .sg-adv-cost > summary{color:#15803d;}
                 .sg-deftime{font-size:0.74rem;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:4px 10px;margin:-6px 0 10px;}
-                @media (max-width:700px){ #addEventModal .modal-dialog{max-height:100dvh;border-radius:0;} }
+                @media (max-width:768px){ #addEventModal .modal-dialog{max-height:100dvh;border-radius:0;} }
             `;
             document.head.appendChild(st);
         })();
@@ -23346,7 +23346,7 @@ const firebaseConfig = {
                 body:has(.modal-backdrop.active) #fxFab, body:has(.modal-backdrop.active) #fxPanel{display:none !important;}
                 #view-timeline #dayChipsBar{overflow-x:auto;white-space:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch;flex-wrap:nowrap !important;}
                 #view-timeline #dayChipsBar .day-chip{flex:0 0 auto;}
-                @media (max-width:700px){
+                @media (max-width:768px){
                     #sgToolsBtn .topbar-btn-text{display:none;}
                     .okr-header-actions{flex-wrap:wrap;}
                     .timeline-event-row button, .timeline-transit-actions button, .sg-ft-row button{min-height:36px;}
@@ -23415,11 +23415,10 @@ const firebaseConfig = {
         }];
         function sgFixPending(plan) {
             if (!plan) return null;
-            const fx = SG_FIXES.find(f => f.planId === plan.id && !(plan.dataFixes || []).includes(f.id));
-            if (!fx) return null;
             let dis = []; try { dis = JSON.parse(localStorage.getItem('sg_fix_dismiss') || '[]'); } catch (e) {}
-            const b = fx.build(plan);
-            return b.rows.length ? { fx, b, dismissed: dis.includes(fx.id + '|' + plan.id) } : null;
+            const list = SG_FIXES.filter(f => f.planId === plan.id && !(plan.dataFixes || []).includes(f.id));
+            for (const fx of list) { const b = fx.build(plan); if (b.rows.length) return { fx, b, dismissed: dis.includes(fx.id + '|' + plan.id) }; }
+            return null;
         }
         function sgFixBarRender() {
             const old = document.getElementById('sgFixBar'); if (old) old.remove();
@@ -23676,7 +23675,7 @@ const firebaseConfig = {
                 .sg-foodnear{font-size:0.76rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;margin:-6px 0 10px;line-height:1.7;}
                 .sg-foodnear span{display:inline-block;background:#fff;border:1px solid #fde68a;border-radius:999px;padding:0 8px;margin:0 4px 2px 0;}
                 .sg-foodnear small{display:block;color:#a16207;}
-                @media (max-width:700px){ .sg-stage{display:none;} }
+                @media (max-width:768px){ .sg-stage{display:none;} }
             `;
             document.head.appendChild(st);
         })();
@@ -23946,7 +23945,7 @@ const firebaseConfig = {
                 .hbox{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;} .hbox.flash{background:#fef3c7;border-radius:8px;}
                 .hbox label{font-size:0.76rem;color:#64748b;display:flex;flex-direction:column;gap:2px;} .hbox input,.hbox select{font-size:0.86rem;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;min-width:0;}
                 @media (max-width:900px){ .sgd-kpis{grid-template-columns:repeat(2,1fr);} }
-                @media (max-width:700px){
+                @media (max-width:768px){
                     #sgDash{display:flex;flex-direction:column;} .sgd-grid,.sgd-l,.sgd-r{display:contents;} .sgd-head{order:1;} .sgd-next{order:2;} .sgd-kpis{order:3;} .sgd-days{order:4;} .sgd-chart{order:5;} .sgd-sum{order:6;} .sgd-grid section{margin-bottom:12px;}
                     .sgd-head{padding:12px 14px;} .sgd-head h2{font-size:1.15rem;} .sgd-head .st{gap:14px;width:100%;justify-content:space-between;} .sgd-head .n b{font-size:1.3rem;}
                     .sgd-kpi{padding:10px 12px;} .sgd-kpi .v{font-size:1.25rem;} .sgd-kpi .v.sm{font-size:1.05rem;}
@@ -23972,7 +23971,7 @@ const firebaseConfig = {
         function sgNavInstall() {
             const tabs = document.querySelector('#okrMainPillNavbar .view-tabs-list'); if (!tabs) return;
             const lab = (id, full, short) => { const b = document.getElementById('tabBtn-' + id); if (!b) return; const f = b.querySelector('.tb-full'), s = b.querySelector('.tb-short'); if (f) f.textContent = ' ' + full; if (s) s.textContent = short; };
-            lab('timeline', '總覽', '總覽'); lab('logistics', '機票住宿', '機票住宿'); lab('spots', '景點餐廳', '景點餐廳'); lab('shopping', '購買清單', '購買'); lab('expenses', '費用記帳', '費用');
+            lab('timeline', '總覽', '總覽'); lab('logistics', '行前預訂', '預訂'); lab('spots', '景點餐廳', '景點餐廳'); lab('shopping', '購買清單', '購買'); lab('expenses', '費用記帳', '費用');
             const tl = document.getElementById('tabBtn-timeline'); if (tl) tl.setAttribute('onclick', 'sgOpenOverview()');
             if (!document.getElementById('tabBtn-daily') && tl) {
                 tl.insertAdjacentHTML('afterend', '<button class="view-tab-btn" id="tabBtn-daily" onclick="sgOpenDaily()"><i class="fa-solid fa-calendar-days"></i><span class="tb-full"> 每日行程</span><span class="tb-short">每日行程</span></button>');
@@ -24008,7 +24007,7 @@ const firebaseConfig = {
         const __origDashGoV3440 = sgDashGo;
         sgDashGo = function (t) {
             if (String(t).indexOf('day:') === 0) { sgOpenDaily(Number(String(t).slice(4))); return; }
-            if (t === 'todo') { sgOpenDaily(); setTimeout(() => { const b = document.getElementById('toolsCalloutBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); return; }
+            if (t === 'todo') { sgOpenDaily(); document.body.classList.add('sg-show-tools'); setTimeout(() => { const b = document.getElementById('toolsCalloutBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); return; }
             return __origDashGoV3440.apply(this, arguments);
         };
         // ---------- 旅行階段篩選（只篩選「下一步要處理」） ----------
@@ -24055,8 +24054,8 @@ const firebaseConfig = {
             const st = document.createElement('style');
             st.textContent = `
                 #sgStage{display:none !important;}
-                @media (max-width:700px){ .okr-header-actions #sgExportWrap,.okr-header-actions #sgToolsWrap{display:flex;align-items:center;} .okr-header-actions #sgToolsBtn .topbar-btn-text{display:inline !important;} .okr-header-actions .okr-action-pill{box-sizing:border-box;height:28px;padding-left:7px !important;padding-right:7px !important;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;} }
-                @media (max-width:700px){ #okrMainPillNavbar .okr-pill-tabs{grid-template-columns:repeat(6,minmax(0,1fr)) !important;} #okrMainPillNavbar .view-tab-btn{padding-left:1px !important;padding-right:1px !important;} #okrMainPillNavbar .view-tab-btn .tb-short{font-size:0.7rem;letter-spacing:-0.2px;white-space:nowrap;} }
+                @media (max-width:768px){ .okr-header-actions #sgExportWrap,.okr-header-actions #sgToolsWrap{display:flex;align-items:center;} .okr-header-actions #sgToolsBtn .topbar-btn-text{display:inline !important;} .okr-header-actions .okr-action-pill{box-sizing:border-box;height:28px;padding-left:7px !important;padding-right:7px !important;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;} }
+                @media (max-width:768px){ #okrMainPillNavbar .okr-pill-tabs{grid-template-columns:repeat(6,minmax(0,1fr)) !important;} #okrMainPillNavbar .view-tab-btn{padding-left:1px !important;padding-right:1px !important;} #okrMainPillNavbar .view-tab-btn .tb-short{font-size:0.7rem;letter-spacing:-0.2px;white-space:nowrap;} }
                 .sgd-ph{margin:2px 0 8px;}
                 .sgd-ph .lb{display:block;font-size:0.8rem;font-weight:700;color:#475569;margin-bottom:5px;} .sgd-ph .lb small{font-weight:400;color:#94a3b8;margin-left:4px;}
                 .sgd-ph .chips{display:flex;flex-wrap:wrap;gap:6px;}
@@ -24070,6 +24069,1350 @@ const firebaseConfig = {
         try { sgNavInstall(); sgNavApply(); if (getCurrentPlan()) sgDashRender(); } catch (e) { console.warn(e); }
         const __origRenderAllV3440 = renderAll;
         renderAll = function () { const r = __origRenderAllV3440.apply(this, arguments); try { sgNavInstall(); sgNavApply(); } catch (e) {} return r; };
+        // ===== V3.45.0（P0 正確性）：結餘單一來源、時程衝突改紅點＋標籤、狀態倒數、eSIM 日期檢查、回程 MU5001 =====
+        // ---------- P0-3：旅程是否已開始（規劃期不預設展開旅途中核銷欄位） ----------
+        function sgTripStarted(plan) {
+            try { const i = buildPlanDateToDayMap(plan); return !!(i.startYmd && i.startYmd <= sgTodayYmd()); } catch (e) { return false; }
+        }
+        // 狀態倒數文字：安排中＝N 天後出發、進行中＝第 X 天／共 N 天、已完成＝已結束
+        function sgStatusCountdownText(plan) {
+            try {
+                const c = sgDashCountdown(plan);
+                if (c.big === '已結束') return '已結束';
+                if (typeof c.big === 'number') return c.big + ' 天後出發';
+                return String(c.big) + '／' + c.unit.replace('共 ', '共').replace(' 天', '天');
+            } catch (e) { return ''; }
+        }
+        const __origRenderPlanStatusUIV3450 = renderPlanStatusUI;
+        renderPlanStatusUI = function () {
+            const r = __origRenderPlanStatusUIV3450.apply(this, arguments);
+            try {
+                const btn = document.getElementById('planStatusBtn'), plan = getCurrentPlan();
+                if (btn && plan && !btn.querySelector('.sg-cd')) {
+                    const t = sgStatusCountdownText(plan);
+                    const chev = btn.querySelector('.chev');
+                    if (t && chev) chev.insertAdjacentHTML('beforebegin', `<span class="sg-cd">・${escapeHtml(t)}</span>`);
+                }
+            } catch (e) {}
+            return r;
+        };
+        // ---------- P0-2：時程衝突＝時間軸紅點＋右側小標籤，點開才有處理選項 ----------
+        function sgCfOverlapDays(plan) {
+            const m = {}; (typeof sgOverlapsOf === 'function' ? sgOverlapsOf(plan) : []).forEach(s => { const x = s.match(/^Day (\d+)/); if (x) m[x[1]] = (m[x[1]] || 0) + 1; }); return m;
+        }
+        function sgCfMenu(ev, dayNum, idx) {
+            ev.stopPropagation();
+            const old = document.getElementById('sgCfPop'); if (old) { old.remove(); return; }
+            const b = ev.currentTarget.getBoundingClientRect();
+            document.body.insertAdjacentHTML('beforeend', `<div id="sgCfPop" class="sg-cf-pop" style="top:${Math.round(b.bottom + window.scrollY + 4)}px;left:${Math.max(8, Math.min(Math.round(b.left + window.scrollX), window.innerWidth - 232))}px;">
+                <div class="t">這兩站時間重疊，要怎麼處理？</div>
+                <button type="button" onclick="sgCfDo('shift',${dayNum},${idx})">⚡ 一鍵順延<small>把這站（和後面的站）往後排</small></button>
+                <button type="button" onclick="sgCfDo('edit',${dayNum},${idx})">🕒 錯開時間<small>打開編輯，自己改時間</small></button>
+                <button type="button" onclick="sgCfDo('cand',${dayNum},${idx})">📌 設為候選<small>先保留但不佔時段、不計費</small></button></div>`);
+            setTimeout(() => document.addEventListener('click', function f() { const p = document.getElementById('sgCfPop'); if (p) p.remove(); document.removeEventListener('click', f); }), 0);
+        }
+        function sgCfDo(kind, dayNum, idx) {
+            const p = document.getElementById('sgCfPop'); if (p) p.remove();
+            if (kind === 'shift') autoResolveConflict(dayNum, idx);
+            else if (kind === 'edit') openEditEventModal(dayNum, idx);
+            else if (kind === 'cand') { sgSetCandidate(dayNum, idx, true); saveState(); renderAll(); }
+        }
+        function sgCfEnhance() {
+            const plan = getCurrentPlan(), box = document.getElementById('dayCardsContainer'); if (!plan || !box) return;
+            const day = plan.days.find(d => d.dayNum === appState.activeDayTab);
+            if (day) box.querySelectorAll('.timeline-transit-row').forEach(tr => {
+                const b = tr.querySelector('.conflict-badge'); if (!b || tr.dataset.sgCf) return;
+                tr.dataset.sgCf = '1';
+                const mins = (b.textContent.match(/重疊\s*(\d+)/) || [])[1] || '';
+                const next = tr.nextElementSibling, idx = next && next.dataset ? next.dataset.idx : undefined;
+                const danger = tr.querySelector('.n-btn-danger'); if (danger) danger.remove();
+                b.outerHTML = idx !== undefined ? `<button type="button" class="sg-cf-tag" onclick="sgCfMenu(event, ${day.dayNum}, ${idx})" title="點一下選擇處理方式">● 重疊${mins ? ' ' + mins + ' 分' : ''}</button>` : '';
+                if (next) next.classList.add('sg-cf-row');
+            });
+            const ov = sgCfOverlapDays(plan);
+            document.querySelectorAll('#dayChipsBar .day-chip').forEach(c => {
+                const m = (c.getAttribute('onclick') || '').match(/selectDayTab\((\d+)\)/);
+                if (m && ov[m[1]] && !c.querySelector('.sg-cf-chipdot')) c.insertAdjacentHTML('beforeend', '<i class="sg-cf-chipdot" title="這天有行程時間重疊">●</i>');
+            });
+        }
+        const __origRenderTimelineV3450 = renderTimelineView;
+        renderTimelineView = function () {
+            const r = __origRenderTimelineV3450.apply(this, arguments);
+            try { sgCfEnhance(); } catch (e) { console.warn(e); }
+            return r;
+        };
+        // 景點餐廳看板：同一天時間重疊的卡片標紅色「衝突」
+        function sgCfKanban() {
+            const plan = getCurrentPlan(); if (!plan) return;
+            const tips = plan.spotTips || [], bad = new Set();
+            const by = {};
+            tips.forEach((s, i) => { if (s && s.scheduled && s.visitDate && s.visitStartTime && !s.candidate) (by[s.visitDate] = by[s.visitDate] || []).push(i); });
+            Object.keys(by).forEach(d => {
+                const arr = by[d];
+                for (let a = 0; a < arr.length; a++) for (let b = a + 1; b < arr.length; b++) {
+                    const x = tips[arr[a]], y = tips[arr[b]];
+                    const xs = sgHhmmToMin(x.visitStartTime), xe = sgHhmmToMin(x.visitEndTime || x.visitStartTime), ys = sgHhmmToMin(y.visitStartTime), ye = sgHhmmToMin(y.visitEndTime || y.visitStartTime);
+                    if (xs < ye && ys < xe) { bad.add(arr[a]); bad.add(arr[b]); }
+                }
+            });
+            document.querySelectorAll('#spotGuidesContainer .sg-kb-card').forEach(c => {
+                const m = (c.getAttribute('ondragstart') || '').match(/sgKbDragStart\(event,\s*(\d+)\)/);
+                if (!m || !bad.has(Number(m[1])) || c.querySelector('.sg-kb-cf')) return;
+                const chips = c.querySelector('.sg-kb-chips, .sg-kb-meta') || c;
+                chips.insertAdjacentHTML('afterbegin', '<span class="sg-kb-chip sg-kb-cf" title="同一天有另一個行程和這個時間重疊" style="background:#fee2e2;color:#b91c1c;font-weight:800;">● 時間衝突</span>');
+            });
+        }
+        const __origRenderSpotsV3450 = renderSpotGuidesView;
+        renderSpotGuidesView = function () {
+            const r = __origRenderSpotsV3450.apply(this, arguments);
+            try { sgCfKanban(); } catch (e) { console.warn(e); }
+            return r;
+        };
+        // ---------- P0-4：行前預訂（eSIM 等）日期與 Day 對不起來 ----------
+        function sgMtDateIssues(plan) {
+            const out = [];
+            (plan.majorTransports || []).forEach(m => {
+                if (!m || m.preTrip || !m.useDate) return;
+                const d = String(m.date || '').match(/Day\s*(\d+)/); if (!d) return;
+                const exp = sgYmdFromDayNum(plan, Number(d[1]));
+                if (exp && exp !== m.useDate) out.push({ id: m.id, title: m.title || '行前預訂', useDate: m.useDate, day: d[1], exp });
+            });
+            return out;
+        }
+        function sgMtPreTrip(id) {
+            const plan = getCurrentPlan(); const m = (plan.majorTransports || []).find(x => x.id === id); if (!m) return;
+            const snap = sgSnapPlan(plan), pid = plan.id;
+            m.preTrip = true; m.date = String(m.date || '').replace(/Day\s*\d+/, '出發前');
+            saveState(); renderAll(); sgShowUndoLong(`已把「${m.title || '預訂'}」標為出發前`, pid, snap);
+        }
+        const __origDashNextV3450 = sgDashNextSteps;
+        sgDashNextSteps = function (plan) {
+            const rows = __origDashNextV3450.apply(this, arguments);
+            sgMtDateIssues(plan).forEach(x => rows.splice(Math.min(rows.length, rows.findIndex(r => r.sev === 'todo') < 0 ? rows.length : rows.findIndex(r => r.sev === 'todo')), 0, { sev: 'warn', tag: '日期', text: `${x.title} 日期 ${x.useDate.slice(5)} 與 Day ${x.day}（${x.exp.slice(5)}）對不起來`, act: '標出發前', go: `sgMtPreTrip('${x.id}')` }));
+            return rows;
+        };
+        // ---------- 核銷頁：沒有實際金額時不冒充、0 元徽章不顯示 ----------
+        const __origRenderActualV3450 = renderActualExpensesView;
+        renderActualExpensesView = function () {
+            const r = __origRenderActualV3450.apply(this, arguments);
+            try {
+                const box = document.getElementById('actualExpensesContainer'); if (!box) return r;
+                box.querySelectorAll('span').forEach(s => { if (s.children.length === 0 && /^(🎉 )?(餐食省|交通省) NT\$ 0$/.test(s.textContent.trim())) s.style.display = 'none'; });
+                box.querySelectorAll('div,span').forEach(s => { if (s.children.length === 0 && /^🎉 結餘 (NT\$|¥) ?0$/.test(s.textContent.trim())) s.style.display = 'none'; });
+            } catch (e) { console.warn(e); }
+            return r;
+        };
+        // ---------- 南京：回程航班編號 MU5001 ----------
+        (function () {
+            const fx = SG_FIXES.find(f => f.id === 'nj-20261230-flight');
+            if (fx) fx.build = function (plan) {
+                const rows = [], ops = [];
+                const legs = (plan.flights && plan.flights.legs) || [], o = legs.find(l => l.type === 'outbound'), i = legs.find(l => l.type === 'inbound');
+                if (o && i && sgDashFlightIssues(plan).length) {
+                    rows.push(['回程航班', `${i.flightNo || ''} ${i.depTime || ''} ${i.depLoc || ''} → ${i.arrLoc || ''}`, 'MU5001　14:40 南京祿口 (NKG) → 16:30 台北桃園 (TPE) T2']);
+                    ops.push(() => { i.depLoc = '南京祿口 (NKG)'; i.arrLoc = o.depLoc; i.depTime = '14:40'; i.arrTime = '16:30'; i.flightNo = 'MU5001'; });
+                }
+                return { rows, ops, note: '' };
+            };
+            // 已套用過方向修正、但編號仍是空白或舊編號的情況
+            SG_FIXES.push({
+                id: 'nj-20261231-flightno', planId: 'plan-1791445843502', title: '南京回程航班改為 MU5001（14:40 南京→16:30 桃園 T2）',
+                build(plan) {
+                    const rows = [], ops = [];
+                    const legs = (plan.flights && plan.flights.legs) || [], i = legs.find(l => l.type === 'inbound');
+                    if (i && !sgDashFlightIssues(plan).length && (i.flightNo !== 'MU5001' || i.depTime !== '14:40' || i.arrTime !== '16:30')) {
+                        rows.push(['回程航班', `${i.flightNo || '（空白）'} ${i.depTime || ''}–${i.arrTime || ''}`, 'MU5001　14:40 南京 → 16:30 桃園 T2']);
+                        ops.push(() => { i.flightNo = 'MU5001'; i.depTime = '14:40'; i.arrTime = '16:30'; });
+                    }
+                    return { rows, ops, note: '' };
+                }
+            });
+        })();
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .plan-status-btn .sg-cd{font-weight:600;font-size:0.72rem;opacity:.85;margin-left:2px;white-space:nowrap;}
+                .sg-cf-tag{border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:999px;font-size:0.72rem;font-weight:800;padding:1px 9px;cursor:pointer;font-family:inherit;margin-left:auto;white-space:nowrap;}
+                .sg-cf-tag:hover{background:#fee2e2;}
+                .timeline-event-row.sg-cf-row .timeline-time-tag,.timeline-event-row.sg-cf-row .timeline-dot{box-shadow:0 0 0 2px #fecaca;}
+                .timeline-event-row.sg-cf-row::before{content:'';position:absolute;left:-5px;top:14px;width:9px;height:9px;border-radius:50%;background:#dc2626;}
+                .timeline-event-row.sg-cf-row{position:relative;}
+                .sg-cf-chipdot{color:#dc2626;font-size:0.62rem;font-style:normal;margin-left:3px;vertical-align:middle;}
+                .sg-cf-pop{position:absolute;z-index:2400;width:224px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:8px;}
+                .sg-cf-pop .t{font-size:0.74rem;color:#64748b;padding:2px 6px 6px;}
+                .sg-cf-pop button{display:block;width:100%;text-align:left;border:none;background:transparent;border-radius:8px;padding:7px 8px;font-size:0.86rem;font-weight:700;cursor:pointer;font-family:inherit;color:#0f172a;}
+                .sg-cf-pop button:hover{background:#f1f5f9;} .sg-cf-pop button small{display:block;font-weight:400;font-size:0.72rem;color:#94a3b8;}
+            `;
+            document.head.appendChild(st);
+        })();
+        // ===== V3.46.0（P1 版面）：頂部狀態列、每日行程精簡（主題名＋餐食併入時間軸）、機票住宿口徑與預訂狀態＋含早餐、景點餐廳看板分組、購買清單空狀態、費用記帳摘要先行 =====
+        // ---------- P1-5：非總覽分頁改為頂部狀態列（單列） ----------
+        function sgStatusBarRender() {
+            const nav = document.getElementById('okrMainPillNavbar'); if (!nav) return;
+            let bar = document.getElementById('sgStatusBar');
+            if (!bar) { bar = document.createElement('div'); bar.id = 'sgStatusBar'; nav.insertAdjacentElement('afterend', bar); }
+            const plan = getCurrentPlan();
+            const onOverview = appState.activeView === 'timeline' && !sgDailyMode;
+            if (!plan || onOverview) { bar.style.display = 'none'; return; }
+            const b = sgBudgetBreakdown(plan), prep = sgPrepStats(plan), cd = sgDashCountdown(plan), curr = getPlanCurrency(plan);
+            const days = (plan.days || []).length, members = Math.max(1, parseInt(plan.memberCount || 1));
+            const cdt = typeof cd.big === 'number' ? cd.big + ' 天後出發' : (cd.big === '已結束' ? '已結束' : cd.big + '／' + cd.unit);
+            bar.style.display = '';
+            bar.innerHTML = `<span class="n">${escapeHtml((plan.title || '').trim())}</span><span>${escapeHtml(cd.range)}</span><span>${days} 天 ・ ${members} 人</span>
+                <span class="a">全程預估 <b>NT$${Math.round(b.grp).toLocaleString()}</b></span>
+                <span class="p">準備 <b>${prep.pct}%</b><i><u style="width:${prep.pct}%"></u></i></span><span class="c">${escapeHtml(cdt)}</span>
+                <span class="r">匯率 1 ${escapeHtml(curr.code || '')} ≈ NT$${curr.rate}</span>`;
+        }
+        const __origNavApplyV3460 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV3460.apply(this, arguments); try { sgStatusBarRender(); } catch (e) { console.warn(e); } };
+        // ---------- P1-6：每日行程（當日主題名、餐食併入時間軸） ----------
+        function sgDailyPost() {
+            const plan = getCurrentPlan(), box = document.getElementById('dayCardsContainer'); if (!plan || !box) return;
+            const day = plan.days.find(d => d.dayNum === appState.activeDayTab); if (!day) return;
+            const grp = box.querySelector('.day-card-title-group');
+            if (grp && !grp.dataset.sgTh) {
+                grp.dataset.sgTh = '1';
+                const theme = sgDashDayTheme(day);
+                const w = document.createTreeWalker(grp, NodeFilter.SHOW_TEXT); let n;
+                while ((n = w.nextNode())) if (/Day\s*\d+\s*探索行程/.test(n.nodeValue)) { n.nodeValue = n.nodeValue.replace(/Day\s*\d+\s*探索行程/, theme); break; }
+            }
+            const bar = box.querySelector('.day-meals-bar'), list = box.querySelector('.timeline-events-list');
+            if (!bar || !list || list.dataset.sgMeals) return;
+            list.dataset.sgMeals = '1';
+            const three = bar.querySelector('.meals-three-cols'), compact = bar.querySelector('.meal-compact-row');
+            const items = three ? Array.from(three.querySelectorAll('.meal-col-item')) : [];
+            if (three) three.style.display = 'none'; if (compact) compact.style.display = 'none';
+            const defs = [['breakfast', '早餐', '🍳', 450], ['lunch', '午餐', '🍱', 720], ['dinner', '晚餐', '🍲', 1110], ['snack', '點心', '🧋', 930]];
+            const rows = () => Array.from(list.querySelectorAll('.timeline-event-row[data-idx]'));
+            defs.forEach(([key, label, icon, at], i) => {
+                const it = items.find(x => x.textContent.indexOf(label) >= 0); if (!it) return;
+                if ((day.events || []).some(e => e && e.type === 'food' && e.mealType === key && !sgIsCand(e))) return;
+                const lines = it.innerText.split('\n').map(s => s.trim()).filter(Boolean);
+                const cost = lines.find(s => /[¥$]|NT/.test(s)) || '', note = lines.filter(s => s !== cost && s.indexOf('安排') < 0 && s.indexOf(label) < 0).join(' ');
+                const zero = /[¥$]\s*0\b/.test(cost);
+                if (key === 'snack' && zero) return;
+                const node = document.createElement('div'); node.className = 'sg-meal-node'; node.title = '點一下編輯當日餐食安排';
+                node.innerHTML = `<span class="ic">${icon}</span><b>${label}</b><span class="nt">${escapeHtml(note || '自理')}</span><em>${escapeHtml(cost.replace(/\s+/g, ' '))}</em>`;
+                node.addEventListener('click', () => it.click());
+                const before = rows().find(r => { const e = day.events[Number(r.dataset.idx)]; if (!e) return false; const p = parseTimeString(e.time); return p.startMinutes < 9999 && p.startMinutes > at; });
+                if (before) before.parentNode.insertBefore(node, before); else list.appendChild(node);
+            });
+        }
+        const __origRenderTimelineV3460 = renderTimelineView;
+        renderTimelineView = function () { const r = __origRenderTimelineV3460.apply(this, arguments); try { sgDailyPost(); } catch (e) { console.warn(e); } return r; };
+        // ---------- P1-7：機票住宿（金額口徑、預訂狀態、房型、含早餐） ----------
+        function sgApplyHotelBreakfast(plan) {
+            (plan.days || []).forEach(d => {
+                const h = getDayLodging(plan, d.dayNum), yes = !!(h && h.breakfast === 'yes');
+                if (yes) { if (!d._bf) d._bf = { cost: d.breakfastCost, title: d.breakfast }; d.breakfastCost = 0; d.breakfast = '飯店含早'; }
+                else if (d._bf) { d.breakfastCost = d._bf.cost; d.breakfast = d._bf.title; delete d._bf; }
+            });
+        }
+        const __origHotelSetV3460 = sgDashHotelSet;
+        sgDashHotelSet = function (field, val) {
+            const plan = getCurrentPlan(); const snap = plan ? sgSnapPlan(plan) : null;
+            __origHotelSetV3460.apply(this, arguments);
+            if (field === 'breakfast' && plan) {
+                sgApplyHotelBreakfast(plan); saveState(); renderAll();
+                sgShowUndoLong(val === 'yes' ? '已標示飯店含早餐，住宿期間每日早餐費歸零' : '已更新早餐設定', plan.id, snap);
+            }
+        };
+        function sgLogisticsPost() {
+            const plan = getCurrentPlan(); if (!plan) return;
+            const strip = document.querySelector('#logisticsKpiGrid .logistics-segmented-strip');
+            if (strip) {
+                const b = sgBudgetBreakdown(plan), R = {}; b.rows.forEach(r => { if (r.inc) R[r.k] = r; });
+                const g = k => (R[k] ? R[k].grp : 0), p = k => (R[k] ? R[k].per : 0), f = n => 'NT$ ' + Math.round(n).toLocaleString();
+                const nightN = ((plan.hotels && plan.hotels[0]) || plan.hotel || {}).nights;
+                const cells = [['往返機票', g('flight'), p('flight'), true, ''], ['住宿飯店', g('hotel'), p('hotel'), true, nightN ? nightN + ' 晚' : ''],
+                    ['交通票券／接送', g('booktrans'), p('booktrans'), g('booktrans') > 0, ''], ['票券／體驗／網卡', g('booksvc'), p('booksvc'), g('booksvc') > 0, ''],
+                    ['行前預訂總計', g('flight') + g('hotel') + g('booktrans') + g('booksvc'), p('flight') + p('hotel') + p('booktrans') + p('booksvc'), true, '']];
+                strip.innerHTML = cells.filter(c => c[3]).map(c => `<div class="logistics-seg-cell"><div class="l" style="font-size:0.78rem;color:#64748b;">${c[0]}</div><div style="font-size:1.45rem;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;">${f(c[1])}</div><div style="font-size:0.78rem;color:#64748b;">每人 ${f(c[2])}${c[4] ? ' ・ ' + c[4] : ''}</div></div>`).join('');
+                strip.style.gridTemplateColumns = `repeat(${cells.filter(c => c[3]).length}, minmax(0, 1fr))`;
+            }
+            let host = document.getElementById('sgBookStrip');
+            const grid = document.getElementById('logisticsSplitGrid');
+            if (grid && !host) { host = document.createElement('div'); host.id = 'sgBookStrip'; grid.parentNode.insertBefore(host, grid); }
+            if (host) {
+                const bk = sgDashBookItems(plan), hotels = (plan.hotels && plan.hotels.length) ? plan.hotels : (plan.hotel ? [plan.hotel] : []);
+                host.innerHTML = `<div class="bs"><span class="lb">預訂狀態</span>${bk.map(x => `<button type="button" class="bk ${x.status}" onclick="sgDashCycle('${x.key}'); sgLogisticsPost()" title="點一下切換：待確認 → 已訂 → 未訂">${escapeHtml(x.label)} ${SG_DASH_BK[x.status]}</button>`).join('')}<small>點徽章切換</small></div>
+                    ${hotels.length ? `<div class="hs"><span class="lb">住宿</span>${escapeHtml(hotels[0].name || '')}<label>房型<input type="text" value="${escapeHtml(hotels[0].roomType || '')}" placeholder="例：雙床房" onchange="sgDashHotelSet('roomType', this.value.trim())"></label><label>早餐<select onchange="sgDashHotelSet('breakfast', this.value)"><option value="" ${!hotels[0].breakfast ? 'selected' : ''}>待確認</option><option value="yes" ${hotels[0].breakfast === 'yes' ? 'selected' : ''}>含早餐</option><option value="no" ${hotels[0].breakfast === 'no' ? 'selected' : ''}>不含早餐</option></select></label><small>含早餐時，住宿期間每日早餐費自動歸零並標「飯店含早」</small></div>` : ''}`;
+            }
+        }
+        const __origRenderLogisticsV3460 = renderLogisticsView;
+        renderLogisticsView = function () { const r = __origRenderLogisticsV3460.apply(this, arguments); try { sgLogisticsPost(); } catch (e) { console.warn(e); } return r; };
+        // ---------- P1-8：景點餐廳看板（景點／美食分組、排入哪一餐、空欄縮窄、計數口徑） ----------
+        function sgFoodPlaceMenu(ev, idx) {
+            ev.stopPropagation();
+            const old = document.getElementById('sgFoodPop'); if (old) { old.remove(); return; }
+            const plan = getCurrentPlan(), b = ev.currentTarget.getBoundingClientRect();
+            const opts = (plan.days || []).map(d => `<option value="${d.dayNum}">Day ${d.dayNum}・${escapeHtml(getDayDateLabel(plan, d))}</option>`).join('');
+            document.body.insertAdjacentHTML('beforeend', `<div id="sgFoodPop" class="sg-cf-pop" style="top:${Math.round(b.bottom + window.scrollY + 4)}px;left:${Math.max(8, Math.min(Math.round(b.left + window.scrollX), window.innerWidth - 240))}px;width:232px;" onclick="event.stopPropagation()">
+                <div class="t">排進哪一天、哪一餐？</div><select id="sgFoodDay" style="width:100%;margin:0 0 6px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;">${opts}</select>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"><button type="button" onclick="sgFoodPlace(${idx},'breakfast')">🍳 早餐</button><button type="button" onclick="sgFoodPlace(${idx},'lunch')">🍱 午餐</button><button type="button" onclick="sgFoodPlace(${idx},'dinner')">🍲 晚餐</button><button type="button" onclick="sgFoodPlace(${idx},'snack')">🧋 點心</button></div></div>`);
+            setTimeout(() => document.addEventListener('click', function f() { const p = document.getElementById('sgFoodPop'); if (p) p.remove(); document.removeEventListener('click', f); }), 0);
+        }
+        function sgFoodPlace(idx, meal) {
+            const plan = getCurrentPlan(), sel = document.getElementById('sgFoodDay'), day = sel ? sel.value : '1';
+            const p = document.getElementById('sgFoodPop'); if (p) p.remove();
+            const s = plan.spotTips[idx]; if (!s) return;
+            s.mealType = meal; moveSpotToColumn(idx, String(day));
+        }
+        function sgKbPost() {
+            const root = document.getElementById('spotGuidesContainer'); if (!root) return;
+            root.querySelectorAll('.sg-kb-col').forEach(col => {
+                const head = col.querySelector('.sg-kb-col-head'); if (!head) return;
+                const cards = col.querySelectorAll('.sg-kb-card');
+                col.classList.toggle('sg-kb-empty', cards.length === 0);
+                if (!/待安排/.test(head.textContent) || col.dataset.sgGrp === String(cards.length)) return;
+                col.dataset.sgGrp = String(cards.length);
+                col.querySelectorAll('.sg-kb-sub').forEach(x => x.remove());
+                const arr = Array.from(cards); if (!arr.length) return;
+                const spots = arr.filter(c => !c.classList.contains('food')), foods = arr.filter(c => c.classList.contains('food'));
+                const first = arr[0], host = first.parentNode;
+                const sub = (t, hint) => { const d = document.createElement('div'); d.className = 'sg-kb-sub'; d.innerHTML = `${t}${hint ? `<small>${hint}</small>` : ''}`; return d; };
+                const frag = document.createDocumentFragment();
+                if (spots.length) { frag.appendChild(sub(`📍 景點（${spots.length}）`)); spots.forEach(c => frag.appendChild(c)); }
+                if (foods.length) { frag.appendChild(sub(`🍽️ 美食（${foods.length}）`, '按「排入哪一餐」或拖到某一天')); foods.forEach(c => {
+                    const m = (c.getAttribute('ondragstart') || '').match(/sgKbDragStart\(event,\s*(\d+)\)/);
+                    if (m && !c.querySelector('.sg-kb-place')) c.insertAdjacentHTML('beforeend', `<button type="button" class="sg-kb-place" onclick="sgFoodPlaceMenu(event, ${m[1]})">排入哪一餐 ▾</button>`);
+                    frag.appendChild(c); }); }
+                host.appendChild(frag);
+            });
+            const stats = root.querySelector('.sg-kb-stats, .sg-kb-summary');
+            const bar = Array.from(root.querySelectorAll('div,span')).find(e => e.children.length === 0 && /^共 \d+ 項$/.test(e.textContent.trim()));
+            if (bar && !bar.dataset.sgNote) { bar.dataset.sgNote = '1'; bar.title = '口徑：景點＋美食，不含已封存；已安排／待安排與總覽「已排定」相同'; bar.insertAdjacentHTML('afterend', '<small style="color:#94a3b8;margin-left:4px;">（景點＋美食，不含已封存）</small>'); }
+        }
+        const __origRenderSpotsV3460 = renderSpotGuidesView;
+        renderSpotGuidesView = function () { const r = __origRenderSpotsV3460.apply(this, arguments); try { sgKbPost(); } catch (e) { console.warn(e); } return r; };
+        // ---------- P1-9：購買清單（0 項只顯示新增引導；空分類收合） ----------
+        function sgShopPost() {
+            const plan = getCurrentPlan(); if (!plan) return;
+            let n = 0; try { n = getShoppingList(plan).length; } catch (e) {}
+            const sum = document.getElementById('shopSummary'), body = document.getElementById('shopListBody'), srch = document.getElementById('shopSearchInput');
+            const row = srch && srch.closest('div');
+            let g = document.getElementById('sgShopEmpty');
+            if (n === 0) {
+                if (sum) sum.style.display = 'none'; if (body) body.style.display = 'none'; if (row) row.style.display = 'none';
+                if (!g && sum) sum.insertAdjacentHTML('beforebegin', `<div id="sgShopEmpty" class="sg-shop-empty"><div class="ic">🛍️</div><div class="tt">還沒有購買清單</div><div class="ds">先記下想買的東西、地點與款式，到當地就能快速查看，也能匯出到備忘錄。</div><button type="button" class="n-btn n-btn-primary" onclick="openShoppingModal()">＋ 新增第一個品項</button><div class="ex">例：藥妝店的感冒藥、機場免稅店的伴手禮、代買的小物</div></div>`);
+                if (g) g.style.display = '';
+            } else {
+                if (g) g.style.display = 'none';
+                if (sum) sum.style.display = ''; if (body) body.style.display = ''; if (row) row.style.display = '';
+                (body || document).querySelectorAll('.sg-sc-box').forEach(bx => {
+                    const em = bx.querySelector('.sg-sc-head em'); const empty = em && /^0\s*\/\s*0/.test(em.textContent.trim());
+                    bx.classList.toggle('sg-empty-cat', !!empty);
+                    const h = bx.querySelector('.sg-sc-head');
+                    if (h && !h.dataset.sgTog) { h.dataset.sgTog = '1'; h.addEventListener('click', () => { if (bx.classList.contains('sg-empty-cat')) bx.classList.toggle('sg-open'); }); }
+                });
+            }
+        }
+        const __origShopListV3460 = renderShoppingList;
+        renderShoppingList = function () { const r = __origShopListV3460.apply(this, arguments); try { sgShopPost(); } catch (e) { console.warn(e); } return r; };
+        // ---------- P1-10：費用記帳（含機酒全口徑摘要先行、分類橫條） ----------
+        function sgExpensePost() {
+            const plan = getCurrentPlan(), pane = document.getElementById('subpane-budget'); if (!plan || !pane) return;
+            const b = sgBudgetBreakdown(plan), R = {}; b.rows.forEach(r => { if (r.inc) R[r.k] = r.grp || 0; });
+            const cats = [['機票', R.flight || 0, '#2563eb'], ['住宿', R.hotel || 0, '#475569'], ['餐飲', R.meals || 0, '#d97706'], ['交通', (R.trans || 0) + (R.booktrans || 0), '#0d9488'], ['門票', R.spot || 0, '#7c3aed']];
+            const oth = (R.booksvc || 0) + (R.extra || 0); if (oth > 0) cats.push(['其他', oth, '#94a3b8']);
+            const sum = cats.reduce((a, c) => a + c[1], 0), mx = Math.max(1, ...cats.map(c => c[1])), f = n => 'NT$ ' + Math.round(n).toLocaleString();
+            const curr = getPlanCurrency(plan), st = calculatePlanBudgetStats(plan);
+            let top = document.getElementById('sgBudgetTop');
+            if (!top) { top = document.createElement('div'); top.id = 'sgBudgetTop'; pane.insertBefore(top, pane.firstChild); }
+            top.innerHTML = `<div class="sgb-card"><div class="hd"><div><div class="l">全程預估（含機酒、不含購物）</div><div class="v">${f(b.grp)}</div><div class="s">每人 ${f(b.per)} ・ ${b.members} 人 ・ 當地支出小計 ${curr.symbol}${Math.round(st.groupTotalBudget || 0).toLocaleString()}（不含機票住宿）</div></div></div>
+                <div class="bars">${cats.map(c => `<div class="crow"><span class="n">${c[0]}</span><span class="bar"><i style="width:${Math.round(c[1] / mx * 100)}%;background:${c[2]};"></i></span><span class="a">${f(c[1])} ・ ${sum ? Math.round(c[1] / sum * 100) : 0}%</span></div>`).join('')}</div>
+                <div class="nt">下方「旅行預算統計總覽」只算當地支出（餐飲、交通、門票），機票與住宿已包含在上面的全程預估。</div></div>`;
+        }
+        const __origRenderBudgetViewV3460 = renderBudgetView;
+        renderBudgetView = function () { const r = __origRenderBudgetViewV3460.apply(this, arguments); try { sgExpensePost(); } catch (e) { console.warn(e); } return r; };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgStatusBar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin:8px 0 10px;padding:7px 14px;font-size:0.86rem;color:#475569;}
+                #sgStatusBar .n{font-weight:800;color:#0f172a;} #sgStatusBar b{color:#0f172a;font-variant-numeric:tabular-nums;} #sgStatusBar .p i{display:inline-block;width:56px;height:6px;background:#e2e8f0;border-radius:99px;margin-left:6px;vertical-align:middle;overflow:hidden;} #sgStatusBar .p u{display:block;height:100%;background:#16a34a;text-decoration:none;}
+                #sgStatusBar .c{color:#b45309;font-weight:700;} #sgStatusBar .r{color:#94a3b8;margin-left:auto;font-size:0.78rem;}
+                body.sg-daily .tl-split{display:block !important;} body.sg-daily .tl-side{position:static !important;width:100% !important;max-width:none !important;margin-bottom:10px;} body.sg-daily #tlSideKpi{display:none !important;}
+                .day-meals-bar .meals-three-cols,.day-meals-bar .meal-compact-row{display:none !important;}
+                .sg-meal-node{display:flex;align-items:center;gap:8px;margin:4px 0 4px 34px;padding:5px 12px;background:#fffbeb;border:1px dashed #fcd34d;border-radius:10px;font-size:0.84rem;color:#92400e;cursor:pointer;min-width:0;}
+                .sg-meal-node:hover{background:#fef3c7;} .sg-meal-node b{font-weight:800;white-space:nowrap;} .sg-meal-node .nt{flex:1;color:#a16207;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;} .sg-meal-node em{font-style:normal;font-weight:700;white-space:nowrap;}
+                #sgBookStrip{margin:0 0 12px;display:flex;flex-direction:column;gap:6px;} #sgBookStrip .bs,#sgBookStrip .hs{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:8px 14px;font-size:0.86rem;}
+                #sgBookStrip .lb{font-weight:800;color:#0f172a;} #sgBookStrip small{color:#94a3b8;} #sgBookStrip label{display:flex;align-items:center;gap:5px;color:#64748b;font-size:0.8rem;} #sgBookStrip input,#sgBookStrip select{font-size:0.84rem;padding:3px 8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;}
+                .sg-kb-sub{font-size:0.78rem;font-weight:800;color:#475569;padding:6px 4px 2px;} .sg-kb-sub small{font-weight:500;color:#94a3b8;margin-left:6px;}
+                .sg-kb-place{display:block;margin:6px 0 2px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;border-radius:999px;font-size:0.72rem;font-weight:700;padding:2px 10px;cursor:pointer;font-family:inherit;}
+                .sg-kb-col.sg-kb-empty{flex:0 0 150px !important;min-width:150px !important;width:150px !important;}
+                .sg-shop-empty{background:#fff;border:1px dashed #cbd5e1;border-radius:14px;text-align:center;padding:34px 18px;margin-top:12px;} .sg-shop-empty .ic{font-size:2rem;} .sg-shop-empty .tt{font-weight:800;font-size:1.1rem;color:#0f172a;margin:4px 0;} .sg-shop-empty .ds{color:#64748b;font-size:0.9rem;margin-bottom:12px;} .sg-shop-empty .ex{font-size:0.78rem;color:#94a3b8;margin-top:10px;}
+                .sg-sc-box.sg-empty-cat{opacity:.62;} .sg-sc-box.sg-empty-cat > *:not(.sg-sc-head){display:none !important;} .sg-sc-box.sg-empty-cat.sg-open{opacity:1;} .sg-sc-box.sg-empty-cat.sg-open > *:not(.sg-sc-head){display:revert !important;} .sg-sc-box.sg-empty-cat .sg-sc-head{cursor:pointer;}
+                #sgBudgetTop{margin-bottom:12px;} .sgb-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px;} .sgb-card .l{font-size:0.84rem;color:#64748b;font-weight:600;} .sgb-card .v{font-size:1.8rem;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;} .sgb-card .s{font-size:0.82rem;color:#64748b;margin-bottom:8px;}
+                .sgb-card .crow{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:4px 0;font-size:0.88rem;} .sgb-card .crow .n{font-weight:700;color:#334155;} .sgb-card .crow .bar{height:11px;background:#eef2f6;border-radius:99px;overflow:hidden;} .sgb-card .crow .bar i{display:block;height:100%;border-radius:99px;} .sgb-card .crow .a{font-variant-numeric:tabular-nums;color:#334155;text-align:right;min-width:130px;white-space:nowrap;} .sgb-card .nt{font-size:0.76rem;color:#94a3b8;margin-top:6px;}
+                @media (max-width:768px){ #sgStatusBar{padding:6px 10px;gap:4px 10px;font-size:0.8rem;} #sgStatusBar .r{margin-left:0;} .sg-meal-node{margin-left:20px;} .sgb-card .crow{grid-template-columns:38px 1fr auto;gap:8px;} .sgb-card .crow .a{min-width:0;font-size:0.8rem;} .sgb-card .v{font-size:1.4rem;} }
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgNavApply(); } catch (e) { console.warn(e); }
+        // ===== V3.47.0（P2 一致性）：匯率換算收進頁首、新增按鈕依分頁命名並開啟對應表單、P1 版面微調 =====
+        // ---------- P2-11：匯率換算浮動鈕收進頁首（電腦）；手機走「更多」選單 ----------
+        function sgFxInstall() {
+            const host = document.querySelector('.okr-header-actions'); if (!host || document.getElementById('sgFxPill')) return;
+            const tools = document.getElementById('sgToolsWrap');
+            const b = document.createElement('button');
+            b.id = 'sgFxPill'; b.type = 'button'; b.className = 'okr-action-pill slate-outline'; b.title = '匯率換算／加總計算';
+            b.innerHTML = '<i class="fa-solid fa-calculator"></i> <span class="topbar-btn-text">匯率換算</span>';
+            b.setAttribute('onclick', 'event.stopPropagation(); sgFxToggle()');
+            host.insertBefore(b, tools || host.firstChild);
+        }
+        // ---------- P2-12：新增按鈕依分頁命名，開啟對應的表單 ----------
+        var SG_ADD_BTN = {
+            timeline: ['新增行程', 'openAddEventModal()'], logistics: ['新增預訂', "sgBookMenuOpen()"], spots: ['新增景點/餐廳', 'openAddSpotGuideModal()'],
+            shopping: ['新增品項', 'openShoppingModal()'], expenses: ['新增費用', 'openAddEventModal()']
+        };
+        function sgBookMenuOpen() {
+            if (typeof switchView === 'function' && appState.activeView !== 'logistics') switchView('logistics');
+            const w = document.getElementById('sgBookAddWrap'); const btn = w && w.querySelector('button'); if (btn) btn.click(); else openAddEventModal();
+        }
+        function sgAddBtnApply() {
+            const b = document.querySelector('.okr-nav-add-btn'); if (!b) return;
+            const k = appState.activeView || 'timeline', d = SG_ADD_BTN[k] || SG_ADD_BTN.timeline;
+            const t = b.querySelector('.nav-add-txt'); if (t) t.textContent = ' ' + d[0];
+            b.setAttribute('onclick', d[1]); b.title = d[0];
+        }
+        const __origNavApplyV3470 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV3470.apply(this, arguments); try { sgFxInstall(); sgAddBtnApply(); } catch (e) { console.warn(e); } };
+        // ---------- P1 微調 ----------
+        const __origLogPostV3470 = sgLogisticsPost;
+        sgLogisticsPost = function () {
+            __origLogPostV3470.apply(this, arguments);
+            const strip = document.querySelector('#logisticsKpiGrid .logistics-segmented-strip');
+            if (strip) { const n = strip.children.length; strip.style.setProperty('display', 'grid', 'important'); strip.style.setProperty('grid-template-columns', `repeat(${n}, minmax(0, 1fr))`, 'important'); strip.style.setProperty('width', '100%', 'important'); }
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #fxFab,#sgFxFab{display:none !important;}
+                #fxPanel,#sgFxPanel{top:132px !important;bottom:auto !important;right:16px !important;}
+                @media (max-width:768px){ #sgFxPill{display:none !important;} #fxPanel,#sgFxPanel{left:8px !important;right:8px !important;top:120px !important;} }
+                .sg-kb-col.sg-kb-empty{flex:0 0 168px !important;min-width:168px !important;width:168px !important;}
+                .sg-kb-col.sg-kb-empty .sg-kb-col-head{white-space:nowrap;flex-wrap:nowrap;font-size:0.78rem;gap:4px;}
+                .sg-kb-col.sg-kb-empty .sg-kb-col-head small{white-space:nowrap;}
+                .sg-kb-sub small{display:block;margin:0;}
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgNavApply(); if (document.getElementById('view-logistics') && appState.activeView === 'logistics') sgLogisticsPost(); } catch (e) { console.warn(e); }
+        // ===== V3.47.1：手機版排版微調（金額不換行、分頁列可橫滑、狀態列單行、卡片對齊） =====
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .logistics-seg-cell{display:flex;flex-direction:column;justify-content:center;min-width:0;}
+                @media (max-width:768px){
+                    #logisticsKpiGrid .logistics-seg-cell{padding:8px 8px !important;}
+                    #logisticsKpiGrid .logistics-seg-cell > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                    #logisticsKpiGrid .logistics-seg-cell > div:nth-child(2){font-size:1.02rem !important;}
+                    #logisticsKpiGrid .logistics-seg-cell > div:nth-child(3){font-size:0.68rem !important;}
+                    .expenses-subtabs-bar{flex-wrap:nowrap !important;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+                    .expenses-subtabs-bar::-webkit-scrollbar{display:none;}
+                    .expenses-subtab-btn{flex:0 0 auto !important;white-space:nowrap;}
+                    #sgStatusBar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:4px 12px;}
+                    #sgStatusBar::-webkit-scrollbar{display:none;}
+                    #sgStatusBar .n,#sgStatusBar > span:nth-child(2),#sgStatusBar > span:nth-child(3),#sgStatusBar .r{display:none;}
+                    .day-total-chip{font-size:0.7rem !important;}
+                    .sgd-kpi{min-height:88px;}
+                    .sgd-kpi .v{white-space:nowrap;}
+                    .nrow .tx{min-width:0;}
+                    #sgBookStrip .bs,#sgBookStrip .hs{padding:8px 10px;}
+                    #sgBookStrip .bk{white-space:nowrap;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.0.0：全站配色（深青 #0D6E69＋琥珀 #D99020＋暖米底 #F7F3EE；異常紅、提醒琥珀、完成綠）。可在「更多」切換回舊配色 =====
+        function sgThemeIsV4() { try { if (/[?&]theme=classic/.test(location.search)) return false; return localStorage.getItem('sg_theme') !== 'classic'; } catch (e) { return true; } }
+        function sgThemeApply() { document.body.classList.toggle('sg-v4', sgThemeIsV4()); }
+        function sgThemeToggle() { try { localStorage.setItem('sg_theme', sgThemeIsV4() ? 'classic' : 'v4'); } catch (e) {} sgThemeApply(); try { sgThemeMenuItem(); } catch (e) {} }
+        function sgThemeMenuItem() {
+            const m = document.getElementById('sgToolsMenu'); if (!m) return;
+            let b = document.getElementById('sgThemeBtn');
+            if (!b) { b = document.createElement('button'); b.id = 'sgThemeBtn'; b.type = 'button'; b.setAttribute('onclick', 'sgThemeToggle()'); m.appendChild(b); }
+            b.innerHTML = sgThemeIsV4() ? '🎨 改回舊配色<small>目前使用深青＋琥珀＋暖米底</small>' : '🎨 使用新配色（深青＋琥珀）<small>目前是舊配色</small>';
+        }
+        const __origNavApplyV4000 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV4000.apply(this, arguments); try { sgThemeApply(); sgThemeMenuItem(); } catch (e) {} };
+        (function () {
+            const st = document.createElement('style');
+            st.id = 'sgV4Style';
+            st.textContent = `:root{--c-primary:#0D6E69;--c-primary-d:#0A5753;--c-primary-l:#E3F1F0;--c-accent:#D99020;--c-accent-l:#FBEFD5;--c-bg:#F7F3EE;--c-ink:#1F2933;--c-line:#E7DFD3;--c-danger:#C0392B;--c-danger-d:#A93226;--c-danger-l:#FBE5E2;--c-ok:#2E8B57;--c-ok-d:#1E6B43;--c-ok-l:#E3F3EA;}
+
+                body.sg-v4{--sg-teal:var(--c-primary);--sg-teal-d:var(--c-primary-d);--sg-teal-l:var(--c-primary-l);--sg-amber:var(--c-accent);--sg-amber-l:var(--c-accent-l);--sg-cream:var(--c-bg);--sg-ink:var(--c-ink);--sg-red:var(--c-danger);--sg-red-l:var(--c-danger-l);--sg-green:var(--c-ok);--sg-green-l:var(--c-ok-l);
+                    --notion-bg:var(--c-bg);--notion-text:var(--c-ink);--notion-text-sub:#5B6770;--notion-card:#fff;--hl-green-bg:var(--c-ok-l);--hl-green-text:var(--c-ok-d);--hl-yellow-bg:var(--c-accent-l);--hl-yellow-text:#8A5A0E;--hl-red-bg:var(--c-danger-l);--hl-red-text:var(--c-danger);--hl-blue-bg:var(--c-primary-l);--hl-blue-text:var(--c-primary);}
+                body.sg-v4,body.sg-v4 .okr-workspace-main{background:var(--c-bg) !important;color:var(--c-ink);}
+                body.sg-v4 .okr-top-header,body.sg-v4 .okr-pill-navbar{background:#fff !important;border-color:var(--c-line) !important;}
+                body.sg-v4 .view-tab-btn.active{background:rgba(13,110,105,.10) !important;color:var(--c-primary) !important;}
+                body.sg-v4 .view-tab-btn:hover{color:var(--c-primary);}
+                body.sg-v4 .n-btn-primary,body.sg-v4 .okr-action-pill.primary-solid{background:var(--c-primary) !important;border-color:var(--c-primary) !important;color:#fff !important;}
+                body.sg-v4 .n-btn-primary:hover,body.sg-v4 .okr-action-pill.primary-solid:hover{background:var(--c-primary-d) !important;}
+                body.sg-v4 .okr-nav-add-btn{background:var(--c-accent) !important;border-color:var(--c-accent) !important;color:#2B1B03 !important;font-weight:800;}
+                body.sg-v4 .okr-nav-add-btn:hover{background:#C47F14 !important;}
+                body.sg-v4 .plan-status-btn.going{background:var(--c-ok-l) !important;color:var(--c-ok-d) !important;border-color:#BFE3CE !important;}
+                body.sg-v4 .plan-status-btn.planning{background:var(--c-accent-l) !important;color:#8A5A0E !important;border-color:#F1D9A5 !important;}
+                body.sg-v4 .expenses-subtab-btn.active{background:rgba(13,110,105,.12) !important;color:var(--c-primary) !important;border-color:rgba(13,110,105,.3) !important;}
+                body.sg-v4 .logistics-seg-cell{border-top-color:var(--c-primary) !important;}
+                body.sg-v4 .logistics-seg-cell:nth-child(even){border-top-color:var(--c-accent) !important;}
+                body.sg-v4 .logistics-seg-cell:last-child{border-top-color:var(--c-primary) !important;}
+                body.sg-v4 .sgd-head,body.sg-v4 .sgd-kpi,body.sg-v4 .sgd-grid section,body.sg-v4 #sgStatusBar,body.sg-v4 .sgb-card,body.sg-v4 #sgBookStrip .bs,body.sg-v4 #sgBookStrip .hs{border-color:var(--c-line);}
+                body.sg-v4 .sgd-head .chip.st-going{background:var(--c-ok-l);color:var(--c-ok-d);} body.sg-v4 .sgd-head .chip.st-planning{background:var(--c-accent-l);color:#8A5A0E;}
+                body.sg-v4 .sgd-head .n.bad b{color:var(--c-danger);}
+                body.sg-v4 .sgd-ph button.on{background:rgba(13,110,105,.14);color:var(--c-primary);}
+                body.sg-v4 .sgd-ph button{background:#F1ECE4;}
+                body.sg-v4 .sgd-kpi:hover{border-color:var(--c-primary);}
+                body.sg-v4 .sgd-kpi .v{color:var(--c-primary);}
+                body.sg-v4 .segbar i:nth-child(1) u{background:var(--c-primary) !important;} body.sg-v4 .segbar i:nth-child(2) u{background:var(--c-ok) !important;} body.sg-v4 .segbar i:nth-child(3) u{background:var(--c-accent) !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(1) .bar i,body.sg-v4 .sgb-card .crow:nth-child(1) .bar i{background:var(--c-primary) !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(2) .bar i,body.sg-v4 .sgb-card .crow:nth-child(2) .bar i{background:#5B7C8D !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(3) .bar i,body.sg-v4 .sgb-card .crow:nth-child(3) .bar i{background:var(--c-accent) !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(4) .bar i,body.sg-v4 .sgb-card .crow:nth-child(4) .bar i{background:#6FB3AD !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(5) .bar i,body.sg-v4 .sgb-card .crow:nth-child(5) .bar i{background:#B7791F !important;}
+                body.sg-v4 .sgd-chart .crow:nth-of-type(6) .bar i,body.sg-v4 .sgb-card .crow:nth-child(6) .bar i{background:#A8A29A !important;}
+                body.sg-v4 .crow .bar{background:#EFE9DF !important;}
+                body.sg-v4 .sgd-kpi .s3 a:hover{color:var(--c-primary);}
+                body.sg-v4 .nrow.err i{background:var(--c-danger);} body.sg-v4 .nrow.err .tx{color:var(--c-danger-d);} body.sg-v4 .nrow.err .tg{background:var(--c-danger-l);color:var(--c-danger-d);}
+                body.sg-v4 .nrow.warn i{background:var(--c-accent);} body.sg-v4 .nrow.warn .tg{background:var(--c-accent-l);color:#8A5A0E;}
+                body.sg-v4 .bk.booked{background:var(--c-ok-l);border-color:#BFE3CE;color:var(--c-ok-d);} body.sg-v4 .bk.pending{background:var(--c-accent-l);border-color:#F1D9A5;color:#8A5A0E;} body.sg-v4 .bk.error{background:var(--c-danger-l);border-color:#F0B8B1;color:var(--c-danger-d);}
+                body.sg-v4 .walk.light{background:var(--c-ok-l);color:var(--c-ok-d);} body.sg-v4 .walk.mid{background:var(--c-accent-l);color:#8A5A0E;} body.sg-v4 .walk.heavy{background:var(--c-danger-l);color:var(--c-danger-d);}
+                body.sg-v4 .sg-cf-tag{background:var(--c-danger-l);border-color:#F0B8B1;color:var(--c-danger-d);}
+                body.sg-v4 #sgStatusBar .c{color:#8A5A0E;} body.sg-v4 #sgStatusBar .p u{background:var(--c-ok);}
+                body.sg-v4 .sg-meal-node{background:#FBF3DF;border-color:#EBCB86;color:#7A4F0C;} body.sg-v4 .sg-meal-node .nt{color:#8A5A0E;}
+                body.sg-v4 .sg-kb-col{background:#F1ECE4 !important;}
+                body.sg-v4 .sg-kb-place{background:#FBF3DF;border-color:#EBCB86;color:#7A4F0C;}
+                body.sg-v4 .sg-shop-empty{border-color:#D9CFBF;}
+                body.sg-v4 .modal-dialog{border-top:3px solid var(--c-primary);}
+                body.sg-v4 .n-btn-danger{color:var(--c-danger);}
+                @media (max-width:768px){ body.sg-v4 .okr-pill-navbar{background:#fff !important;border-top:1px solid var(--c-line) !important;} }
+                #sgThemeBtn{display:block;width:100%;text-align:left;} @media (max-width:768px){ .plan-status-btn .sg-cd{display:none;} } #sgThemeBtn small{display:block;font-weight:400;color:#94a3b8;font-size:0.72rem;}
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgThemeApply(); sgNavApply(); } catch (e) { console.warn(e); }
+        // ===== V4.1.0（第二輪 P0）：狀態一律由日期推導、回程一鍵對調、門票與需預約資料修正、需預約／eSIM 提醒 =====
+        // ---------- P0-1：狀態＝日期推導（手動「進行中」降級為「已確定出發」徽章） ----------
+        getPlanStatus = function (plan) {
+            if (!plan) return { key: 'planning', auto: true };
+            const mode = sgPlanStatusMode(plan);
+            if (mode === 'done') return { key: 'done', auto: false };
+            if (sgPlanIsPast(plan)) return { key: 'done', auto: true };
+            if (sgTripStarted(plan)) return { key: 'going', auto: true, confirmed: true };
+            return { key: 'planning', auto: mode === 'auto' || mode === 'going', confirmed: mode === 'going' };
+        };
+        sgStatusCountdownText = function (plan) {
+            try {
+                const k = getPlanStatus(plan).key; if (k === 'done') return '';
+                const c = sgDashCountdown(plan);
+                if (typeof c.big === 'number') return '倒數 ' + c.big + ' 天';
+                const m = String(c.big).match(/第\s*(\d+)\s*天/); return m ? 'Day ' + m[1] : '';
+            } catch (e) { return ''; }
+        };
+        const __origDashStatusV4100 = sgDashStatus;
+        sgDashStatus = function (plan) {
+            const s = __origDashStatusV4100.apply(this, arguments);
+            try { const t = sgStatusCountdownText(plan); if (t) s.label = s.label + '・' + t; if (getPlanStatus(plan).confirmed && s.key === 'planning') s.label += '（已確定出發）'; } catch (e) {}
+            return s;
+        };
+        const __origRenderPlanStatusUIV4100 = renderPlanStatusUI;
+        renderPlanStatusUI = function () {
+            const r = __origRenderPlanStatusUIV4100.apply(this, arguments);
+            try {
+                const btn = document.getElementById('planStatusBtn'), plan = getCurrentPlan();
+                if (btn && plan) {
+                    const st = getPlanStatus(plan);
+                    const cd = btn.querySelector('.sg-cd'); if (cd) cd.textContent = sgStatusCountdownText(plan) ? '・' + sgStatusCountdownText(plan) : '';
+                    const sm = btn.querySelector('small'); if (sm) sm.remove();
+                    if (st.confirmed && st.key === 'planning' && !btn.querySelector('.sg-confirmed')) { const chev = btn.querySelector('.chev'); if (chev) chev.insertAdjacentHTML('beforebegin', '<span class="sg-confirmed" title="你已標示確定會出發">✔ 已確定</span>'); }
+                }
+                const o = document.querySelector('#planStatusMenu .plan-status-opt[data-mode="going"]');
+                if (o) { const sp = o.querySelector('span'), sm2 = o.querySelector('small'); if (sp) sp.textContent = '✔ 已確定出發'; if (sm2) sm2.textContent = '狀態仍依日期自動顯示，只加上確定徽章'; }
+            } catch (e) { console.warn(e); }
+            return r;
+        };
+        // ---------- P0-2：回程方向異常 → 一鍵對調 ----------
+        function sgFlightSwap() {
+            const plan = getCurrentPlan(); if (!plan) return;
+            const legs = (plan.flights && plan.flights.legs) || [], o = legs.find(l => l.type === 'outbound'), i = legs.find(l => l.type === 'inbound');
+            if (!o || !i || !sgDashFlightIssues(plan).length) { showToast('info', '回程方向正常', '不需要對調'); return; }
+            if (!confirm(`回程目前是「${i.depLoc || '?'} → ${i.arrLoc || '?'}」，和去程同向。\n\n要對調成「${o.arrLoc || '?'} → ${o.depLoc || '?'}」嗎？（時間與航班編號不會動，可復原）`)) return;
+            const snap = sgSnapPlan(plan), pid = plan.id;
+            i.depLoc = o.arrLoc; i.arrLoc = o.depLoc;
+            saveState(); renderAll(); sgShowUndoLong('已把回程起訖對調', pid, snap);
+        }
+        // ---------- 下一步：回程對調、需預約、eSIM 金額／狀態 ----------
+        const __origDashNextV4100 = sgDashNextSteps;
+        sgDashNextSteps = function (plan) {
+            const rows = __origDashNextV4100.apply(this, arguments);
+            rows.forEach(r => { if (/^回程航班/.test(r.text)) { r.go = 'sgFlightSwap()'; r.act = '一鍵對調'; } });
+            const need = (plan.spotTips || []).filter(s => s && s.hasBooking && s.bookingStatus !== '已完成' && s.bookingStatus !== '已預約');
+            const at = rows.findIndex(r => r.sev === 'todo');
+            const ins = (row) => rows.splice(at < 0 ? rows.length : at, 0, row);
+            if (need.length) ins({ sev: 'warn', tag: '需預約', text: `${need.length} 項景點需預約、尚未完成（${need.slice(0, 3).map(s => s.name).join('、')}${need.length > 3 ? '…' : ''}）`, act: '去預約', go: "sgDashGo('spots')" });
+            (plan.majorTransports || []).forEach((m, i) => {
+                if (!m || m.category !== 'sim') return;
+                const unset = !(plan.bookStatus || {})['sim' + (m.id || i)], zero = !Number(m.cost);
+                if (unset && zero) ins({ sev: 'warn', tag: '待補', text: `${m.title || 'eSIM'} 金額為 0 且尚未設定狀態，請補齊`, act: '補齊', go: "sgDashGo('logistics')" });
+            });
+            return rows;
+        };
+        // ---------- eSIM／行前預訂：日期早於出發日不再顯示 Day 1 ----------
+        function sgMtDayLabelFix() {
+            const plan = getCurrentPlan(); if (!plan) return;
+            let start = ''; try { start = buildPlanDateToDayMap(plan).startYmd || ''; } catch (e) {}
+            document.querySelectorAll('#ticket-service-section span').forEach(s => {
+                const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let n;
+                while ((n = w.nextNode())) { const m = n.nodeValue.match(/(\d{4}-\d{2}-\d{2}) Day \d+/); if (m && start && m[1] < start) n.nodeValue = n.nodeValue.replace(/(\d{4}-\d{2}-\d{2}) Day \d+/, '$1 出發前'); }
+            });
+        }
+        const __origRenderLogisticsV4100 = renderLogisticsView;
+        renderLogisticsView = function () { const r = __origRenderLogisticsV4100.apply(this, arguments); try { sgMtDayLabelFix(); } catch (e) {} return r; };
+        // ---------- 南京資料修正（預覽→按鈕套用→可復原）：門票金額、總統府需預約 ----------
+        SG_FIXES.push({
+            id: 'nj-20261231-data', planId: 'plan-1791445843502', title: '南京門票金額與需預約標示',
+            build(plan) {
+                const rows = [], ops = [];
+                [[/^雞鳴寺$/, 10], [/^南京城牆$/, 30], [/南京總統府/, 35]].forEach(([re, v]) => {
+                    const s = (plan.spotTips || []).find(x => x && re.test(String(x.name || '')));
+                    if (s && (s.ticketCost === '' || s.ticketCost === undefined || s.ticketCost === null)) { rows.push(['門票：' + s.name, '（未填）', '¥' + v + '／人']); ops.push(() => { s.ticketCost = v; s.ticketCurr = s.ticketCurr || 'LOCAL'; }); }
+                });
+                [[/^中山陵$/, '中山陵'], [/南京博物[院館]/, '南京博物院'], [/南京總統府/, '南京總統府']].forEach(([re, nm]) => {
+                    const s = (plan.spotTips || []).find(x => x && re.test(String(x.name || '')));
+                    if (s && !s.hasBooking) { rows.push([nm, '未標示需預約', '勾選「需預約」']); ops.push(() => { s.hasBooking = true; }); }
+                });
+                return { rows, ops, note: '' };
+            }
+        });
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `.plan-status-btn .sg-confirmed{font-size:0.68rem;font-weight:800;background:#E3F3EA;color:#1E6B43;border-radius:999px;padding:0 7px;margin-left:4px;white-space:nowrap;}`;
+            document.head.appendChild(st);
+        })();
+        try { renderPlanStatusUI(); } catch (e) {}
+        // ===== V4.2.0（第二輪 P1＋版面）：狀態列、每日行程精簡、卡片操作收進「⋯」、餐食提醒、機票住宿提醒、看板檢視選單與排入建議、手機版橫滑看板／浮動新增／頁首精簡 =====
+        // ---------- 共用：小選單（點外面關閉） ----------
+        function sgPopMenu(ev, items, w) {
+            ev.stopPropagation();
+            const old = document.getElementById('sgPopM'); if (old) { old.remove(); if (old.dataset.k === ev.currentTarget.dataset.k) return; }
+            const b = ev.currentTarget.getBoundingClientRect(), p = document.createElement('div');
+            p.id = 'sgPopM'; p.className = 'sg-cf-pop'; p.dataset.k = ev.currentTarget.dataset.k || '';
+            p.style.cssText = `top:${Math.round(b.bottom + window.scrollY + 4)}px;left:${Math.max(8, Math.min(Math.round(b.left + window.scrollX), window.innerWidth - (w || 232) - 8))}px;width:${w || 224}px;`;
+            items.forEach(it => { const x = document.createElement('button'); x.type = 'button'; x.innerHTML = it.t + (it.s ? `<small>${it.s}</small>` : ''); x.addEventListener('click', () => { p.remove(); it.f(); }); p.appendChild(x); });
+            document.body.appendChild(p);
+            setTimeout(() => document.addEventListener('click', function f() { const q = document.getElementById('sgPopM'); if (q) q.remove(); document.removeEventListener('click', f); }), 0);
+        }
+        // ---------- 頂部狀態列（電腦一列／手機單行）：計畫名、日期、天數人數、全程預估、準備進度、倒數、行前待辦、同步、匯率 ----------
+        sgStatusBarRender = function () {
+            const nav = document.getElementById('okrMainPillNavbar'); if (!nav) return;
+            let bar = document.getElementById('sgStatusBar');
+            if (!bar) { bar = document.createElement('div'); bar.id = 'sgStatusBar'; nav.insertAdjacentElement('afterend', bar); }
+            const plan = getCurrentPlan(), onOverview = appState.activeView === 'timeline' && !sgDailyMode;
+            if (!plan || onOverview) { bar.style.display = 'none'; return; }
+            const b = sgBudgetBreakdown(plan), prep = sgPrepStats(plan), cd = sgDashCountdown(plan), curr = getPlanCurrency(plan), st = getPlanStatus(plan);
+            const days = (plan.days || []).length, members = Math.max(1, parseInt(plan.memberCount || 1)), todo = prep.total - prep.done;
+            const sync = (document.getElementById('cloudSyncStatusBtn') || {}).innerText || '';
+            const stl = (typeof sgPlanStLabel === 'function' ? sgPlanStLabel(st.key) : '') + (sgStatusCountdownText(plan) ? '・' + sgStatusCountdownText(plan) : '');
+            bar.style.display = '';
+            bar.innerHTML = `<span class="n">${escapeHtml((plan.title || '').trim())}</span><span>${escapeHtml(cd.range)}</span><span>${days} 天・${members} 人</span>
+                <span class="a">全程預估 <b>NT$${Math.round(b.grp).toLocaleString()}</b></span><span class="p">準備 <b>${prep.pct}%</b><i><u style="width:${prep.pct}%"></u></i></span>
+                <span class="c">${escapeHtml(stl)}</span><button type="button" class="t ${todo ? 'on' : ''}" onclick="sgToggleTools()" title="展開／收合行前提醒">行前待辦 ${todo}</button>
+                <span class="s">${escapeHtml(sync.replace(/\s+/g, ' ').trim())}</span><span class="r">匯率 1 ${escapeHtml(curr.code || '')} ≈ NT$${curr.rate}</span>`;
+        };
+        function sgToggleTools() {
+            if (!(appState.activeView === 'timeline' && sgDailyMode)) { sgOpenDaily(); }
+            document.body.classList.toggle('sg-show-tools');
+            const b = document.getElementById('toolsCalloutBox'); if (b && document.body.classList.contains('sg-show-tools')) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        // ---------- 每日行程：大綱列與 Day 分頁合併、卡片操作收進「⋯」、餐食節點與提醒 ----------
+        function sgDailyPost() {
+            const plan = getCurrentPlan(), box = document.getElementById('dayCardsContainer'); if (!plan || !box) return;
+            const day = plan.days.find(d => d.dayNum === appState.activeDayTab); if (!day) return;
+            const grp = box.querySelector('.day-card-title-group');
+            if (grp && !grp.dataset.sgTh) {
+                grp.dataset.sgTh = '1'; const theme = sgDashDayTheme(day);
+                const w = document.createTreeWalker(grp, NodeFilter.SHOW_TEXT); let n;
+                while ((n = w.nextNode())) if (/Day\s*\d+\s*探索行程/.test(n.nodeValue)) { n.nodeValue = n.nodeValue.replace(/Day\s*\d+\s*探索行程/, theme); break; }
+            }
+            // Day 分頁尾端：⋯ 工具
+            const chips = document.getElementById('dayChipsBar');
+            if (chips && !chips.querySelector('.sg-daytools')) chips.insertAdjacentHTML('beforeend', '<button type="button" class="day-chip sg-daytools" data-k="dt" title="行程工具">⋯</button>');
+            const dt = chips && chips.querySelector('.sg-daytools'); if (dt) dt.onclick = ev => sgPopMenu(ev, [
+                { t: '📋 複製大綱', s: '把行程大綱複製成文字', f: () => copyTripSummaryText() }, { t: '↻ 班機歸位', s: '把航班排回第一天與最後一天', f: () => fixFlightPlacement() },
+                { t: '📏 依距離重設交通方式', s: '先預覽再套用（需先「估算站間距離」）', f: () => sgTransitResetPreview() }]);
+            // 事件卡下方的交通與操作列
+            const list = box.querySelector('.timeline-events-list');
+            if (list) list.querySelectorAll('.timeline-transit-row').forEach(tr => {
+                if (tr.dataset.sgOps) return; tr.dataset.sgOps = '1';
+                const next = tr.nextElementSibling, prev = tr.previousElementSibling;
+                const ni = next && next.dataset && next.dataset.idx !== undefined ? Number(next.dataset.idx) : null, pi = prev && prev.dataset && prev.dataset.idx !== undefined ? Number(prev.dataset.idx) : null;
+                const src = Array.from(tr.querySelectorAll('.sg-leave, .timeline-transit-actions button'));
+                if (!src.length) return;
+                src.forEach(x => x.classList.add('sg-ops-src'));
+                const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sg-tr-more'; btn.textContent = '⋯'; btn.dataset.k = 'tr' + (ni === null ? '' : ni); btn.title = '交通與操作';
+                btn.onclick = ev => {
+                    const items = src.map(x => ({ t: (x.textContent || '').replace(/\s+/g, ' ').trim(), f: () => x.click() }));
+                    if (pi !== null) items.push({ t: '📌 把上一站設為候選', f: () => { sgSetCandidate(day.dayNum, pi, true); saveState(); renderAll(); } });
+                    if (ni !== null) items.push({ t: '📌 把下一站設為候選', f: () => { sgSetCandidate(day.dayNum, ni, true); saveState(); renderAll(); } });
+                    sgPopMenu(ev, items, 208);
+                };
+                tr.appendChild(btn);
+            });
+            // 餐食節點
+            const bar = box.querySelector('.day-meals-bar');
+            if (!bar || !list || list.dataset.sgMeals) return;
+            list.dataset.sgMeals = '1';
+            const three = bar.querySelector('.meals-three-cols'), compact = bar.querySelector('.meal-compact-row');
+            const items = three ? Array.from(three.querySelectorAll('.meal-col-item')) : [];
+            if (three) three.style.display = 'none'; if (compact) compact.style.display = 'none';
+            const defs = [['breakfast', '早餐', '🍳', 450], ['lunch', '午餐', '🍱', 720], ['dinner', '晚餐', '🍲', 1110], ['snack', '點心', '🧋', 930]];
+            const rows = () => Array.from(list.querySelectorAll('.timeline-event-row[data-idx]'));
+            const evOf = r => day.events[Number(r.dataset.idx)];
+            const startOf = e => { const p = parseTimeString(e.time); return p.startMinutes < 9999 ? p.startMinutes : null; };
+            const endOf = e => { const p = parseTimeString(e.time); return p.startMinutes < 9999 ? (p.hasEnd ? p.endMinutes : p.startMinutes) : null; };
+            const real = e => e && !sgIsCand(e) && e.type !== 'hotel';
+            defs.forEach(([key, label, icon, at]) => {
+                const it = items.find(x => x.textContent.indexOf(label) >= 0); if (!it) return;
+                if ((day.events || []).some(e => e && e.type === 'food' && e.mealType === key && !sgIsCand(e))) return;
+                const lines = it.innerText.split('\n').map(s => s.trim()).filter(Boolean);
+                const cost = lines.find(s => /[¥$]|NT/.test(s)) || '', note = lines.filter(s => s !== cost && s.indexOf('安排') < 0 && s.indexOf(label) < 0).join(' ');
+                if (key === 'snack' && /[¥$]\s*0\b/.test(cost)) return;
+                const evs = (day.events || []).filter(real);
+                let warn = '', before = null;
+                if (key === 'breakfast') {
+                    const first = rows().find(r => real(evOf(r)) && startOf(evOf(r)) !== null); before = first || null;       // 早餐一定排在出發前
+                    if (first && startOf(evOf(first)) < 360) warn = '行程太早開始，早餐可能來不及';
+                } else if (key === 'lunch') {
+                    const busy = evs.map(e => [startOf(e), endOf(e)]).filter(x => x[0] !== null);
+                    let freeOk = false; for (let t = 660; t <= 770; t += 10) { if (!busy.some(([a, b]) => a < t + 40 && b > t)) { freeOk = true; break; } }
+                    const win = !freeOk;
+                    if (win) warn = '午餐時段（11:00–13:30）被行程佔滿，沒有 40 分鐘空檔';
+                    before = rows().find(r => { const e = evOf(r); return real(e) && startOf(e) !== null && startOf(e) >= 690; }) || null;
+                    if (!win && before) { const s = startOf(evOf(before)); if (s > 810) warn = '午餐預排在 13:30 前，請確認時間'; }
+                } else {
+                    before = rows().find(r => { const e = evOf(r); return startOf(e) !== null && startOf(e) > at; }) || null;
+                }
+                const node = document.createElement('div'); node.className = 'sg-meal-node' + (warn ? ' warn' : ''); node.title = warn || '點一下編輯當日餐食安排';
+                node.innerHTML = `<span class="ic">${icon}</span><b>${label}</b><span class="nt">${escapeHtml(warn ? '⚠️ ' + warn : (note || '自理'))}</span><em>${escapeHtml(cost.replace(/\s+/g, ' '))}</em>`;
+                node.addEventListener('click', () => it.click());
+                if (before) before.parentNode.insertBefore(node, before); else list.appendChild(node);
+            });
+            // 佔位項目：沒有內容的「市區景點巡禮」之類
+            rows().forEach(r => {
+                const e = evOf(r); if (!e || e.type !== 'spot' || e.spotGuideId) return;
+                if (/巡禮|自由|市區景點/.test(e.title || '') && !String(e.notes || '').trim() && !String(e.loc || '').trim() && !r.querySelector('.sg-free')) {
+                    const t = r.querySelector('.timeline-event-title'); if (t) t.insertAdjacentHTML('afterend', '<span class="sg-free" title="這段還沒填實際景點，可點編輯補上">自由活動（待填實）</span>');
+                }
+            });
+        }
+        // ---------- 依距離重設交通方式（先預覽再套用） ----------
+        function sgTransitByKm(km) { return km < 1.2 ? { mode: 'walk', minutes: Math.max(5, Math.round(km * 13)) } : km < 4 ? { mode: 'transit', minutes: Math.round(km * 4 + 10) } : { mode: 'car', minutes: Math.round(km * 2.2 + 8) }; }
+        function sgTransitResetPreview() {
+            const plan = getCurrentPlan(), day = plan.days.find(d => d.dayNum === appState.activeDayTab); if (!day) return;
+            const dist = sgDistGet(), ch = [];
+            (day.events || []).forEach((e, i) => {
+                if (i === 0 || sgIsCand(e) || sgIsCand(day.events[i - 1])) return;
+                const r = dist[sgDistKey(plan, day.events[i - 1], e)]; if (!r) return;
+                const s = sgTransitByKm(r.km), cur = (e.transit && e.transit.mode) || 'car', curMin = Number((e.transit && e.transit.minutes) || 15);
+                if (s.mode !== cur || Math.abs(s.minutes - curMin) >= 5) ch.push({ i, e, s, cur, curMin, km: r.km });
+            });
+            if (!ch.length) { showToast('info', '沒有可調整的項目', '請先在「⋯」按「估算站間距離」，或目前的交通方式已合理'); return; }
+            const lab = m => getTransitModeInfo(m).label;
+            const m = document.createElement('div'); m.className = 'modal-backdrop open'; m.id = 'sgTrModal'; m.style.display = 'flex';
+            m.innerHTML = `<div class="modal-dialog" style="max-width:560px;"><div class="modal-header"><div class="modal-title">📏 依距離重設交通方式（Day ${day.dayNum}）</div><button type="button" class="modal-close-btn" aria-label="關閉" onclick="document.getElementById('sgTrModal').remove()">✕</button></div><div class="modal-body"><div class="sg-hint">依估算的直線距離：1.2 公里內步行、4 公里內捷運、其餘開車。套用後可復原。</div>
+                <table class="sg-fix-table"><thead><tr><th>前往</th><th>距離</th><th>原本</th><th>建議</th></tr></thead><tbody>${ch.map(c => `<tr><td>${escapeHtml(c.e.title)}</td><td>${c.km} km</td><td>${lab(c.cur)} ${c.curMin} 分</td><td><b>${lab(c.s.mode)} ${c.s.minutes} 分</b></td></tr>`).join('')}</tbody></table>
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button type="button" class="n-btn" onclick="document.getElementById('sgTrModal').remove()">取消</button><button type="button" class="n-btn n-btn-primary" id="sgTrOk">套用 ${ch.length} 項</button></div></div></div>`;
+            document.body.appendChild(m);
+            document.getElementById('sgTrOk').onclick = () => {
+                const snap = sgSnapPlan(plan), pid = plan.id;
+                ch.forEach(c => { c.e.transit = Object.assign({}, c.e.transit || {}, { mode: c.s.mode, minutes: c.s.minutes }); });
+                m.remove(); saveState(); renderAll(); sgShowUndoLong(`已依距離重設 ${ch.length} 段交通方式`, pid, snap);
+            };
+        }
+        // ---------- 機票住宿：頂部提醒、幣別標示、空區塊收合、單一新增入口 ----------
+        const __origLogPostV4200 = sgLogisticsPost;
+        sgLogisticsPost = function () {
+            __origLogPostV4200.apply(this, arguments);
+            const plan = getCurrentPlan(); if (!plan) return;
+            const grid = document.getElementById('logisticsKpiGrid');
+            let rem = document.getElementById('sgLogRemind');
+            if (!rem && grid) { rem = document.createElement('div'); rem.id = 'sgLogRemind'; grid.parentNode.insertBefore(rem, grid); }
+            if (rem) {
+                const rows = sgDashNextSteps(plan).filter(r => /回程航班|房型|預訂尚未確認|eSIM|待補|日期/.test(r.text));
+                rem.style.display = rows.length ? '' : 'none';
+                rem.innerHTML = rows.length ? `<div class="hd">⚠️ 這頁還有 ${rows.length} 件事要處理</div>` + rows.map(r => `<div class="nrow ${r.sev}" onclick="${r.go}"><i></i><span class="tg">${r.tag}</span><span class="tx">${escapeHtml(r.text)}</span><span class="ac">${r.act} ›</span></div>`).join('') : '';
+            }
+            // 房型／早餐已有提醒時，不再重複顯示灰字欄位
+            const hs = document.querySelector('#sgBookStrip .hs'); if (hs) hs.style.display = '';
+            // 幣別標示：全團為主，括號放當地幣
+            const b = sgBudgetBreakdown(plan), R = {}; b.rows.forEach(r => { R[r.k] = r; });
+            const curr = getPlanCurrency(plan), f = n => 'NT$ ' + Math.round(n).toLocaleString();
+            document.querySelectorAll('#view-logistics span').forEach(el => {
+                if (el.dataset.sgCur) return; const t = el.textContent.replace(/\s+/g, ' ').trim();
+                if (/^每人 NT\$ [\d,]+ \(全團 [¥$￥][\d,]+\)/.test(t) && R.hotel && el.querySelector('strong')) { el.dataset.sgCur = '1'; el.innerHTML = `全團 <strong>${f(R.hotel.grp)}</strong> <span style="color:#64748b;">（${curr.symbol}${Math.round(R.hotel.grp / curr.rate).toLocaleString()}）・每人 ${f(R.hotel.per)}</span>`; }
+                else if (/^每人 NT\$ [\d,]+ \(.*\) ‧ 全團 [¥$￥][\d,]+/.test(t) && R.flight) { el.dataset.sgCur = '1'; el.textContent = `全團 ${f(R.flight.grp)}（${curr.symbol}${Math.round(R.flight.grp / curr.rate).toLocaleString()}）‧ 每人 ${f(R.flight.per)}`; }
+            });
+            // 空區塊預設收合
+            ['major-transport-section'].forEach(id => {
+                const s = document.getElementById(id); if (!s || s.dataset.sgCol) return;
+                if (/尚未新增項目/.test(s.innerText)) { s.dataset.sgCol = '1'; s.classList.add('sg-col'); const h = s.firstElementChild; if (h) h.addEventListener('click', e => { if (!e.target.closest('button')) s.classList.toggle('sg-open'); }); }
+            });
+        };
+        // ---------- 景點餐廳看板：檢視選單、排入建議、門票標籤、封存庫標示、手機橫滑與長按拖曳 ----------
+        function sgFoodSuggest(plan) {
+            const pend = (plan.spotTips || []).map((s, i) => ({ s, i })).filter(x => x.s && x.s.category === 'food' && !x.s.scheduled);
+            const used = {}, out = {};
+            const meal = n => /糕|糰|點心|甜|茶|飲|冰|奶/.test(n) ? 'snack' : /粉絲|小吃|湯|米線|麵|鍋貼|小籠/.test(n) && !/清真/.test(n) ? 'lunch' : /清真|板鴨|燒餅|早|包|粥|豆漿/.test(n) ? 'breakfast' : 'dinner';
+            pend.forEach(({ s, i }) => {
+                const m = meal(s.name || '');
+                const days = (plan.days || []).map(d => {
+                    const hasMeal = (d.events || []).some(e => e && e.type === 'food' && e.mealType === m && !sgIsCand(e)) || (used[d.dayNum] || {})[m];
+                    const spots = (d.events || []).filter(e => e && e.type === 'spot' && !sgIsCand(e)).length;
+                    return { d, hasMeal, spots };
+                }).filter(x => x.spots > 0 && !x.hasMeal);
+                if (!days.length) return;
+                days.sort((a, b) => b.spots - a.spots || a.d.dayNum - b.d.dayNum);
+                const day = days[0].d.dayNum; (used[day] = used[day] || {})[m] = 1; out[i] = { day, meal: m };
+            });
+            return out;
+        }
+        const SG_MEAL_L = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '點心' };
+        function sgFoodSuggestGo(idx, day, meal) { const plan = getCurrentPlan(); const s = plan.spotTips[idx]; if (!s) return; s.mealType = meal; moveSpotToColumn(idx, String(day)); }
+        function sgKbToolbar() {
+            const root = document.getElementById('spotGuidesContainer'); if (!root || root.querySelector('.sg-kbtop')) return;
+            const bar = Array.from(root.children).find(c => /^共 \d+ 項/.test((c.innerText || '').trim()));
+            const ctl = Array.from(root.children).find(c => /全部縮小/.test(c.innerText || ''));
+            if (!bar || !ctl) return;
+            const plan = getCurrentPlan(), tips = plan.spotTips || [];
+            const need = tips.filter(s => s && s.hasBooking).length, sched = tips.filter(s => s && s.scheduled).length;
+            const top = document.createElement('div'); top.className = 'sg-kbtop';
+            top.innerHTML = `<span class="sm"><b>共 ${tips.length} 項</b>（景點＋美食，不含已封存）・已安排 ${sched}・待安排 ${tips.length - sched}・<span class="bk">需預約 ${need}</span></span>
+                <button type="button" class="n-btn sg-kbmenu-btn" data-k="kbv">篩選／檢視 ▾</button>`;
+            const pop = document.createElement('div'); pop.className = 'sg-kbpop'; pop.appendChild(bar); pop.appendChild(ctl);
+            root.insertBefore(top, root.firstChild); top.appendChild(pop);
+            top.querySelector('.sg-kbmenu-btn').onclick = ev => { ev.stopPropagation(); pop.classList.toggle('open'); };
+            pop.addEventListener('click', ev => ev.stopPropagation());
+            document.addEventListener('click', function f() { if (!document.body.contains(pop)) { document.removeEventListener('click', f); return; } pop.classList.remove('open'); });
+        }
+        function sgKbPost2() {
+            const root = document.getElementById('spotGuidesContainer'); if (!root) return;
+            const plan = getCurrentPlan(); if (!plan) return;
+            sgKbToolbar();
+            const sug = sgFoodSuggest(plan);
+            root.querySelectorAll('.sg-kb-card').forEach(c => {
+                const m = (c.getAttribute('ondragstart') || '').match(/sgKbDragStart\(event,\s*(\d+)\)/); if (!m) return;
+                const idx = Number(m[1]), s = plan.spotTips[idx]; if (!s) return;
+                const tc = Number(s.ticketCost);
+                const host = c.querySelector('.sg-kb-chips, .sg-kb-meta') || c;
+                if (tc > 0 && !c.querySelector('.sg-kb-tk')) host.insertAdjacentHTML('beforeend', `<span class="sg-kb-chip sg-kb-tk" style="background:#ecfeff;color:#0e7490;">🎫 ¥${tc}</span>`);
+                const pl = c.querySelector('.sg-kb-place');
+                if (pl && sug[idx] && !c.querySelector('.sg-kb-sug')) pl.insertAdjacentHTML('beforebegin', `<button type="button" class="sg-kb-sug" onclick="event.stopPropagation(); sgFoodSuggestGo(${idx}, ${sug[idx].day}, '${sug[idx].meal}')" title="依店名判斷餐別，並挑一天還沒有這一餐的行程日">建議：Day ${sug[idx].day} ${SG_MEAL_L[sug[idx].meal]} ＋ 一鍵排入</button>`);
+            });
+            root.querySelectorAll('button').forEach(b => { if (/^封存庫 \(\d+\)$/.test(b.textContent.trim())) { const n = b.textContent.match(/\d+/)[0]; b.innerHTML = b.innerHTML.replace(/封存庫 \(\d+\)/, `封存庫（共用 ${n}）`); b.title = '封存庫是所有旅行計畫共用的，這個數字是庫裡的總數'; } });
+            sgKbTouchInit();
+        }
+        const __origRenderSpotsV4200 = renderSpotGuidesView;
+        renderSpotGuidesView = function () {
+            const om = sgIsMobile; let r;
+            if (window.innerWidth <= 768) { sgIsMobile = function () { return false; }; }
+            try { r = __origRenderSpotsV4200.apply(this, arguments); } finally { sgIsMobile = om; }
+            try { sgKbPost2(); } catch (e) { console.warn(e); }
+            return r;
+        };
+        // 手機：長按卡片後拖曳到欄位（自動橫向捲動）
+        function sgKbTouchInit() {
+            const root = document.getElementById('spotGuidesContainer'); if (!root || root.dataset.sgTouch) return; root.dataset.sgTouch = '1';
+            let timer = null, drag = null, sx = 0, sy = 0;
+            const colAt = (x, y) => { if (drag) drag.ghost.style.display = 'none'; const el = document.elementFromPoint(x, y); if (drag) drag.ghost.style.display = ''; return el && el.closest ? el.closest('.sg-kb-col') : null; };
+            const keyOf = col => { const m = col && (col.getAttribute('ondrop') || '').match(/sgKbDrop\(event,\s*'([^']+)'/); return m ? m[1] : null; };
+            const begin = (card, t) => {
+                const m = (card.getAttribute('ondragstart') || '').match(/sgKbDragStart\(event,\s*(\d+)\)/); if (!m) return;
+                const g = card.cloneNode(true); g.classList.add('sg-kb-ghost'); g.style.width = card.offsetWidth + 'px'; document.body.appendChild(g);
+                drag = { idx: Number(m[1]), ghost: g, card }; card.classList.add('sg-kb-lifted'); document.body.classList.add('sg-dragging');
+                try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
+                place(t);
+            };
+            const place = t => { drag.ghost.style.left = (t.clientX - 40) + 'px'; drag.ghost.style.top = (t.clientY - 24) + 'px'; };
+            const clear = () => { if (!drag) return; drag.ghost.remove(); drag.card.classList.remove('sg-kb-lifted'); document.body.classList.remove('sg-dragging'); root.querySelectorAll('.sg-kb-col.drop').forEach(c => c.classList.remove('drop')); drag = null; };
+            root.addEventListener('touchstart', e => {
+                if (window.innerWidth > 768) return;
+                const card = e.target.closest && e.target.closest('.sg-kb-card'); if (!card || e.target.closest('button,a,input,select,.sg-kb-more')) return;
+                const t = e.touches[0]; sx = t.clientX; sy = t.clientY; clearTimeout(timer); timer = setTimeout(() => begin(card, t), 380);
+            }, { passive: true });
+            root.addEventListener('touchmove', e => {
+                const t = e.touches[0];
+                if (!drag) { if (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8) clearTimeout(timer); return; }
+                e.preventDefault(); place(t);
+                const board = root.querySelector('.sg-kb-board'); if (board) { if (t.clientX < 48) board.scrollLeft -= 16; else if (t.clientX > window.innerWidth - 48) board.scrollLeft += 16; }
+                root.querySelectorAll('.sg-kb-col.drop').forEach(c => c.classList.remove('drop')); const c = colAt(t.clientX, t.clientY); if (c) c.classList.add('drop');
+            }, { passive: false });
+            const fin = e => { clearTimeout(timer); if (!drag) return; const t = e.changedTouches && e.changedTouches[0], col = t ? colAt(t.clientX, t.clientY) : null, key = keyOf(col), idx = drag.idx; clear(); if (key) moveSpotToColumn(idx, key); };
+            root.addEventListener('touchend', fin); root.addEventListener('touchcancel', () => { clearTimeout(timer); clear(); });
+        }
+        // ---------- 手機：頁首精簡、底部導覽名稱、浮動新增鈕、更多選單補分享／新增計畫 ----------
+        function sgMobileInstall() {
+            const lab = { timeline: '總覽', daily: '行程', logistics: '預訂', spots: '景點', shopping: '清單', expenses: '費用' };
+            Object.keys(lab).forEach(k => { const s = document.querySelector('#tabBtn-' + k + ' .tb-short'); if (s) s.textContent = lab[k]; });
+            const act = document.querySelector('.okr-header-actions');
+            if (act && !document.getElementById('sgHdrTodo')) {
+                const b = document.createElement('button'); b.id = 'sgHdrTodo'; b.type = 'button'; b.className = 'okr-action-pill slate-outline'; b.setAttribute('onclick', 'sgToggleTools()'); act.insertBefore(b, act.firstChild);
+            }
+            const plan = getCurrentPlan(); const t = document.getElementById('sgHdrTodo');
+            if (t && plan) { const p = sgPrepStats(plan); t.textContent = '待辦 ' + (p.total - p.done); t.classList.toggle('on', p.total - p.done > 0); }
+            if (!document.getElementById('sgFab')) {
+                document.body.insertAdjacentHTML('beforeend', '<button type="button" id="sgFab" aria-label="新增"><i class="fa-solid fa-plus"></i><span></span></button>');
+            }
+            const fab = document.getElementById('sgFab'), nb = document.querySelector('.okr-nav-add-btn');
+            if (fab && nb) { const key = appState.activeView || 'timeline'; const d = SG_ADD_BTN[key] || SG_ADD_BTN.timeline; fab.querySelector('span').textContent = d[0]; fab.setAttribute('onclick', d[1]); }
+            const menu = document.getElementById('sgToolsMenu');
+            if (menu && !document.getElementById('sgMobMenu')) {
+                const wrap = document.createElement('div'); wrap.id = 'sgMobMenu';
+                wrap.innerHTML = '<div class="sg-tools-sep">手機快捷</div>';
+                const add = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = t; b.addEventListener('click', f); wrap.appendChild(b); };
+                add('📖 隨身手冊', () => sgExportMenuGo('booklet')); add('📤 匯出／同步<small>行事曆、備忘錄、JSON 備份</small>', () => sgExportMenuGo('export'));
+                add('➕ 新增計畫', () => { const p = document.querySelector('.okr-header-actions .primary-solid'); if (p) p.click(); });
+                menu.insertBefore(wrap, menu.firstChild);
+            }
+        }
+        const __origNavApplyV4200 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV4200.apply(this, arguments); try { sgMobileInstall(); } catch (e) { console.warn(e); } document.body.classList.toggle('sg-view-' + (appState.activeView || 'timeline'), true); ['timeline', 'logistics', 'spots', 'shopping', 'expenses'].forEach(v => { if (v !== appState.activeView) document.body.classList.remove('sg-view-' + v); }); };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                /* 電腦：行程卡操作平常隱藏，hover 或點「⋯」才出現；大綱列隱藏（工具收進 Day 分頁尾端的 ⋯） */
+                body.sg-daily #tripSummaryContainer{display:none !important;}
+                body.sg-daily:not(.sg-show-tools) #view-timeline .tl-side{display:none !important;} body.sg-daily.sg-show-tools #view-timeline .tl-side{display:flex !important;}
+                .sg-ops-src{display:none !important;}
+                .timeline-transit-row{font-size:0.74rem;flex-wrap:nowrap !important;gap:6px;align-items:center;} .timeline-transit-badge{white-space:nowrap;}
+                .sg-tr-more{border:1px solid #cbd5e1;background:#fff;border-radius:8px;min-width:34px;height:26px;font-weight:800;cursor:pointer;margin-left:auto;font-family:inherit;}
+                .sg-cand-btn{opacity:0;transition:opacity .15s;} .timeline-event-row:hover .sg-cand-btn{opacity:1;}
+                .timeline-event-row .n-btn:not(.sg-more-btn){opacity:.0;transition:opacity .15s;} .timeline-event-row:hover .n-btn,.timeline-event-row:focus-within .n-btn{opacity:1;}
+                .sg-meal-node.warn{background:#FBE5E2;border-color:#F0B8B1;color:#A93226;} .sg-meal-node.warn .nt{color:#A93226;font-weight:700;}
+                .sg-free{font-size:0.7rem;font-weight:700;background:#F1ECE4;color:#7A6A55;border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:middle;}
+                .sg-daytools{min-width:44px;font-weight:800;}
+                #sgStatusBar .t{border:1px solid #cbd5e1;background:#fff;border-radius:999px;font-size:0.8rem;font-weight:700;padding:1px 10px;cursor:pointer;font-family:inherit;color:#475569;} #sgStatusBar .t.on{background:var(--sg-amber-l,#FBEFD5);border-color:#F1D9A5;color:#8A5A0E;}
+                #sgStatusBar .s{color:#64748b;font-size:0.8rem;}
+                #sgLogRemind{background:#fff;border:1px solid #F1D9A5;border-left:4px solid var(--sg-amber,#D99020);border-radius:12px;padding:8px 14px;margin:0 0 10px;} #sgLogRemind .hd{font-weight:800;color:#8A5A0E;font-size:0.88rem;margin-bottom:2px;}
+                .logistics-sub-block.sg-col > *:not(:first-child){display:none;} .logistics-sub-block.sg-col.sg-open > *:not(:first-child){display:revert;} .logistics-sub-block.sg-col > :first-child{cursor:pointer;opacity:.75;}
+                body.sg-view-logistics .okr-nav-add-btn{display:none !important;}
+                .sg-kbtop{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #E7DFD3;border-radius:12px;padding:6px 12px;margin-bottom:8px;font-size:0.84rem;color:#475569;flex-wrap:wrap;} .sg-kbtop .bk{color:#8A5A0E;font-weight:800;}
+                .sg-kbpop{display:none;position:absolute;right:8px;top:calc(100% + 6px);z-index:60;background:#fff;border:1px solid #E7DFD3;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px;width:min(720px,92vw);max-height:70vh;overflow:auto;} .sg-kbpop.open{display:block;}
+                .sg-kb-sug{display:block;margin:6px 0 2px;border:1px solid var(--sg-teal,#0D6E69);background:var(--sg-teal-l,#E3F1F0);color:var(--sg-teal,#0D6E69);border-radius:999px;font-size:0.72rem;font-weight:800;padding:3px 10px;cursor:pointer;font-family:inherit;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                .sg-kb-ghost{position:fixed;z-index:3000;opacity:.92;pointer-events:none;box-shadow:0 14px 30px rgba(15,23,42,.35);transform:rotate(2deg);} .sg-kb-lifted{opacity:.35;} .sg-kb-col.drop{outline:3px dashed var(--sg-teal,#0D6E69);outline-offset:-3px;}
+                body.sg-dragging{overflow:hidden;touch-action:none;} .sg-kb-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+                .sg-tools-sep{font-size:0.68rem;color:#94a3b8;padding:2px 12px 6px;border-bottom:1px solid #eef2f6;margin-bottom:4px;}
+                #sgFab,#sgHdrTodo{display:none;}
+                @media (max-width:768px){
+                    /* 頁首只留計畫名、倒數、待辦數、同步狀態 */
+                    .okr-subtitle-meta-row{display:none !important;} #sgExportWrap,.okr-header-actions .primary-solid,#sgFxPill{display:none !important;}
+                    #sgHdrTodo{display:inline-flex;} #sgHdrTodo.on{background:#FBEFD5;border-color:#F1D9A5;color:#8A5A0E;font-weight:800;}
+                    .okr-header-actions{flex-wrap:nowrap !important;gap:6px;overflow-x:auto;scrollbar-width:none;} .okr-header-actions::-webkit-scrollbar{display:none;}
+                    .plan-status-btn{white-space:nowrap;}
+                    /* 拇指優先：點擊區至少 44px、不依賴 hover */
+                    .view-tab-btn,.okr-action-pill,.n-btn,.day-chip,.expenses-subtab-btn,.sg-kb-more,.sg-tr-more,.sgd-ph button,.bk,.sg-kb-place,.sg-kb-sug{min-height:44px;}
+                    .sg-tr-more{min-width:44px;} .sg-cand-btn,.timeline-event-row .n-btn{opacity:1 !important;}
+                    .okr-nav-add-btn{display:none !important;}
+                    #sgFab{display:flex;position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:900;align-items:center;gap:8px;height:52px;padding:0 18px;border:none;border-radius:999px;background:var(--sg-amber,#D99020);color:#2B1B03;font-weight:800;font-size:0.95rem;box-shadow:0 8px 22px rgba(15,23,42,.3);font-family:inherit;cursor:pointer;}
+                    body.sg-view-logistics #sgFab{display:flex;}
+                    /* 看板：欄位橫滑、下一欄露出一邊 */
+                    .sg-kb-board{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;overflow-x:auto !important;scroll-snap-type:x mandatory !important;-webkit-overflow-scrolling:touch;padding-right:36px;}
+                    .sg-kb-col{flex:0 0 78vw !important;min-width:78vw !important;width:78vw !important;scroll-snap-align:start;}
+                    .sg-kb-col.sg-kb-empty{flex:0 0 46vw !important;min-width:46vw !important;width:46vw !important;}
+                    .sg-kbpop{left:8px;right:8px;width:auto;}
+                    .sg-kbtop{font-size:0.78rem;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgNavApply(); } catch (e) { console.warn(e); }
+        // ===== V4.2.1：費用記帳「分類橫條／核銷狀態」左右分欄、手機金額卡 2 欄、Day 分頁橫滑 =====
+        const __origExpensePostV4210 = sgExpensePost;
+        sgExpensePost = function () {
+            __origExpensePostV4210.apply(this, arguments);
+            const plan = getCurrentPlan(), card = document.querySelector('#sgBudgetTop .sgb-card'); if (!plan || !card) return;
+            let st = card.querySelector('.sgb-stat'); if (st) st.remove();
+            const n = (typeof sgDashHasActual === 'function') ? sgDashHasActual(plan) : 0, b = sgBudgetBreakdown(plan);
+            const bars = card.querySelector('.bars'); if (!bars) return;
+            bars.insertAdjacentHTML('afterend', `<div class="sgb-stat"><div class="l">核銷狀態</div>${n ? `<div class="v2">已有 ${n} 筆實際金額</div><div class="s2">到核銷頁看已付、未付與結餘</div>` : `<div class="v2">尚未開始核銷</div><div class="s2">預估 NT$ ${Math.round(b.grp).toLocaleString()} 全數未付</div>`}<button type="button" class="n-btn n-btn-primary" onclick="switchExpensesSubtab('actual-expenses')">前往核銷記帳 ›</button></div>`);
+        };
+        const __origLogPostV4210 = sgLogisticsPost;
+        sgLogisticsPost = function () {
+            __origLogPostV4210.apply(this, arguments);
+            const strip = document.querySelector('#logisticsKpiGrid .logistics-segmented-strip');
+            if (strip && window.innerWidth <= 768) strip.style.setProperty('grid-template-columns', 'repeat(2, minmax(0, 1fr))', 'important');
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                @media (min-width:769px){ .sgb-card{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 28px;align-items:start;} .sgb-card .hd{grid-column:1/-1;} .sgb-card .bars{grid-column:1;} .sgb-card .sgb-stat{grid-column:2;grid-row:2;} .sgb-card .nt{grid-column:1/-1;} }
+                .sgb-stat{background:var(--c-bg,#F7F3EE);border:1px solid var(--c-line,#E7DFD3);border-radius:12px;padding:14px 16px;} .sgb-stat .l{font-size:0.84rem;color:#64748b;font-weight:600;} .sgb-stat .v2{font-size:1.2rem;font-weight:800;color:var(--c-primary,#0D6E69);margin:4px 0 2px;} .sgb-stat .s2{font-size:0.8rem;color:#64748b;margin-bottom:10px;}
+                #sgStatusBar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;} #sgStatusBar::-webkit-scrollbar{display:none;}
+                @media (max-width:768px){ #dayChipsBar{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:28px;} #dayChipsBar::-webkit-scrollbar{display:none;} #dayChipsBar .day-chip{flex:0 0 auto;white-space:nowrap;} .sgb-stat{margin-top:10px;} }
+            `;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.3.0：依示意圖改版（每日行程簡潔時間軸、頂部深青狀態帶、Day 分頁卡、機票住宿整併頁）＋「下一步／待處理」可縮小 =====
+        // ---------- 頂部深青狀態帶（非總覽分頁）：左＝計畫與摘要，右＝狀態倒數與待辦／同步／匯率 ----------
+        sgStatusBarRender = function () {
+            const nav = document.getElementById('okrMainPillNavbar'); if (!nav) return;
+            let bar = document.getElementById('sgStatusBar');
+            if (!bar) { bar = document.createElement('div'); bar.id = 'sgStatusBar'; nav.insertAdjacentElement('afterend', bar); }
+            const plan = getCurrentPlan(), onOverview = appState.activeView === 'timeline' && !sgDailyMode;
+            if (!plan || onOverview) { bar.style.display = 'none'; return; }
+            const b = sgBudgetBreakdown(plan), prep = sgPrepStats(plan), cd = sgDashCountdown(plan), curr = getPlanCurrency(plan), st = getPlanStatus(plan);
+            const days = (plan.days || []).length, members = Math.max(1, parseInt(plan.memberCount || 1)), todo = prep.total - prep.done;
+            let sync = ''; try { sync = (document.getElementById('cloudSyncStatusBtn') || {}).innerText || ''; } catch (e) {} sync = sync.replace(/\s+/g, ' ').trim().replace(/^☁️\s*/, '');
+            const stl = (typeof sgPlanStLabel === 'function' ? sgPlanStLabel(st.key).replace(/^\S+\s/, '') : '') + (sgStatusCountdownText(plan) ? '・' + sgStatusCountdownText(plan) : '');
+            const short = (cd.range || '').replace(/^\d{4}-/, '').replace(/ – \d{4}-/, ' – ').replace(/-/g, '/');
+            bar.style.display = '';
+            bar.innerHTML = `<div class="l"><b>${escapeHtml((plan.title || '').trim())}<span class="sub">${plan.subtitle ? '・' + escapeHtml(plan.subtitle) : ''}</span></b><span class="m"><span class="d">${escapeHtml(cd.range)}</span><span class="ms">${escapeHtml(short)}</span><span> ・ ${days} 天 ・ ${members} 人</span><span> ・ <i class="amL">全程預估 </i>NT$${Math.round(b.grp).toLocaleString()}</span><span class="mp"> ・ 準備 ${prep.pct}%</span></span></div>
+                <div class="r"><b>${escapeHtml(stl)}</b><span class="m"><button type="button" class="t" onclick="sgToggleTools()" title="展開／收合行前提醒">行前待辦 ${todo}</button> ・ <span class="sy">${escapeHtml(sync || '雲端同步')}</span><span class="rt"> ・ ${escapeHtml(curr.symbol || '')}1≈NT$${curr.rate}</span></span></div>`;
+        };
+        // ---------- 每日行程：依示意圖重畫成簡潔時間軸（原有卡片仍在 DOM 內，操作透過它執行） ----------
+        function sgMinOf(t) { const p = parseTimeString(t); return p.startMinutes < 9999 ? p.startMinutes : null; }
+        function sgTlRowsBuild(plan, day, box) {
+            const evs = day.events || [], rows = [];
+            const items = Array.from(box.querySelectorAll('.day-meals-bar .meals-three-cols .meal-col-item'));
+            const sug = (typeof sgFoodSuggest === 'function') ? sgFoodSuggest(plan) : {};
+            const real = e => e && !sgIsCand(e) && e.type !== 'hotel';
+            const ov = {}; (typeof sgOverlapsOf === 'function' ? sgOverlapsOf(plan) : []).forEach(() => {});
+            let prevEnd = null, prevReal = null;
+            evs.forEach((e, i) => {
+                const p = parseTimeString(e.time), s = p.startMinutes < 9999 ? p.startMinutes : null, en = s === null ? null : (p.hasEnd ? p.endMinutes : s);
+                let conflict = 0; if (real(e) && s !== null && prevEnd !== null && s < prevEnd) conflict = prevEnd - s;
+                if (real(e) && en !== null) { prevEnd = en; prevReal = e; }
+                const next = evs[i + 1], tr = next && next.transit, nextTitle = next ? String(next.title || '').split('(')[0].trim() : '';
+                const parts = [];
+                const cost = Number(e.cost || 0);
+                if (e.type === 'spot') { const sp0 = e.spotGuideId ? sgFindSpotObj(plan, e.spotGuideId) : null; if (cost > 0) parts.push(`門票 ¥${cost}`); else if (sp0 && sp0.ticketCost !== '' && sp0.ticketCost !== undefined && sp0.ticketCost !== null && Number(sp0.ticketCost) === 0) parts.push('免費'); }
+                if (e.type === 'food' && e.mealType) parts.push({ breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '點心' }[e.mealType] || '');
+                if (tr && (tr.minutes || tr.mode) && next && !sgIsCand(next)) { const mi = getTransitModeInfo(tr.mode || 'car'); parts.push(`${mi.label.replace(/・.*/, '')} ${Number(tr.minutes) || 15} 分${nextTitle ? '到' + nextTitle : ''}`); }
+                const note = String(e.notes || '').replace(/\s+/g, ' ').trim(); if (note && parts.length < 3) parts.push(note.slice(0, 28));
+                const free = e.type === 'spot' && !e.spotGuideId && /巡禮|自由|市區景點/.test(e.title || '') && !String(e.notes || '').trim() && !String(e.loc || '').trim();
+                const tags = [];
+                if (conflict) tags.push(`<button type="button" class="tg red sg-cf-tag" onclick="sgCfMenu(event, ${day.dayNum}, ${i})">● 重疊 ${conflict} 分</button>`);
+                const sp = e.spotGuideId ? sgFindSpotObj(plan, e.spotGuideId) : null;
+                if (sp && sp.hasBooking && sp.bookingStatus !== '已完成' && sp.bookingStatus !== '已預約') tags.push('<span class="tg red">需預約</span>');
+                if (sgIsCand(e)) tags.push('<span class="tg gray">候選</span>');
+                rows.push({ key: s === null ? 9999 : s, i, kind: free ? 'free' : (e.type === 'food' ? 'meal' : (e.type === 'spot' ? 'spot' : 'other')), time: s === null ? '' : (p.hasEnd ? `${sgMinToHhmm(s)}–${sgMinToHhmm(en)}` : sgMinToHhmm(s)), title: free ? '自由活動' : e.title, sub: free ? '還沒填實際景點，可點開補上' : parts.filter(Boolean).join(' ・ '), tags, cand: sgIsCand(e) });
+            });
+            const firstStart = rows.filter(r => r.kind !== 'meal' && r.key < 9999).map(r => r.key).sort((a, b) => a - b)[0];
+            const defs = [['breakfast', '早餐', 450], ['lunch', '午餐', 705], ['dinner', '晚餐', 1110], ['snack', '點心', 930]];
+            defs.forEach(([k, label, at]) => {
+                const it = items.find(x => x.textContent.indexOf(label) >= 0);
+                if (!it || evs.some(e => e && e.type === 'food' && e.mealType === k && !sgIsCand(e))) return;
+                const lines = it.innerText.split('\n').map(s => s.trim()).filter(Boolean);
+                const cost = lines.find(s => /[¥$]|NT/.test(s)) || '', note = lines.filter(s => s !== cost && s.indexOf('安排') < 0 && s.indexOf(label) < 0).join(' ');
+                if (k === 'snack' && /[¥$]\s*0\b/.test(cost)) return;
+                let key = at, warn = '';
+                if (k === 'breakfast') { key = firstStart !== undefined ? Math.max(360, Math.floor((firstStart - 15) / 5) * 5) : at; }
+                if (k === 'lunch') {
+                    const busy = evs.filter(real).map(e => [sgMinOf(e.time), (() => { const p = parseTimeString(e.time); return p.hasEnd ? p.endMinutes : p.startMinutes; })()]).filter(x => x[0] !== null);
+                    let ok = false; for (let t = 660; t <= 770; t += 10) { if (!busy.some(([a, b]) => a < t + 40 && b > t)) { ok = true; at = t; break; } }
+                    if (!ok) warn = '午餐時段（11:00–13:30）被行程佔滿'; key = ok ? at : 705;
+                }
+                const sg = Object.keys(sug).find(ix => sug[ix].day === day.dayNum && sug[ix].meal === k);
+                const sgSpot = sg !== undefined ? plan.spotTips[sg] : null;
+                const tags = []; if (warn) tags.push('<span class="tg red">⚠️ 時段衝突</span>');
+                if (sgSpot) tags.push(`<button type="button" class="tg amber" onclick="sgFoodSuggestGo(${sg}, ${day.dayNum}, '${k}')">建議排入</button>`);
+                rows.push({ key, i: -1, kind: 'meal', virt: it, time: sgMinToHhmm(key), title: label, sub: warn || (sgSpot ? `${sgSpot.name}（待安排建議）` : ((note || '自理') + (cost ? ' ・ ' + cost.replace(/\s+/g, ' ').replace(/\s*\(≈.*\)/, '') : ''))), tags, warn: !!warn });
+            });
+            rows.sort((a, b) => a.key - b.key);
+            return rows;
+        }
+        function sgRowMenu(ev, dayNum, i) {
+            const box = document.getElementById('dayCardsContainer');
+            const row = box.querySelector(`.timeline-event-row[data-idx="${i}"]`), tr = row && row.previousElementSibling && row.previousElementSibling.classList.contains('timeline-transit-row') ? row.previousElementSibling : null;
+            const nx = row && row.nextElementSibling && row.nextElementSibling.classList.contains('timeline-transit-row') ? row.nextElementSibling : null;
+            const items = [{ t: '✏️ 編輯', f: () => { const e = getCurrentPlan().days.find(d => d.dayNum === dayNum).events[i]; if (e && e.spotGuideId) sgTlEditViaSpot(dayNum, i); else openEditEventModal(dayNum, i); } }];
+            if (i > 0) items.push({ t: '🚗 交通設定', f: () => openTransitSettingsModal(dayNum, i) });
+            items.push({ t: '＋ 在後面插入', f: () => sgInsertBetween(dayNum, i) });
+            if (nx) Array.from(nx.querySelectorAll('.sg-leave, .timeline-transit-actions button')).forEach(x => { const t = (x.textContent || '').replace(/\s+/g, ' ').trim(); if (/地圖/.test(t) || /離開/.test(t)) items.push({ t: t, f: () => x.click() }); });
+            items.push({ t: '📌 設為候選', f: () => { sgSetCandidate(dayNum, i, true); saveState(); renderAll(); } });
+            items.push({ t: '↑ 上移', f: () => moveDayEvent(dayNum, i, -1) }, { t: '↓ 下移', f: () => moveDayEvent(dayNum, i, 1) });
+            sgPopMenu(ev, items, 200);
+        }
+        function sgDailyRedraw() {
+            const plan = getCurrentPlan(), box = document.getElementById('dayCardsContainer'); if (!plan || !box) return;
+            const day = plan.days.find(d => d.dayNum === appState.activeDayTab); if (!day) return;
+            const card = box.querySelector('.day-card-container'); if (!card) return;
+            card.classList.add('sg-newtl');
+            let host = card.querySelector('#sgTlNew'); if (host) host.remove();
+            const strip = (card.querySelector('.day-subtotals-strip') || {}).innerText || '';
+            const num = re => { const m = strip.replace(/\n/g, ' ').match(re); return m ? Number(m[1].replace(/,/g, '')) : 0; };
+            const meals = num(/餐食小計:\s*¥?\s*([\d,]+)/), trans = num(/交通開銷:\s*¥?\s*([\d,]+)/), tick = num(/景點門票[^:]*:\s*¥?\s*([\d,]+)/), total = num(/每人\s*¥?\s*([\d,]+)/);
+            const sym = getPlanCurrency(plan).symbol || '¥';
+            const rows = sgTlRowsBuild(plan, day, box);
+            const rowHtml = rows.map((r, n) => `<div class="sgt-row ${r.kind}${r.cand ? ' cand' : ''}${r.warn ? ' warn' : ''}" data-i="${r.i}" data-n="${n}"><span class="tm">${escapeHtml(r.time)}</span><span class="dot"></span><div class="bd"><div class="ti">${escapeHtml(String(r.title || '').split('(')[0].trim())}</div>${r.sub ? `<div class="su">${escapeHtml(r.sub)}</div>` : ''}</div><div class="rt">${r.tags.join('')}${r.i >= 0 ? `<button type="button" class="mo" data-k="m${r.i}" aria-label="更多">⋯</button>` : ''}</div></div>`).join('');
+            card.insertAdjacentHTML('afterbegin', `<div id="sgTlNew"><div class="sgt-head"><div class="tt">Day ${day.dayNum}・${escapeHtml(sgDashDayTheme(day))}</div><div class="to">當日 <b>${sym}${total || (meals + trans + tick)}</b>/人<span class="pt">（餐${meals}＋交通${trans}＋門票${tick}）</span></div><button type="button" class="mo2" data-k="dm" aria-label="行程工具">⋯</button></div><div class="sgt-list">${rowHtml || '<div class="sgt-empty">這天還沒有行程，按「＋ 新增行程」開始</div>'}</div></div>`);
+            host = card.querySelector('#sgTlNew');
+            host.querySelectorAll('.sgt-row').forEach(el => {
+                const i = Number(el.dataset.i), r = rows[Number(el.dataset.n)];
+                el.addEventListener('click', ev => {
+                    if (ev.target.closest('button')) return;
+                    if (i >= 0) { const o = box.querySelector(`.timeline-event-row[data-idx="${i}"]`); if (o) o.click(); } else if (r.virt) r.virt.click();
+                });
+                const mo = el.querySelector('.mo'); if (mo) mo.onclick = ev => sgRowMenu(ev, day.dayNum, i);
+            });
+            const dm = host.querySelector('.mo2');
+            dm.onclick = ev => {
+                const src = Array.from(card.querySelectorAll('.day-card-header-actions button, .tl-status-bar button, .timeline-events-list > div:not(.timeline-event-row):not(.timeline-transit-row) > button'));
+                const items = src.map(x => ({ t: (x.textContent || '').replace(/\s+/g, ' ').trim(), f: () => x.click() })).filter(x => x.t);
+                items.push({ t: '📏 依距離重設交通方式', f: () => sgTransitResetPreview() });
+                sgPopMenu(ev, items, 260);
+            };
+        }
+        const __origDailyPostV4300 = sgDailyPost;
+        sgDailyPost = function () {
+            __origDailyPostV4300.apply(this, arguments);
+            try { sgDailyRedraw(); } catch (e) { console.warn('每日行程重畫失敗', e); }
+            // 手機 Day 分頁用 D1…D5 短標籤
+            const mob = window.innerWidth <= 768;
+            document.querySelectorAll('#dayChipsBar .day-chip').forEach(c => {
+                const m = (c.getAttribute('onclick') || '').match(/selectDayTab\((\d+)\)/); if (!m) return;
+                if (!c.dataset.full) c.dataset.full = c.innerHTML;
+                const dot = c.querySelector('.sg-cf-chipdot') ? '<i class="sg-cf-chipdot">●</i>' : '';
+                c.innerHTML = mob ? `D${m[1]}${dot}` : c.dataset.full;
+            });
+        };
+        // ---------- 「下一步／待處理」可縮小 ----------
+        function sgFoldGet(k) { try { const v = localStorage.getItem('sg_fold_' + k); return v === null ? (k === 'log') : v === '1'; } catch (e) { return false; } }
+        function sgFoldToggle(k) { try { localStorage.setItem('sg_fold_' + k, sgFoldGet(k) ? '0' : '1'); } catch (e) {} try { sgDashRender(); } catch (e) {} try { sgLogNewRender(); } catch (e) {} }
+        const __origPhasePostV4300 = sgPhasePost;
+        sgPhasePost = function () {
+            __origPhasePostV4300.apply(this, arguments);
+            const sec = document.querySelector('#sgDash .sgd-next'); if (!sec) return;
+            const h3 = sec.querySelector('h3'), f = sgFoldGet('dash');
+            if (h3 && !h3.querySelector('.sgd-fold')) h3.insertAdjacentHTML('beforeend', `<button type="button" class="sgd-fold" onclick="sgFoldToggle('dash')" title="縮小／展開">${f ? '展開 ▾' : '縮小 ▴'}</button>`);
+            sec.classList.toggle('folded', f);
+        };
+        // ---------- 機票住宿：依示意圖整併成單頁，原本的完整管理畫面收在「完整管理檢視」 ----------
+        function sgLogShort(loc) { return String(loc || '').replace(/\s*\(.*?\)/, '').replace(/^台北/, '').trim() || '—'; }
+        function sgLogDur(s) { const m = String(s || '').match(/(\d+)\s*小時\s*(\d+)?\s*分?/); return m ? `${/直達/.test(s) ? '直飛 ' : ''}${m[1]}h${String(m[2] || '0').padStart(2, '0')}` : String(s || ''); }
+        function sgLogNewRender() {
+            const host = document.getElementById('view-logistics'), plan = getCurrentPlan(); if (!host || !plan) return;
+            let box = document.getElementById('sgLogNew'); if (!box) { box = document.createElement('div'); box.id = 'sgLogNew'; host.insertBefore(box, host.firstChild); }
+            const full = (() => { try { return localStorage.getItem('sg_log_full') === '1'; } catch (e) { return false; } })();
+            ['logisticsKpiGrid', 'sgBookStrip', 'sgLogRemind', 'logisticsSplitGrid'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = full ? '' : 'none'; });
+            const subtab = document.getElementById('logisticsSubtabBtn-all'); const subRow = subtab && subtab.closest('.expenses-subtabs-bar') && subtab.closest('.expenses-subtabs-bar').parentElement;
+            const addWrap = document.getElementById('sgBookAddWrap');
+            if (subRow) { subRow.style.display = full ? '' : 'none'; }
+            const b = sgBudgetBreakdown(plan), R = {}; b.rows.forEach(r => { R[r.k] = r; });
+            const bk = sgDashBookItems(plan), legs = (plan.flights && plan.flights.legs) || [];
+            const flStat = bk.filter(x => /^leg/.test(x.key)), htStat = bk.filter(x => /^hotel/.test(x.key));
+            const st = a => a.length && a.every(x => x.status === 'booked') ? '已訂' : (a.some(x => x.status === 'error') ? '異常' : '待訂');
+            const f = n => 'NT$' + Math.round(n).toLocaleString(), g = k => (R[k] ? R[k].grp : 0), p = k => (R[k] ? R[k].per : 0);
+            const hotels = (plan.hotels && plan.hotels.length) ? plan.hotels : (plan.hotel ? [plan.hotel] : []), h0 = hotels[0] || {};
+            const curr = getPlanCurrency(plan);
+            const cards = [['往返機票', g('flight'), `每人 ${f(p('flight'))}`, st(flStat)], ['住宿飯店', g('hotel'), `每人 ${f(p('hotel'))}${h0.nights ? ' ・ ' + h0.nights + ' 晚' : ''}`, st(htStat)]];
+            if (g('booktrans') > 0) cards.push(['交通票券／接送', g('booktrans'), `每人 ${f(p('booktrans'))}`, '']);
+            if (g('booksvc') > 0) cards.push(['票券／體驗／網卡', g('booksvc'), `每人 ${f(p('booksvc'))}`, '']);
+            cards.push(['行前預訂總計', g('flight') + g('hotel') + g('booktrans') + g('booksvc'), `每人 ${f(p('flight') + p('hotel') + p('booktrans') + p('booksvc'))}`, '']);
+            const kpi = cards.map(c => `<div class="sgl-kpi"><div class="l">${c[0]}</div><div class="v">${f(c[1])}</div><div class="s">${c[2]}${c[3] ? ` ・ <b class="${c[3] === '已訂' ? 'ok' : (c[3] === '異常' ? 'bad' : 'wait')}">${c[3]}</b>` : ''}</div></div>`).join('');
+            const rows = sgDashNextSteps(plan).filter(r => /回程航班|房型|預訂尚未確認|eSIM|待補|日期|需預約/.test(r.text) || r.tag === '待補');
+            const fold = sgFoldGet('log'), nums = '①②③④⑤⑥⑦⑧';
+            const short = t => t.replace(/（.*?）/g, '').replace(/待確認$/, '').slice(0, 22);
+            const nextHtml = rows.length ? `<div class="sgl-next ${fold ? 'folded' : ''}"><div class="hd" onclick="sgFoldToggle('log')"><b>下一步：</b><span class="sum">${rows.map((r, i) => nums[i] + ' ' + escapeHtml(short(r.text))).join('　')}</span><span class="cnt">${rows.length} 件</span><button type="button" class="fd">${fold ? '展開 ▾' : '縮小 ▴'}</button></div>${fold ? '' : '<div class="ls">' + rows.map(r => `<div class="nrow ${r.sev}" onclick="${r.go}"><i></i><span class="tg">${r.tag}</span><span class="tx">${escapeHtml(r.text)}</span><span class="ac">${r.act} ›</span></div>`).join('') + '</div>'}</div>` : '<div class="sgl-next ok"><div class="hd"><b>這頁沒有待處理事項 ✓</b></div></div>';
+            const o = legs.find(l => l.type === 'outbound');
+            let map; try { map = buildPlanDateToDayMap(plan); } catch (e) { map = {}; }
+            const md = y => String(y || '').slice(5).replace('-', '/');
+            const legHtml = legs.map((l, i) => { const it = bk.find(x => x.key === 'leg' + i) || {}; const date = l.type === 'inbound' ? md(map.endYmd) : md(map.startYmd);
+                return `<div class="sgl-leg ${l.type}"><div class="t1"><b>${l.type === 'inbound' ? '回程' : l.type === 'outbound' ? '去程' : '轉機'} ${date}</b><span>${escapeHtml(String(l.flightNo || '').replace(/\s+/g, ' '))}</span></div>
+                    <div class="t2"><div><b>${escapeHtml(l.depTime || '--:--')}</b><small>${escapeHtml(sgLogShort(l.depLoc))}</small></div><div class="mid">${escapeHtml(sgLogDur(l.duration))}</div><div class="r"><b>${escapeHtml(l.arrTime || '--:--')}</b><small>${escapeHtml(sgLogShort(l.arrLoc))}</small></div></div>
+                    ${it.key ? `<button type="button" class="bk ${it.status}" onclick="sgDashCycle('${it.key}'); sgLogNewRender()">${SG_DASH_BK[it.status]}</button>` : ''}</div>`; }).join('');
+            const iss = sgDashFlightIssues(plan);
+            const dirNote = iss.length ? `<div class="sgl-note bad">方向異常：回程與去程同向　<button type="button" class="n-btn" onclick="sgFlightSwap()">一鍵對調</button></div>` : '<div class="sgl-note">方向自動檢查：回程起訖與去程相反才通過 ✓</div>';
+            const bf = { yes: '含早餐', no: '不含早餐' }[h0.breakfast] || '含早餐待確認';
+            const sims = (plan.majorTransports || []).map((m, i) => ({ m, i })).filter(x => x.m && x.m.category === 'sim');
+            const others = (plan.majorTransports || []).filter(m => m && m.category !== 'sim').length;
+            const arch = (plan.hotelsArchive || []).length;
+            const simHtml = sims.map(({ m, i }) => { const k = 'sim' + (m.id || i), it = bk.find(x => x.key === k) || {}; const pre = m.preTrip || (m.useDate && map.startYmd && m.useDate < map.startYmd);
+                return `<div class="sgl-row"><div class="a"><b>${escapeHtml(m.title || 'eSIM')}</b><small class="${it.status === 'booked' ? '' : 'amb'}">${pre ? '出發前啟用' : escapeHtml(m.useDate || '')} ・ ${it.status === 'booked' ? '已購買' : '待購買'}</small></div><button type="button" class="n-btn" onclick="openEditMajorTransportModal(${i})">編輯</button></div>`; }).join('');
+            box.innerHTML = `<div class="sgl-top"><div class="sgl-kpis">${kpi}</div></div>${nextHtml}
+                <div class="sgl-grid"><section class="sgl-card"><div class="hd"><h3>往返機票</h3><button type="button" class="n-btn" onclick="openEditFlightModal()">編輯</button></div>${legHtml || '<div class="sgl-empty">尚未設定機票</div>'}${dirNote}</section>
+                <section class="sgl-card"><div class="hd"><h3>住宿與票券</h3><span id="sgLogAddSlot"></span></div>
+                    <div class="sgl-row"><div class="a"><b>${escapeHtml(h0.name || '尚未設定住宿')}</b><small class="${h0.roomType && h0.breakfast ? '' : 'amb'}">${escapeHtml(h0.roomType || '房型未填')}・${bf}</small></div><button type="button" class="n-btn" onclick="openEditHotelModal(0)">編輯</button></div>
+                    <div class="sgl-row"><div class="a"><b>${h0.nights || (plan.days || []).length - 1} 晚全團</b><small>${f(g('hotel'))}（${curr.symbol}${Math.round(g('hotel') / curr.rate).toLocaleString()}）・每晚 ${f(g('hotel') / Math.max(1, Number(h0.nights) || 1))}</small></div></div>
+                    <div class="sgl-edit"><label>房型<input type="text" value="${escapeHtml(h0.roomType || '')}" placeholder="例：雙床房" onchange="sgDashHotelSet('roomType', this.value.trim())"></label><label>早餐<select onchange="sgDashHotelSet('breakfast', this.value)"><option value="" ${!h0.breakfast ? 'selected' : ''}>待確認</option><option value="yes" ${h0.breakfast === 'yes' ? 'selected' : ''}>含早餐</option><option value="no" ${h0.breakfast === 'no' ? 'selected' : ''}>不含早餐</option></select></label></div>
+                    ${simHtml}
+                    <div class="sgl-row fold" onclick="sgLogFull(true)"><div class="a"><b>其他交通／接送</b><small>${others ? others + ' 筆' : '尚未新增'}（收合）</small></div></div>
+                    <div class="sgl-row fold" onclick="sgLogFull(true)"><div class="a"><b>備選住宿</b><small>${arch} 間（收合）</small></div></div>
+                </section></div>
+                <div class="sgl-foot"><button type="button" class="n-btn" onclick="sgLogFull(${full ? 'false' : 'true'})">${full ? '收起完整管理檢視 ▴' : '完整管理檢視 ▾（封存、票券細項、交通接送清單）'}</button></div>`;
+            const slot = document.getElementById('sgLogAddSlot'); if (slot && addWrap) slot.appendChild(addWrap);
+            addWrap && (addWrap.style.display = '');
+        }
+        function sgLogFull(on) { try { localStorage.setItem('sg_log_full', on ? '1' : '0'); } catch (e) {} sgLogNewRender(); if (on) { const g = document.getElementById('logisticsSplitGrid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+        const __origRenderLogV4300 = renderLogisticsView;
+        renderLogisticsView = function () { const r = __origRenderLogV4300.apply(this, arguments); try { sgLogNewRender(); } catch (e) { console.warn('機票住宿整併失敗', e); } return r; };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                /* 深青狀態帶 */
+                #sgStatusBar{display:flex;justify-content:space-between;align-items:center;gap:6px 20px;background:var(--c-primary,#0D6E69);color:#fff;border:none;border-radius:16px;padding:12px 20px;margin:8px 0 10px;white-space:normal;overflow:visible;}
+                #sgStatusBar .l{display:flex;flex-direction:column;min-width:0;} #sgStatusBar .r{display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex-shrink:0;}
+                #sgStatusBar b{color:#fff;font-size:1.1rem;font-weight:800;} #sgStatusBar .m{font-size:0.8rem;color:rgba(255,255,255,.86);}
+                #sgStatusBar .t{background:rgba(255,255,255,.16);border:none;color:#fff;border-radius:999px;font-size:0.78rem;font-weight:700;padding:1px 10px;cursor:pointer;font-family:inherit;}
+                #sgStatusBar .ms,#sgStatusBar .mp{display:none;}
+                /* Day 分頁：等寬卡片、琥珀選取 */
+                #view-timeline #dayChipsBar.day-filter-chips,#dayChipsBar{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 12px;}
+                #dayChipsBar .day-chip{justify-content:center;text-align:center;font-weight:700;border-radius:12px;background:#fff;border:1px solid var(--c-line,#E7DFD3) !important;position:relative;padding:10px 6px;}
+                #dayChipsBar .day-chip.active{background:var(--c-accent,#D99020) !important;border-color:var(--c-accent,#D99020) !important;color:#2B1B03 !important;}
+                #dayChipsBar .sg-cf-chipdot{position:absolute;top:6px;right:10px;color:#C0392B;} #dayChipsBar .day-chip.active .sg-cf-chipdot{color:#7a1810;}
+                /* 簡潔時間軸 */
+                .day-card-container.sg-newtl > .day-card-header,.day-card-container.sg-newtl > .day-meals-bar,.day-card-container.sg-newtl > .timeline-events-list{display:none !important;}
+                .day-card-container.sg-newtl{padding:6px 4px;}
+                #sgTlNew .sgt-head{display:flex;align-items:baseline;gap:10px;justify-content:space-between;padding:14px 18px 8px;flex-wrap:wrap;} #sgTlNew .tt{font-size:1.3rem;font-weight:800;color:#1F2933;} #sgTlNew .to{color:var(--c-primary,#0D6E69);font-weight:700;font-size:0.95rem;margin-left:auto;} #sgTlNew .to .pt{font-weight:600;} #sgTlNew .mo2{border:1px solid #cbd5e1;background:#fff;border-radius:8px;min-width:36px;height:30px;font-weight:800;cursor:pointer;}
+                .sgt-list{position:relative;padding:4px 14px 12px;} .sgt-list::before{content:'';position:absolute;left:calc(14px + 84px + 11px);top:14px;bottom:20px;width:3px;background:#E7DFD3;border-radius:2px;}
+                .sgt-row{position:relative;display:grid;grid-template-columns:84px 24px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:11px 8px;border-radius:10px;cursor:pointer;} .sgt-row:hover{background:#F7F3EE;}
+                .sgt-row .tm{text-align:right;color:#64748b;font-size:0.84rem;font-variant-numeric:tabular-nums;white-space:nowrap;}
+                .sgt-row .dot{width:16px;height:16px;border-radius:50%;background:var(--c-primary,#0D6E69);justify-self:center;position:relative;z-index:1;border:3px solid #fff;box-sizing:content-box;}
+                .sgt-row.meal .dot{background:var(--c-accent,#D99020);} .sgt-row.free .dot,.sgt-row.other .dot{background:#8A8F8A;} .sgt-row.cand .dot{background:#fff;border:3px dashed #8A8F8A;} .sgt-row.cand .ti{opacity:.6;}
+                .sgt-row .ti{font-size:1.08rem;font-weight:800;color:#1F2933;} .sgt-row .su{font-size:0.84rem;color:#64748b;margin-top:2px;} .sgt-row.warn .su{color:#A93226;font-weight:700;}
+                .sgt-row .rt{display:flex;align-items:center;gap:8px;} .sgt-row .tg{border:none;border-radius:999px;font-size:0.78rem;font-weight:800;padding:4px 12px;font-family:inherit;white-space:nowrap;} .tg.red{background:#FBE5E2;color:#A93226;cursor:pointer;} .tg.amber{background:#FBEFD5;color:#8A5A0E;cursor:pointer;} .tg.gray{background:#EEE;color:#666;}
+                .sgt-row .mo{border:none;background:transparent;font-weight:800;font-size:1.1rem;color:#64748b;min-width:34px;height:34px;cursor:pointer;border-radius:8px;} .sgt-row .mo:hover{background:#eee;}
+                .sgt-empty{padding:26px;text-align:center;color:#94a3b8;}
+                /* 機票住宿整併頁 */
+                #sgLogNew .sgl-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px;}
+                .sgl-kpi{background:#fff;border:1px solid var(--c-line,#E7DFD3);border-radius:14px;padding:12px 16px;min-width:0;} .sgl-kpi .l{font-size:0.84rem;color:#64748b;} .sgl-kpi .v{font-size:1.65rem;font-weight:800;color:var(--c-primary,#0D6E69);font-variant-numeric:tabular-nums;white-space:nowrap;} .sgl-kpi .s{font-size:0.82rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                .sgl-kpi b.wait{color:var(--c-accent,#D99020);} .sgl-kpi b.ok{color:var(--c-ok,#2E8B57);} .sgl-kpi b.bad{color:#C0392B;}
+                .sgl-next{background:#FBF3DF;border:1px solid #F1D9A5;border-radius:12px;margin-bottom:12px;} .sgl-next .hd{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;} .sgl-next .hd b{color:#7A4F0C;white-space:nowrap;} .sgl-next .sum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#3f3a2e;} .sgl-next .cnt{font-size:0.78rem;font-weight:800;background:#fff;border-radius:999px;padding:1px 9px;color:#8A5A0E;white-space:nowrap;} .sgl-next .fd{border:none;background:transparent;color:#7A4F0C;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;} .sgl-next .ls{padding:0 16px 8px;} .sgl-next.ok{background:#E3F3EA;border-color:#BFE3CE;} .sgl-next.ok .hd b{color:#1E6B43;}
+                .sgl-next:not(.folded) .sum{display:none;}
+                .sgl-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;}
+                .sgl-card{background:#fff;border:1px solid var(--c-line,#E7DFD3);border-radius:14px;padding:14px 18px;min-width:0;} .sgl-card .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;} .sgl-card h3{margin:0;font-size:1.1rem;font-weight:800;color:#1F2933;}
+                .sgl-leg{background:var(--c-primary-l,#E3F1F0);border-radius:12px;padding:10px 16px;margin-bottom:10px;position:relative;} .sgl-leg .t1{display:flex;justify-content:space-between;font-size:0.9rem;color:var(--c-primary,#0D6E69);} .sgl-leg .t1 span{font-weight:800;color:#1F2933;}
+                .sgl-leg .t2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:4px;} .sgl-leg .t2 b{font-size:1.6rem;font-weight:800;color:#1F2933;font-variant-numeric:tabular-nums;display:block;} .sgl-leg .t2 small{color:#64748b;font-size:0.8rem;} .sgl-leg .t2 .mid{color:#64748b;font-size:0.84rem;white-space:nowrap;} .sgl-leg .t2 .r{text-align:right;}
+                .sgl-leg .bk{position:absolute;right:12px;bottom:8px;font-size:0.72rem;padding:0 10px;min-height:22px;}
+                .sgl-note{font-size:0.82rem;color:#64748b;margin-top:6px;} .sgl-note.bad{color:#A93226;font-weight:700;}
+                .sgl-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F1ECE4;} .sgl-row .a b{display:block;font-size:1rem;color:#1F2933;} .sgl-row .a small{color:#64748b;font-size:0.82rem;} .sgl-row .a small.amb{color:#8A5A0E;font-weight:700;} .sgl-row.fold{cursor:pointer;opacity:.78;}
+                .sgl-edit{display:flex;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #F1ECE4;} .sgl-edit label{font-size:0.8rem;color:#64748b;display:flex;align-items:center;gap:6px;} .sgl-edit input,.sgl-edit select{padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:0.86rem;min-width:0;}
+                .sgl-foot{margin-top:12px;text-align:center;} .sgl-empty{padding:16px;color:#94a3b8;text-align:center;}
+                /* 總覽「下一步」可縮小 */
+                .sgd-fold{float:right;border:none;background:#F1ECE4;border-radius:999px;font-size:0.76rem;font-weight:700;padding:2px 12px;cursor:pointer;font-family:inherit;color:#475569;}
+                .sgd-next.folded > :not(h3){display:none !important;}
+                @media (max-width:768px){
+                    #sgStatusBar{padding:12px 16px;border-radius:18px;margin:6px 0 8px;align-items:flex-start;} #sgStatusBar b{font-size:1.05rem;} #sgStatusBar .m{font-size:0.74rem;white-space:nowrap;} #sgStatusBar .m .ms{display:inline;} #sgStatusBar .m .d,#sgStatusBar .l .sub,#sgStatusBar .amL{display:none;} #sgTlNew .sgt-head{position:relative;padding-right:56px;} #sgTlNew .mo2{position:absolute;top:12px;right:10px;} #sgStatusBar .rt,#sgStatusBar .mp{display:none;} #sgStatusBar .l b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                    #view-timeline #dayChipsBar.day-filter-chips,#dayChipsBar{grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:6px;padding-right:0;overflow:visible;} #dayChipsBar .day-chip{padding:10px 0;font-size:0.95rem;} #dayChipsBar .sg-daytools,#dayChipsBar .day-chip[onclick*="addNewDayToPlan"]{display:none;}
+                    #sgTlNew .tt{font-size:1.1rem;} #sgTlNew .to{margin-left:0;font-size:0.88rem;width:100%;}
+                    .sgt-list{padding:4px 6px 12px;} .sgt-list::before{left:calc(6px + 50px + 8px + 9px);} .sgt-row{grid-template-columns:50px 20px minmax(0,1fr) auto;gap:0 8px;padding:12px 4px;} .sgt-row .tm{font-size:0.78rem;white-space:normal;line-height:1.2;} .sgt-row .ti{font-size:1.02rem;}
+                    .sgt-row .tg{padding:3px 9px;font-size:0.74rem;}
+                    .sgl-grid{grid-template-columns:1fr;} .sgl-kpis{grid-template-columns:repeat(2,minmax(0,1fr)) !important;} .sgl-kpi .v{font-size:1.3rem;} .sgl-next .sum{display:none;} .sgl-next .hd{flex-wrap:wrap;} .sgl-leg .t2 b{font-size:1.35rem;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgNavApply(); if (appState.activeView === 'logistics') sgLogNewRender(); } catch (e) { console.warn(e); }
+        // ===== V4.4.0：維持原本頁首、行程列資訊加回（類別／停留／鎖定時間／回飯店）、機票住宿回到原本呈現、分頁改名「行前預訂」、手機總覽縮成重點 =====
+        // ---------- 頁首維持原本：拿掉深青狀態帶 ----------
+        sgStatusBarRender = function () { const b = document.getElementById('sgStatusBar'); if (b) b.style.display = 'none'; };
+        // ---------- 每日行程：資訊補回（類別、停留多久、狀態、固定時間、回飯店休息） ----------
+        function sgTlEnrich() {
+            const plan = getCurrentPlan(), box = document.getElementById('dayCardsContainer'), host = document.getElementById('sgTlNew'); if (!plan || !box || !host) return;
+            const day = plan.days.find(d => d.dayNum === appState.activeDayTab); if (!day) return;
+            host.querySelectorAll('.sgt-row').forEach(r => {
+                const i = Number(r.dataset.i), bd = r.querySelector('.bd'); if (!bd || bd.querySelector('.ch')) return;
+                const ch = document.createElement('div'); ch.className = 'ch';
+                if (i >= 0) {
+                    const o = box.querySelector(`.timeline-event-row[data-idx="${i}"]`), e = day.events[i];
+                    if (o) ['.event-cat-badge', '.timeline-duration-badge', '.tl-status-chip'].forEach(s => { const x = o.querySelector(s); if (x) { const c = x.cloneNode(true); c.classList.add('sgc'); ch.appendChild(c); } });
+                    if (e && e.locked) { r.classList.add('locked'); const lk = document.createElement('button'); lk.type = 'button'; lk.className = 'sgc sg-lockchip'; lk.title = '時間已固定，不會被前後行程順延；點一下解除'; lk.textContent = '🔒 固定 ' + (e.lockedTime || '').split(' - ')[0]; lk.onclick = ev => { ev.stopPropagation(); sgToggleManualLock(day.dayNum, i); }; ch.appendChild(lk); }
+                } else {
+                    const c = document.createElement('span'); c.className = 'sgc event-cat-badge event-cat-food'; c.textContent = '🍽️ 餐食'; ch.appendChild(c);
+                }
+                bd.querySelector('.ti').insertAdjacentElement('afterend', ch);
+            });
+            // 回飯店休息：沿用原本「今晚住宿」資訊（預計抵達、交通方式與時間）
+            const list = host.querySelector('.sgt-list'), lodge = box.querySelector('.sg-lodge');
+            if (list && lodge && !list.querySelector('.sgt-lodge')) { const w = document.createElement('div'); w.className = 'sgt-lodge'; w.appendChild(lodge.cloneNode(true)); list.appendChild(w); }
+            // 標題列：行前待辦徽章
+            const head = host.querySelector('.sgt-head');
+            if (head && !head.querySelector('.sgt-todo')) { const p = sgPrepStats(plan), n = p.total - p.done; const b = document.createElement('button'); b.type = 'button'; b.className = 'sgt-todo' + (n ? ' on' : ''); b.textContent = '行前待辦 ' + n; b.title = '展開／收合行前提醒'; b.onclick = () => sgToggleTools(); head.insertBefore(b, head.querySelector('.mo2')); }
+        }
+        const __origDailyRedrawV4400 = sgDailyRedraw;
+        sgDailyRedraw = function () { __origDailyRedrawV4400.apply(this, arguments); try { sgTlEnrich(); } catch (e) { console.warn(e); } };
+        sgRowMenu = function (ev, dayNum, i) {
+            const box = document.getElementById('dayCardsContainer');
+            const row = box.querySelector(`.timeline-event-row[data-idx="${i}"]`);
+            const nx = row && row.nextElementSibling && row.nextElementSibling.classList.contains('timeline-transit-row') ? row.nextElementSibling : null;
+            const plan = getCurrentPlan(), e = plan.days.find(d => d.dayNum === dayNum).events[i];
+            const items = [{ t: '✏️ 編輯', f: () => { if (e && e.spotGuideId) sgTlEditViaSpot(dayNum, i); else openEditEventModal(dayNum, i); } },
+                { t: e && e.locked ? '🔓 解除固定時間' : '🔒 固定這個行程的時間', s: e && e.locked ? '解除後會跟著前後行程順延' : '固定後不會被順延或重排', f: () => sgToggleManualLock(dayNum, i) },
+                { t: '⏱ 修改停留時間', f: () => openEditStayDurationModal(dayNum, i) }];
+            if (i > 0) items.push({ t: '🚗 交通設定', f: () => openTransitSettingsModal(dayNum, i) });
+            items.push({ t: '＋ 在後面插入', f: () => sgInsertBetween(dayNum, i) });
+            if (nx) Array.from(nx.querySelectorAll('.sg-leave, .timeline-transit-actions button')).forEach(x => { const t = (x.textContent || '').replace(/\s+/g, ' ').trim(); if (/地圖|離開/.test(t)) items.push({ t: t, f: () => x.click() }); });
+            items.push({ t: '📌 設為候選', f: () => { sgSetCandidate(dayNum, i, true); saveState(); renderAll(); } }, { t: '↑ 上移', f: () => moveDayEvent(dayNum, i, -1) }, { t: '↓ 下移', f: () => moveDayEvent(dayNum, i, 1) });
+            sgPopMenu(ev, items, 232);
+        };
+        // ---------- 機票住宿：回到原本的呈現（含航空公司），只保留可縮小的「下一步」 ----------
+        sgLogNewRender = function () {
+            const nb = document.getElementById('sgLogNew'); if (nb) nb.remove();
+            ['logisticsKpiGrid', 'sgBookStrip', 'logisticsSplitGrid'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
+            const subtab = document.getElementById('logisticsSubtabBtn-all'), bar = subtab && subtab.closest('.expenses-subtabs-bar'); if (bar && bar.parentElement) bar.parentElement.style.display = '';
+            const plan = getCurrentPlan(), rem = document.getElementById('sgLogRemind'); if (!plan || !rem) return;
+            const rows = sgDashNextSteps(plan).filter(r => /回程航班|房型|預訂尚未確認|eSIM|待補|日期|需預約/.test(r.text) || r.tag === '待補');
+            const fold = sgFoldGet('log'), nums = '①②③④⑤⑥⑦⑧', short = t => t.replace(/（.*?）/g, '').slice(0, 20);
+            rem.className = 'sgl-next' + (fold ? ' folded' : ''); rem.style.display = '';
+            rem.innerHTML = rows.length ? `<div class="hd" onclick="sgFoldToggle('log')"><b>下一步：</b><span class="sum">${rows.map((r, i) => nums[i] + ' ' + escapeHtml(short(r.text))).join('　')}</span><span class="cnt">${rows.length} 件</span><button type="button" class="fd">${fold ? '展開 ▾' : '縮小 ▴'}</button></div>${fold ? '' : '<div class="ls">' + rows.map(r => `<div class="nrow ${r.sev}" onclick="${r.go}"><i></i><span class="tg">${r.tag}</span><span class="tx">${escapeHtml(r.text)}</span><span class="ac">${r.act} ›</span></div>`).join('') + '</div>'}` : '<div class="hd"><b>這頁沒有待處理事項 ✓</b></div>';
+            if (!rows.length) rem.classList.add('ok');
+        };
+        // ---------- 分頁改名：行前預訂（機票、住宿、交通、票券） ----------
+        function sgNavRename() {
+            const b = document.getElementById('tabBtn-logistics'); if (!b) return;
+            const f = b.querySelector('.tb-full'), s = b.querySelector('.tb-short');
+            if (f && f.textContent.trim() !== '行前預訂') f.textContent = ' 行前預訂'; if (s && s.textContent.trim() !== '預訂') s.textContent = '預訂';
+            b.title = '機票、住宿、交通接送、票券與網卡';
+        }
+        const __origNavApplyV4400 = sgNavApply;
+        sgNavApply = function () { __origNavApplyV4400.apply(this, arguments); try { sgNavRename(); } catch (e) {} };
+        // ---------- 手機總覽：主要呈現「每日行程」與「機票住宿」，其餘縮成最小化 ----------
+        function sgMGet(k) { try { return localStorage.getItem('sg_m_' + k) === '1'; } catch (e) { return false; } }
+        function sgMToggle(k) { try { localStorage.setItem('sg_m_' + k, sgMGet(k) ? '0' : '1'); } catch (e) {} sgDashMobileFold(); }
+        function sgDashMobileFold() {
+            const dash = document.getElementById('sgDash'); if (!dash) return;
+            const mob = window.innerWidth <= 768;
+            dash.classList.toggle('sgd-mob', mob);
+            dash.querySelectorAll('.sgd-mh').forEach(x => x.remove());
+            ['kpi', 'next', 'chart'].forEach(k => { const el = k === 'kpi' ? dash.querySelector('.sgd-kpis') : dash.querySelector('.sgd-' + k); if (el) el.classList.remove('mfold'); });
+            if (!mob) return;
+            const open = k => sgMGet(k);
+            const kp = dash.querySelector('.sgd-kpis');
+            if (kp) {
+                const g = (dash.querySelector('.sgd-kpi .v') || {}).textContent || '';
+                kp.insertAdjacentHTML('beforebegin', `<div class="sgd-mh" onclick="sgMToggle('kpi')"><b>數字摘要</b><span>${escapeHtml(g)}・核銷・準備・預訂</span><i>${open('kpi') ? '▴' : '▾'}</i></div>`);
+                kp.classList.toggle('mfold', !open('kpi'));
+            }
+            [['next', '.sgd-next'], ['chart', '.sgd-chart']].forEach(([k, sel]) => {
+                const s = dash.querySelector(sel); if (!s) return; s.classList.toggle('mfold', !open(k));
+                const h = s.querySelector('h3'); if (h && !h.dataset.mf) { h.dataset.mf = '1'; h.addEventListener('click', e => { if (e.target.closest('button')) return; sgMToggle(k); }); }
+            });
+        }
+        const __origDashRenderV4400 = sgDashRender;
+        sgDashRender = function () { const r = __origDashRenderV4400.apply(this, arguments); try { sgDashMobileFold(); } catch (e) { console.warn(e); } return r; };
+        window.addEventListener('resize', () => { try { sgDashMobileFold(); } catch (e) {} });
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgStatusBar{display:none !important;}
+                .sgt-row .bd{min-width:0;} .sgt-row .ch{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:3px;align-items:center;} .sgt-row .ch .sgc{font-size:0.72rem !important;margin:0 !important;}
+                .sgt-row .ch .tl-status-chip{cursor:pointer;} .sg-lockchip{border:1px solid #fcd34d;background:#fffbeb;color:#92400e;border-radius:999px;font-weight:800;padding:0 9px;cursor:pointer;font-family:inherit;min-height:22px;}
+                .sgt-row.locked{box-shadow:inset 4px 0 0 #f59e0b;}
+                .sgt-todo{border:1px solid #cbd5e1;background:#fff;border-radius:999px;font-size:0.8rem;font-weight:700;padding:3px 12px;cursor:pointer;font-family:inherit;color:#475569;} .sgt-todo.on{background:#FBEFD5;border-color:#F1D9A5;color:#8A5A0E;}
+                .sgt-lodge{padding:8px 8px 4px 108px;} .sgt-lodge .sg-lodge{margin:0;}
+                @media (max-width:768px){
+                    .sgt-lodge{padding:8px 4px 4px 4px;} .sgt-todo{margin-left:auto;}
+                    #sgDash.sgd-mob{display:flex;flex-direction:column;}
+                    #sgDash.sgd-mob .sgd-head{order:1;} #sgDash.sgd-mob .sgd-days{order:2;} #sgDash.sgd-mob .sgd-sum{order:3;} #sgDash.sgd-mob .sgd-mh{order:4;} #sgDash.sgd-mob .sgd-kpis{order:5;} #sgDash.sgd-mob .sgd-next{order:6;} #sgDash.sgd-mob .sgd-chart{order:7;}
+                    .sgd-mh{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--c-line,#E7DFD3);border-radius:14px;padding:12px 14px;margin-bottom:12px;cursor:pointer;min-height:44px;} .sgd-mh b{white-space:nowrap;} .sgd-mh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#64748b;font-size:0.82rem;} .sgd-mh i{font-style:normal;color:#94a3b8;}
+                    .sgd-kpis.mfold{display:none !important;}
+                    .sgd-grid section.mfold > :not(h3){display:none !important;} .sgd-grid section.mfold h3{margin:0;} .sgd-grid .sgd-next h3,.sgd-grid .sgd-chart h3{cursor:pointer;min-height:24px;display:flex;align-items:center;gap:6px;} .sgd-grid .sgd-next h3::after,.sgd-grid .sgd-chart h3::after{content:'▾';margin-left:auto;color:#94a3b8;font-size:0.85rem;} .sgd-grid .sgd-next:not(.mfold) h3::after,.sgd-grid .sgd-chart:not(.mfold) h3::after{content:'▴';} .sgd-fold{display:none;}
+                    .sgd-grid section.mfold{padding:12px 14px;}
+                    .sgd-head{padding:10px 14px;} .sgd-head .su{display:none;}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
+        try { sgNavApply(); sgDashMobileFold(); } catch (e) { console.warn(e); }
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
@@ -26334,17 +27677,18 @@ const firebaseConfig = {
 
             // 全程旅行總估算 vs 總實付（全團，含機票 + 包車接送大項 + 飯店 + 每日開銷）
             const grandEstGroupLocal = flEstGroup + mtEstGroup + htEstGroup + totalEstMealsGroupLocal + totalEstTransGroupLocal + totalEstSpotGroupLocal + totalEstExtraGroupLocal;
-            const grandEstGroupTwd = Math.round(grandEstGroupLocal * curr.rate);
+            const grandEstGroupTwd = (typeof sgBudgetBreakdown === 'function') ? Math.round(sgBudgetBreakdown(plan).grp) : Math.round(grandEstGroupLocal * curr.rate);
             const grandEstPersonTwd = Math.round(grandEstGroupTwd / m);
 
             const grandActGroupLocal = flActGroup + mtActGroup + htActGroup + totalActMealsGroupLocal + totalActTransGroupLocal + totalActSpotGroupLocal + totalActExtraGroupLocal;
-            const grandActGroupTwd = Math.round(grandActGroupLocal * curr.rate);
+            const grandActGroupTwd = grandEstGroupTwd + Math.round((grandActGroupLocal - grandEstGroupLocal) * curr.rate);
+            const sgNoAct = (typeof sgDashHasActual === 'function') && sgDashHasActual(plan) === 0;
             const grandActPersonTwd = Math.round(grandActGroupTwd / m);
 
             // 結餘或超支分析
             const diffGroupLocal = grandEstGroupLocal - grandActGroupLocal;
             const diffGroupTwd = grandEstGroupTwd - grandActGroupTwd;
-            const isSaved = diffGroupLocal >= 0;
+            const isSaved = diffGroupTwd >= 0;
 
             // 已支付與待付款金額
             let grandPaidGroupLocal = totalPaidCategoryGroupLocal;
@@ -26400,7 +27744,7 @@ const firebaseConfig = {
                                 <span style="font-size:0.72rem; background:#ffffff; padding:1px 6px; border-radius:999px; color:#166534;">🧾 發票 ${totalAllReceiptsCount} 張</span>
                             </div>
                             <div style="font-size:1.45rem; font-weight:800; color:#166534; margin:6px 0 2px;">
-                                NT$ ${grandActGroupTwd.toLocaleString()}
+                                ${sgNoAct ? '尚未填寫' : 'NT$ ' + grandActGroupTwd.toLocaleString()}
                             </div>
                             <div style="font-size:0.78rem; color:#15803d;">
                                 每人平均 ≈ <strong>NT$ ${grandActPersonTwd.toLocaleString()}</strong> ｜ 全團 ${curr.symbol} ${grandActGroupLocal.toLocaleString()}
@@ -26426,7 +27770,7 @@ const firebaseConfig = {
                                 <i class="fa-solid ${isSaved ? 'fa-piggy-bank' : 'fa-triangle-exclamation'}"></i> 總體收支差額對比
                             </div>
                             <div style="font-size:1.45rem; font-weight:800; color:${isSaved ? '#1e40af' : '#991b1b'}; margin:6px 0 2px;">
-                                ${isSaved ? `🎉 結餘 NT$ ${diffGroupTwd.toLocaleString()}` : `⚠️ 超支 NT$ ${Math.abs(diffGroupTwd).toLocaleString()}`}
+                                ${sgNoAct ? '結餘：尚未填寫實際金額' : (isSaved ? `🎉 結餘 NT$ ${diffGroupTwd.toLocaleString()}` : `⚠️ 結餘 −NT$ ${Math.abs(diffGroupTwd).toLocaleString()}（超支）`)}
                             </div>
                             <div style="font-size:0.78rem; color:${isSaved ? '#2563eb' : '#dc2626'};">
                                 ${isSaved ? `比原預算節省 ${curr.symbol} ${diffGroupLocal.toLocaleString()} (每人省 NT$ ${Math.round(diffGroupTwd / m).toLocaleString()})` : `超出原預算 ${curr.symbol} ${Math.abs(diffGroupLocal).toLocaleString()} (每人多 NT$ ${Math.round(Math.abs(diffGroupTwd) / m).toLocaleString()})`}
