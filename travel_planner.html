@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.6</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.6.7</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27132,6 +27132,67 @@ const firebaseConfig = {
                 .sgi-ft > div{display:flex;gap:8px;} .sgi-ft .danger{border:0;background:transparent;color:#dc2626;font-weight:700;font-size:.82rem;cursor:pointer;min-height:44px;text-align:left;}
                 .sgi-ft .n-btn{border-radius:14px;min-height:44px;padding:0 16px;} .sgi-ft .n-btn-primary{background:var(--c-primary,#0D6E69) !important;border-color:var(--c-primary,#0D6E69) !important;color:#fff !important;font-weight:800;} .sgi-ft .n-btn-primary:disabled{opacity:.45;cursor:not-allowed;}
                 @media (max-width:768px){ .sgi-back{align-items:flex-end;padding:0;} .sgi-box{border-radius:22px 22px 0 0;max-height:92dvh;} .sgi-ft{flex-direction:column;align-items:stretch;} .sgi-ft > div{width:100%;} .sgi-ft > div .n-btn{flex:1;} }`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.6.7：每日行程餐食列可點擊編輯、手機「今晚住宿」卡不再蓋住時間軸
+        (function () {
+            const inDay = () => appState.activeDayTab;
+            // 1) 點餐食節點（早／午／晚／點心）→ 開啟「當日預算與安排」的餐食編輯
+            function openMeals() { try { openEditDayMetaModal(inDay(), 'meals'); } catch (e) { console.warn(e); } }
+            document.addEventListener('click', function (e) {
+                const row = e.target.closest && e.target.closest('#sgTlNew .sgt-row.meal');
+                if (!row || row.dataset.i !== '-1') return;
+                if (e.target.closest('button:not(.sg-mealedit)')) return;
+                e.stopImmediatePropagation(); e.preventDefault();
+                openMeals();
+            }, true);
+            // 2) 餐食節點加明顯的「編輯」按鈕
+            const __redrawV4670 = sgDailyRedraw;
+            sgDailyRedraw = function () {
+                const r = __redrawV4670.apply(this, arguments);
+                try {
+                    document.querySelectorAll('#sgTlNew .sgt-row.meal[data-i="-1"]').forEach(row => {
+                        if (row.querySelector('.sg-mealedit')) return;
+                        const b = document.createElement('button');
+                        b.type = 'button'; b.className = 'sg-mealedit'; b.textContent = '編輯'; b.title = '編輯當日餐食安排與費用';
+                        (row.querySelector('.bd') || row).appendChild(b);
+                    });
+                    // 手機：今晚住宿卡對齊時間軸內容欄
+                    const lodge = document.querySelector('#sgTlNew .sgt-lodge');
+                    const bd = document.querySelector('#sgTlNew .sgt-row .bd');
+                    if (lodge) {
+                        if (window.innerWidth <= 768 && bd) {
+                            lodge.style.paddingLeft = '0px';
+                            const d = bd.getBoundingClientRect().left - lodge.getBoundingClientRect().left;
+                            lodge.style.paddingLeft = Math.max(0, Math.round(d)) + 'px';
+                        } else lodge.style.paddingLeft = '';
+                    }
+                } catch (e) { console.warn(e); }
+                return r;
+            };
+            // 3) 第一個行程在中午之後（例如下午的班機）時，不硬排「早餐」
+            const __rowsV4670 = sgTlRowsBuild;
+            sgTlRowsBuild = function () {
+                const rows = __rowsV4670.apply(this, arguments);
+                const firstOther = rows.filter(r => r.kind !== 'meal' && r.key < 9999).map(r => r.key).sort((a, b) => a - b)[0];
+                if (firstOther !== undefined && firstOther >= 660) return rows.filter(r => !(r.i === -1 && r.title === '早餐'));
+                return rows;
+            };
+            window.addEventListener('resize', () => { try { if (document.getElementById('sgTlNew')) sgDailyRedraw(); } catch (e) { } });
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgTlNew .sgt-row.meal[data-i="-1"]{cursor:pointer;position:relative;}
+                #sgTlNew .sgt-row.meal[data-i="-1"] .bd{position:relative;padding-right:72px;}
+                #sgTlNew .sg-mealedit{position:absolute;right:0;top:2px;margin:0;border:1px solid var(--c-line,#E7DFD3);background:#fff;color:var(--c-primary,#0D6E69);font-weight:800;font-size:.8rem;border-radius:999px;padding:0 14px;min-height:36px;cursor:pointer;flex:0 0 auto;}
+                #sgTlNew .sg-mealedit:hover{background:#E6F2F1;}
+                @media (max-width:768px){
+                    #sgTlNew .sgt-lodge{padding-right:0 !important;}
+                    #sgTlNew .sgt-lodge .sg-lodge{position:relative;z-index:1;background:#fff7ed;}
+                    #sgTlNew .sg-lodge-top{flex-wrap:wrap;row-gap:6px;}
+                    #sgTlNew .sg-lodge-top > span[style*="margin-left:auto"]{gap:8px !important;}
+                    #sgTlNew .sg-lodge .sg-icon-btn{position:static !important;width:40px !important;min-width:40px;height:40px !important;display:inline-flex;align-items:center;justify-content:center;margin:0 !important;}
+                    #sgTlNew .sg-mealedit{min-height:40px;}
+                }`;
             document.head.appendChild(st);
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
