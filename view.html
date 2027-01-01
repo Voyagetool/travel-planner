@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>旅遊手冊（唯讀）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  :root{--primary:#0D6E69;--bg:#F8F4EE;--line:#E7DFD3;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:#1f2937;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.5;}
+  header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  header h1{margin:0;font-size:1.05rem;font-weight:800;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  header small{display:block;font-size:.74rem;color:#6b7280;font-weight:500;}
+  .tabs{display:inline-flex;background:#F7F3EE;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;}
+  .tabs button{border:0;background:transparent;border-radius:999px;min-height:36px;padding:0 14px;font-weight:800;font-size:.84rem;color:#6b7280;cursor:pointer;font-family:inherit;}
+  .tabs button.on{background:var(--primary);color:#fff;}
+  .pbtn{border:1px solid var(--line);background:#fff;border-radius:999px;min-height:36px;padding:0 14px;font-weight:700;font-size:.82rem;color:#4b5563;cursor:pointer;font-family:inherit;}
+  .badge{font-size:.72rem;font-weight:800;color:#92400E;background:#FEF3DC;border-radius:999px;padding:3px 10px;}
+  main{max-width:980px;margin:0 auto;padding:12px 8px 40px;}
+  iframe{width:100%;border:0;background:transparent;display:block;min-height:60vh;}
+  .msg{max-width:520px;margin:18vh auto 0;text-align:center;padding:0 24px;color:#4b5563;}
+  .msg b{display:block;font-size:1.1rem;color:#1f2937;margin-bottom:6px;}
+  footer{text-align:center;color:#9ca3af;font-size:.72rem;padding:0 0 24px;}
+  @media print{header,footer{display:none !important;} main{padding:0;max-width:none;}}
+</style>
+</head>
+<body>
+<header id="hd" hidden>
+  <h1 id="ttl">旅遊手冊<small id="sub"></small></h1>
+  <span class="badge">唯讀</span>
+  <div class="tabs" id="tabs"><button type="button" data-m="family" class="on">家人精華版</button><button type="button" data-m="full">完整版</button></div>
+  <button type="button" class="pbtn" id="pbtn">列印／存成 PDF</button>
+</header>
+<main id="main"><div class="msg"><b>載入手冊中…</b>請稍候</div></main>
+<footer>唯讀分享頁面 ‧ 只能查看，不能修改行程 ‧ V4.7.3</footer>
+<script>
+(function () {
+  // 公開的 Firebase 專案設定（與主程式相同）。這個頁面只會「讀取」一份分享快照，不會寫入任何資料。
+  var CFG = { apiKey: "AIzaSyBqKgK7zKjy4-t7dPeOFYp8jwmMMRXO95g", authDomain: "travel-plan-7f507.firebaseapp.com", projectId: "travel-plan-7f507", storageBucket: "travel-plan-7f507.firebasestorage.app", messagingSenderId: "940410528659", appId: "1:940410528659:web:d210557f29b0f180fb3e66" };
+  var main = document.getElementById('main'), hd = document.getElementById('hd'), data = null, mode = 'family';
+  function msg(t, s) { main.innerHTML = '<div class="msg"><b></b><span></span></div>'; main.querySelector('b').textContent = t; main.querySelector('span').textContent = s || ''; hd.hidden = true; }
+  function render() {
+    var compact = window.innerWidth < 820;
+    var html = mode === 'full' ? data.full : data.family;
+    var doc = '<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">' +
+      '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">' +
+      '<style>body{margin:0;background:#F8F4EE;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#1f2937;}</style>' +
+      '<style>' + String(data.css || '') + '</style></head><body><div class="pdf-booklet-container booklet-mode-' + (compact ? 'compact' : 'paged') + '">' + String(html || '') + '</div></body></html>';
+    var old = main.querySelector('iframe'); if (old) old.remove(); main.innerHTML = '';
+    // 沙盒：不執行任何指令碼、不能存取本站資料，避免快照內容被竄改時影響安全
+    var f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('title', '手冊內容'); f.srcdoc = doc;
+    f.onload = function () { try { var h = f.contentDocument.documentElement.scrollHeight; f.style.height = (h + 20) + 'px'; setTimeout(function () { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch (e) {} }, 800); } catch (e) {} };
+    main.appendChild(f);
+  }
+  function start() {
+    var id = new URLSearchParams(location.search).get('id');
+    if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) { msg('連結不正確', '請向分享的人重新索取連結或 QR code'); return; }
+    if (!window.firebase || !firebase.firestore) { msg('無法連線', '請確認網路後重新整理'); return; }
+    try {
+      var app = firebase.apps && firebase.apps.length ? firebase.apps[0] : firebase.initializeApp(CFG);
+      firebase.firestore().collection('travel_shares').doc(id).get().then(function (d) {
+        if (!d.exists) { msg('找不到這份手冊', '分享可能已經被停止，請向分享的人確認'); return; }
+        data = d.data() || {};
+        document.title = (data.title || '旅遊手冊') + '（唯讀）';
+        document.getElementById('ttl').firstChild.nodeValue = data.title || '旅遊手冊';
+        document.getElementById('sub').textContent = (data.range || '') + (data.updatedAt ? ' ‧ 更新於 ' + new Date(data.updatedAt).toLocaleDateString('zh-TW') : '');
+        hd.hidden = false; render();
+      }).catch(function (e) { msg('載入失敗', String((e && e.message) || e).slice(0, 100)); });
+    } catch (e) { msg('載入失敗', String((e && e.message) || e).slice(0, 100)); }
+  }
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-m]'); if (!b || !data) return; mode = b.dataset.m;
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (x) { x.classList.toggle('on', x === b); });
+    render(); window.scrollTo(0, 0);
+  });
+  document.getElementById('pbtn').addEventListener('click', function () { window.print(); });
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (data) render(); }, 300); });
+  start();
+})();
+</script>
+</body>
+</html>
