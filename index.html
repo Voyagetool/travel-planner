@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.8</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27521,6 +27521,44 @@ const firebaseConfig = {
                     #sgdb .transport-cost-row .n-btn-danger,#sgdb .extra-cost-row .n-btn-danger{margin-left:auto;}
                 }`;
             document.head.appendChild(st);
+        })();
+        // ===== V4.7.0：全站字級與間距縮小一級（以根字級等比縮放，所有 rem 字級與間距同步變小） =====
+        (function () {
+            const st = document.createElement('style');
+            st.id = 'sgDensityV470';
+            st.textContent = `
+                html{font-size:15px;}
+                body{line-height:1.42;letter-spacing:0;}
+                @media (max-width:768px){ html{font-size:14.4px;} body{line-height:1.4;} }
+                /* 行高偏大的常見區塊收一點 */
+                p,li,td,th,label,.form-label{line-height:1.4;}
+                h1,h2,h3,h4{line-height:1.28;}
+            `;
+            st.textContent += `
+                #sgTlNew .sgt-row.meal[data-i="-1"] .bd{padding-right:0 !important;}
+                #sgTlNew .sgt-row .sg-mealedit{position:static !important;margin:0 !important;}
+                #sgTlNew .sgt-row .ti{white-space:nowrap;}
+                @media (max-width:768px){
+                    #sgTlNew .sgt-row .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto;}
+                    #sgTlNew .sgt-row .rt .tg{font-size:.7rem;padding:3px 9px;white-space:nowrap;}
+                    #sgTlNew .sgt-row .bd{min-width:0;flex:1 1 auto;}
+                    #sgTlNew .sg-mealedit{min-height:34px;padding:0 12px;font-size:.78rem;}
+                }`;
+            document.head.appendChild(st);
+            // 餐食節點：「編輯」鈕併入右側標籤欄，窄螢幕時標籤直向堆疊，名稱不再被擠成一字一行
+            const __redrawV4700 = sgDailyRedraw;
+            sgDailyRedraw = function () {
+                const r = __redrawV4700.apply(this, arguments);
+                try {
+                    document.querySelectorAll('#sgTlNew .sgt-row.meal[data-i="-1"]').forEach(row => {
+                        const b = row.querySelector('.sg-mealedit'); if (!b) return;
+                        let rt = row.querySelector('.rt');
+                        if (!rt) { rt = document.createElement('div'); rt.className = 'rt'; row.appendChild(rt); }
+                        if (b.parentNode !== rt) rt.insertBefore(b, rt.firstChild);
+                    });
+                } catch (e) { console.warn(e); }
+                return r;
+            };
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
