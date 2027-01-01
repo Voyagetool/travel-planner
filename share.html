@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.3</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.6.4</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -25884,6 +25884,32 @@ const firebaseConfig = {
             document.head.appendChild(st);
         })();
 
+
+        // ===== V4.6.4：手機頁首收合（計畫名與狀態只顯示一次、chips 同一列、匯率浮動鈕不截字）
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                @media (max-width:768px){
+                    /* 計畫切換鈕只留下拉箭頭（標題已顯示計畫名） */
+                    .okr-top-header #planPickerLabel{display:none !important;}
+                    .okr-top-header .plan-picker-btn{min-width:44px;justify-content:center;padding:0 12px !important;}
+                    .okr-top-header .plan-picker-btn::after{content:'切換 ▾';font-weight:800;font-size:.8rem;}
+                    .okr-top-header .okr-title-line{gap:6px !important;flex-wrap:wrap;}
+                    /* 第二列：待辦／同步／匯率／更多 同一列，放不下可橫滑 */
+                    .okr-top-header div:has(> #sgHdrTodo){display:flex !important;flex-wrap:nowrap !important;gap:6px !important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;max-width:100%;}
+                    .okr-top-header div:has(> #sgHdrTodo)::-webkit-scrollbar{display:none;}
+                    .okr-top-header div:has(> #sgHdrTodo) > *{flex:0 0 auto;}
+                    #sgHdrTodo,#cloudSyncStatusBtn,#sgRateChip,#sgToolsBtn{min-height:40px !important;height:40px !important;padding:0 10px !important;font-size:.78rem !important;white-space:nowrap !important;border-radius:12px !important;}
+                    #sgToolsWrap{flex:0 0 auto;}
+                    #cloudStatusText,#sgToolsBtn .topbar-btn-text{font-size:.78rem !important;}
+                    /* 總覽卡：計畫名與狀態已在頁首，不重複 */
+                    #sgDash.sgd-mob .sgd-head .ti h2{display:none !important;}
+                    #sgDash.sgd-mob .sgd-head .st .chip{display:none !important;}
+                    /* 匯率浮動鈕：寬度自動，不截字，避開新增鈕 */
+                    #sgFxFab{width:auto !important;min-width:0 !important;height:44px !important;padding:0 14px !important;border-radius:999px !important;white-space:nowrap !important;font-size:.82rem !important;left:12px !important;right:auto !important;bottom:calc(76px + env(safe-area-inset-bottom)) !important;}
+                }`;
+            document.head.appendChild(st);
+        })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
