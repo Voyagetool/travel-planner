@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.7</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -26164,6 +26164,363 @@ const firebaseConfig = {
                 }`;
             document.head.appendChild(st);
         })();
+        // ===== V4.6.8：編輯當日預算彈窗改版（列式餐食／交通、門票自動加總唯讀、底部固定合計）；沿用原欄位 id 與儲存邏輯 =====
+        (function () {
+            const $ = id => document.getElementById(id);
+            const MEALS = [['Breakfast', '早餐'], ['Lunch', '午餐'], ['Dinner', '晚餐'], ['Snack', '點心']];
+            let gMode = null;      // 全域 單人/全團；null＝舊資料混合，不強制覆蓋
+            let building = false;
+            const n0 = v => Math.max(0, Number(v) || 0);
+            const fmt = v => Math.round(v).toLocaleString();
+            function ctx() {
+                const plan = getCurrentPlan() || {};
+                const sel = $('editMetaPlanCurrencySelect');
+                let code = plan.currencyCode || 'CNY', sym = plan.currencySymbol || '¥';
+                if (sel && sel.value && sel.value !== 'CUSTOM') { const p = sel.value.split('|'); code = p[0]; sym = p[2]; }
+                const rate = Math.max(0.0001, parseFloat(($('editMetaPlanExchangeRate') || {}).value) || plan.exchangeRate || 1);
+                const member = Math.max(1, Number(plan.memberCount) || 1);
+                return { plan, code, sym, rate, member };
+            }
+            function brk(c, val, curr, mode) { return calcCostItemBreakdown(val, curr || 'LOCAL', mode === 'total' ? 'total' : 'single', c.member, { code: c.code }, c.rate); }
+            function amtHtml(c, val, curr, mode) {
+                if (!(val > 0)) return `<b class="z">${c.sym}0</b>`;
+                const b = brk(c, val, curr, mode), twdMain = (curr === 'TWD' && c.code !== 'TWD');
+                const main = twdMain ? `NT$${fmt(b.personTwd)}` : `${c.sym}${fmt(b.personLocal)}`;
+                const sub = twdMain ? `≈${c.sym}${fmt(b.personLocal)}` : (c.code === 'TWD' ? '' : `≈NT$${fmt(b.personTwd)}`);
+                return `<b>${main}</b>${sub ? `<small>${sub}</small>` : ''}${(mode === 'total' && c.member > 1) ? '<small class="g">全團價</small>' : ''}`;
+            }
+            const svg = {
+                pen: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+                plus: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+                chev: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
+            };
+            function allModeSelects() {
+                const a = [];
+                MEALS.forEach(([k]) => { const s = $('editMeta' + k + 'Mode'); if (s) a.push(s); });
+                document.querySelectorAll('#modalTransportList .transport-cost-mode, #modalExtraCostsList .extra-cost-mode, #modalSpotList .spot-cost-mode').forEach(s => a.push(s));
+                return a;
+            }
+            function deriveMode() {
+                const v = Array.from(new Set(allModeSelects().map(s => s.value === 'total' ? 'total' : 'single')));
+                return v.length === 1 ? v[0] : null;
+            }
+            // ---------- 建立（只建一次）：把原欄位搬進新版型，id 與事件都保留 ----------
+            function ensure() {
+                const modal = $('editDayMetaModal'); if (!modal || $('sgdb')) return !!$('sgdb');
+                const body = modal.querySelector('.modal-body'), footer = modal.querySelector('.modal-footer');
+                if (!body || !footer) return false;
+                building = true;
+                const root = document.createElement('div'); root.id = 'sgdb';
+                root.innerHTML = `
+                    <div class="sgdb-sub"><div class="t" id="sgdbSub"></div><button type="button" class="ed" id="sgdbSubBtn" title="修改主題與日期">${svg.pen}<span>修改</span></button></div>
+                    <div class="sgdb-headedit" id="sgdbHeadEdit" hidden><label>當日主題<span data-slot="title"></span></label><label>日期標註<span data-slot="date"></span></label></div>
+                    <div class="sgdb-bar" id="sgdbBar">
+                        <span class="k">幣別</span><span data-slot="cur"></span>
+                        <span class="k">匯率</span><span data-slot="rate"></span>
+                        <span class="seg" id="sgdbSeg"><button type="button" data-m="single">單人</button><button type="button" data-m="total">全團</button><em id="sgdbMix" hidden>混合</em></span>
+                    </div>
+                    <section class="sgdb-sec" id="sgdbMeals"><header><h4>餐食</h4><span class="sum" id="sgdbMealSum"></span></header><div id="sgdbMealRows"></div></section>
+                    <section class="sgdb-sec" id="sgdbTrans"><header><h4>交通</h4><span class="sum" id="sgdbTransSum"></span></header><div data-slot="trans"></div><div class="sgdb-empty" id="sgdbTransEmpty" hidden>尚未新增交通</div>
+                        <div class="sgdb-btns"><button type="button" class="pri" id="sgdbAddTrans">${svg.plus}<span>新增交通</span></button><button type="button" id="sgdbSyncTrans">帶入活動交通</button></div></section>
+                    <section class="sgdb-sec" id="sgdbTick"><header><h4>門票（自動加總）</h4><span class="sum" id="sgdbTickSum"></span></header><div class="sgdb-tdetail" id="sgdbTickList"></div><div class="sgdb-hint" id="sgdbTickHint" hidden></div></section>
+                    <details class="sgdb-sec sgdb-extra" id="sgdbExtra"><summary><h4>其他費用</h4><span class="sum" id="sgdbExtraSum"></span>${svg.chev}</summary><div data-slot="extra"></div><div class="sgdb-btns"><button type="button" class="pri" id="sgdbAddExtra">${svg.plus}<span>新增費用項目</span></button></div></details>`;
+                body.insertBefore(root, body.firstChild);
+                const put = (slot, el) => { const h = root.querySelector(`[data-slot="${slot}"]`); if (h && el) h.appendChild(el); };
+                put('title', $('editMetaDayTitle')); put('date', $('editMetaDayDate'));
+                put('cur', $('editMetaPlanCurrencySelect')); put('rate', $('editMetaPlanExchangeRate'));
+                const tl = $('modalTransportList'); if (tl) put('trans', tl.parentElement);
+                const el = $('modalExtraCostsList'); if (el) put('extra', el.parentElement);
+                // 餐食列
+                const rows = $('sgdbMealRows');
+                MEALS.forEach(([k, label]) => {
+                    const r = document.createElement('div'); r.className = 'sgdb-row meal'; r.dataset.k = k;
+                    r.innerHTML = `<div class="hd" role="button" tabindex="0"><span class="lb">${label}</span><span class="nm"></span><span class="am"></span><button type="button" class="cu" title="切換這一餐的幣別"></button></div>
+                        <div class="ed"><span data-s="name"></span><span data-s="cost"></span></div>`;
+                    rows.appendChild(r);
+                    const nm = $('editMeta' + k), cs = $('editMeta' + k + 'Cost');
+                    if (nm) { nm.placeholder = label === '點心' ? '例如：手搖飲、咖啡' : '店名或安排（例如：飯店早餐）'; r.querySelector('[data-s="name"]').appendChild(nm); }
+                    if (cs) r.querySelector('[data-s="cost"]').appendChild(cs);
+                    const cur = $('editMeta' + k + 'Curr'), mode = $('editMeta' + k + 'Mode');
+                    [cur, mode].forEach(s => { if (s) { s.classList.add('sgdb-off'); r.appendChild(s); } });
+                    const hd = r.querySelector('.hd');
+                    const toggle = () => { r.classList.toggle('open'); if (r.classList.contains('open')) { const f = $('editMeta' + k + 'Cost'); if (f) setTimeout(() => f.focus(), 30); } };
+                    hd.addEventListener('click', e => { if (e.target.closest('.cu')) return; toggle(); });
+                    hd.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+                    r.querySelector('.cu').addEventListener('click', e => {
+                        e.stopPropagation();
+                        if (!cur || !cur.options.length) return;
+                        cur.selectedIndex = (cur.selectedIndex + 1) % cur.options.length;
+                        updateModalMealPreview();
+                    });
+                });
+                // 按鈕
+                $('sgdbAddTrans').onclick = () => addModalTransportRow();
+                $('sgdbSyncTrans').onclick = () => syncTransportFromEvents();
+                $('sgdbAddExtra').onclick = () => { $('sgdbExtra').open = true; addModalExtraCostRow(); };
+                $('sgdbSubBtn').onclick = () => { const h = $('sgdbHeadEdit'); h.hidden = !h.hidden; if (!h.hidden) { const i = $('editMetaDayTitle'); if (i) i.focus(); } };
+                $('sgdbSeg').addEventListener('click', e => {
+                    const b = e.target.closest('button[data-m]'); if (!b) return;
+                    gMode = b.dataset.m; applyMode(); updateModalMealPreview();
+                });
+                ['editMetaDayTitle', 'editMetaDayDate'].forEach(id => { const i = $(id); if (i) i.addEventListener('input', refresh); });
+                // 底部：合計＋取消＋儲存
+                const cancel = footer.querySelector('button.n-btn:not(.n-btn-primary)'), save = footer.querySelector('.n-btn-primary');
+                footer.innerHTML = '';
+                const tot = document.createElement('div'); tot.id = 'sgdbTotal'; tot.innerHTML = '<span class="l">當日合計</span><span class="v"></span>';
+                const act = document.createElement('div'); act.className = 'act';
+                if (cancel) { cancel.textContent = '取消'; act.appendChild(cancel); }
+                if (save) { save.innerHTML = '儲存'; save.classList.add('sgdb-save'); act.appendChild(save); }
+                footer.appendChild(tot); footer.appendChild(act);
+                modal.classList.add('sgdb-on');
+                building = false;
+                return true;
+            }
+            function applyMode() {
+                if (!gMode) return;
+                allModeSelects().forEach(s => { if (s.value !== gMode) s.value = gMode; });
+            }
+            // ---------- 更新畫面（每次試算後呼叫） ----------
+            function refresh() {
+                if (building || !ensure()) return;
+                const c = ctx(); if (!c.plan.days) return;
+                const dayNum = parseInt(($('editMetaDayNum') || {}).value || 1);
+                const day = (c.plan.days || []).find(d => d.dayNum === dayNum) || {};
+                applyMode();
+                const title = String(($('editMetaDayTitle') || {}).value || '').replace(/^\s*Day\s*\d+\s*[・·:：\-]?\s*/i, ''), date = ($('editMetaDayDate') || {}).value || '';
+                $('sgdbSub').innerHTML = `<b>Day ${dayNum} · ${escapeHtml(title || '（未命名）')}</b><span>${escapeHtml(date)}</span>`;
+                // 全域單人/全團
+                const cur = deriveMode();
+                document.querySelectorAll('#sgdbSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === cur));
+                $('sgdbMix').hidden = !!cur;
+                let mL = 0, mT = 0;
+                MEALS.forEach(([k]) => {
+                    const r = document.querySelector(`#sgdbMealRows .sgdb-row[data-k="${k}"]`); if (!r) return;
+                    const name = (($('editMeta' + k) || {}).value || '').trim(), val = n0(($('editMeta' + k + 'Cost') || {}).value);
+                    const cr = ($('editMeta' + k + 'Curr') || {}).value || 'LOCAL', md = ($('editMeta' + k + 'Mode') || {}).value;
+                    const b = val > 0 ? brk(c, val, cr, md) : { personLocal: 0, personTwd: 0 };
+                    mL += b.personLocal; mT += b.personTwd;
+                    const nmEl = r.querySelector('.nm'); nmEl.textContent = name || '（未填）'; nmEl.classList.toggle('empty', !name);
+                    r.querySelector('.am').innerHTML = amtHtml(c, val, cr, md);
+                    const cu = r.querySelector('.cu'), sel = $('editMeta' + k + 'Curr');
+                    cu.textContent = (sel && sel.selectedOptions[0] ? (/^NT/.test(sel.selectedOptions[0].text) ? 'NT$' : sel.selectedOptions[0].text.split(' ')[0]) : c.sym) + ' ▾';
+                });
+                $('sgdbMealSum').innerHTML = `小計 ${c.sym}${fmt(mL)}${c.code === 'TWD' ? '' : ` ≈ NT$${fmt(mT)}`}`;
+                // 交通
+                let tL = 0, tT = 0, tN = 0;
+                document.querySelectorAll('#modalTransportList .transport-cost-row').forEach(row => {
+                    tN++; const v = n0((row.querySelector('.transport-cost-val') || {}).value);
+                    if (v > 0) { const b = brk(c, v, (row.querySelector('.transport-cost-curr') || {}).value, (row.querySelector('.transport-cost-mode') || {}).value); tL += b.personLocal; tT += b.personTwd; }
+                });
+                $('sgdbTransSum').innerHTML = `小計 ${c.sym}${fmt(tL)}${c.code === 'TWD' ? '' : ` ≈ NT$${fmt(tT)}`}`;
+                $('sgdbTransEmpty').hidden = tN > 0;
+                // 門票（唯讀：鏡射原本的門票明細，與每日卡／總覽同一來源）
+                let sL = 0, sT = 0; const parts = [];
+                document.querySelectorAll('#modalSpotList .spot-cost-row').forEach(row => {
+                    const t = ((row.querySelector('.spot-cost-title') || {}).value || '').trim(), v = n0((row.querySelector('.spot-cost-val') || {}).value);
+                    if (!(v > 0) && !t) return;
+                    const b = v > 0 ? brk(c, v, (row.querySelector('.spot-cost-curr') || {}).value, (row.querySelector('.spot-cost-mode') || {}).value) : { personLocal: 0, personTwd: 0 };
+                    sL += b.personLocal; sT += b.personTwd;
+                    parts.push(`${escapeHtml(t || '門票')} ${c.sym}${fmt(b.personLocal)}`);
+                });
+                $('sgdbTickSum').innerHTML = `${c.sym}${fmt(sL)}${c.code === 'TWD' ? '' : ` ≈ NT$${fmt(sT)}`}`;
+                $('sgdbTickList').innerHTML = parts.length ? parts.join(' · ') : '<span class="none">當日行程沒有需要門票的景點</span>';
+                // 與行程內景點門票不一致時提示
+                const evTotal = (day.events || []).filter(e => e && e.type === 'spot' && !(typeof sgIsCand === 'function' && sgIsCand(e))).reduce((a, e) => a + n0(e.cost), 0);
+                const hint = $('sgdbTickHint');
+                if (evTotal > 0 && Math.round(evTotal) !== Math.round(sL)) {
+                    hint.hidden = false; hint.innerHTML = `行程內景點門票合計 ${c.sym}${fmt(evTotal)}，與這裡不同。<button type="button" id="sgdbResync">重新依行程帶入</button>`;
+                    $('sgdbResync').onclick = () => { syncSpotFromEvents(); };
+                } else hint.hidden = true;
+                // 其他費用
+                let xL = 0, xT = 0;
+                document.querySelectorAll('#modalExtraCostsList .extra-cost-row').forEach(row => {
+                    const v = n0((row.querySelector('.extra-cost-val') || {}).value);
+                    if (v > 0) { const b = brk(c, v, (row.querySelector('.extra-cost-curr') || {}).value, (row.querySelector('.extra-cost-mode') || {}).value); xL += b.personLocal; xT += b.personTwd; }
+                });
+                $('sgdbExtraSum').innerHTML = xL > 0 ? `小計 ${c.sym}${fmt(xL)}` : '';
+                // 行程中其他花費（與原本試算口徑一致）
+                let oL = 0, oT = 0;
+                (day.events || []).forEach(e => { const v = n0(e && e.cost); if (v > 0 && e.type !== 'trans' && e.type !== 'flight' && e.type !== 'spot') { oL += v; oT += Math.round(v * c.rate); } });
+                const gL = mL + tL + sL + xL + oL, gT = mT + tT + sT + xT + oT;
+                $('sgdbTotal').querySelector('.v').innerHTML = `<b>${c.sym}${fmt(gL)}/人</b>${c.code === 'TWD' ? '' : `<small>≈ NT$${fmt(gT)}</small>`}${c.member > 1 ? `<small class="g">全團 ${c.sym}${fmt(gL * c.member)}</small>` : ''}${oL > 0 ? `<small class="g">含行程其他花費 ${c.sym}${fmt(oL)}</small>` : ''}`;
+            }
+            // 每次原本的試算後同步新畫面
+            const __upd = updateModalMealPreview;
+            updateModalMealPreview = function () { const r = __upd.apply(this, arguments); try { refresh(); } catch (e) { console.warn(e); } return r; };
+            // 開啟：套用初始狀態
+            const __open = openEditDayMetaModal;
+            openEditDayMetaModal = function (dayNum, focusField) {
+                const r = __open.apply(this, arguments);
+                try {
+                    if (!ensure()) return r;
+                    gMode = deriveMode();
+                    // 門票為唯讀自動加總：沒有明細但行程有景點票價時，自動帶入
+                    const plan = getCurrentPlan(), day = (plan.days || []).find(d => d.dayNum === dayNum);
+                    const spotSum = Array.from(document.querySelectorAll('#modalSpotList .spot-cost-val')).reduce((s, i) => s + n0(i.value), 0);
+                    if (spotSum === 0 && day) {
+                        const evs = (day.events || []).filter(e => e && e.type === 'spot' && n0(e.cost) > 0 && !(typeof sgIsCand === 'function' && sgIsCand(e)));
+                        if (evs.length) populateModalSpots(evs.map(e => ({ title: e.title || '景點門票', cost: Number(e.cost), curr: 'LOCAL', mode: 'single' })), getPlanCurrency(plan));
+                    }
+                    document.querySelectorAll('#sgdbMealRows .sgdb-row').forEach(x => x.classList.remove('open'));
+                    $('sgdbHeadEdit').hidden = true;
+                    $('sgdbExtra').open = false;
+                    updateModalMealPreview();
+                    if (focusField === 'meals') { const x = document.querySelector('#sgdbMealRows .sgdb-row[data-k="Breakfast"]'); if (x) x.classList.add('open'); setTimeout(() => { const f = $('editMetaBreakfastCost'); if (f) { f.focus(); f.select(); } }, 200); }
+                    else if (focusField === 'extra') { $('sgdbExtra').open = true; }
+                    else if (focusField === 'spot') { const t = $('sgdbTick'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center' }); }
+                    const mb = $('editDayMetaModal').querySelector('.modal-body'); if (mb && focusField !== 'transport') mb.scrollTop = 0;
+                } catch (e) { console.warn('當日預算彈窗版型失敗', e); }
+                return r;
+            };
+            // ---------- 樣式 ----------
+            const st = document.createElement('style');
+            st.textContent = `
+                #editDayMetaModal.sgdb-on .modal-dialog{max-width:640px !important;border-radius:24px !important;display:flex;flex-direction:column;max-height:92vh;overflow:hidden;}
+                #editDayMetaModal.sgdb-on form{display:flex;flex-direction:column;min-height:0;flex:1;}
+                #editDayMetaModal.sgdb-on .modal-header{padding:16px 24px 6px !important;border-bottom:0 !important;background:#fff !important;}
+                #editDayMetaModal.sgdb-on .modal-title{font-size:1.2rem !important;font-weight:800 !important;color:#1f2937 !important;}
+                #editDayMetaModal.sgdb-on .modal-title i{display:none;}
+                #editDayMetaModal.sgdb-on .modal-body{padding:0 24px 12px !important;overflow-y:auto;flex:1;min-height:0;}
+                #editDayMetaModal.sgdb-on .modal-body > *:not(#sgdb):not(input[type=hidden]){display:none !important;}
+                #sgdb{display:flex;flex-direction:column;gap:14px;}
+                #sgdb .sgdb-sub{display:flex;align-items:center;gap:10px;justify-content:space-between;}
+                #sgdb .sgdb-sub .t{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex:1;min-width:0;flex-wrap:wrap;}
+                #sgdb .sgdb-sub .t b{color:var(--c-primary,#0D6E69);font-size:1.02rem;font-weight:800;}
+                #sgdb .sgdb-sub .t span{color:#6b7280;font-size:.92rem;white-space:nowrap;}
+                #sgdb .sgdb-sub .ed{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--c-line,#E7DFD3);background:#fff;color:var(--c-primary,#0D6E69);border-radius:999px;padding:0 12px;min-height:36px;font-weight:700;font-size:.82rem;cursor:pointer;}
+                #sgdb .sgdb-headedit{display:grid;grid-template-columns:1fr 160px;gap:10px;background:#F7F3EE;border:1px solid var(--c-line,#E7DFD3);border-radius:16px;padding:12px;}
+                #sgdb .sgdb-headedit[hidden]{display:none;}
+                #sgdb .sgdb-headedit label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:#6b7280;font-weight:600;}
+                #sgdb input[type=text],#sgdb input[type=number],#sgdb select{background:#fff;border:1px solid var(--c-line,#E7DFD3);border-radius:12px;min-height:40px;padding:0 12px;color:#1f2937;font-size:.92rem;width:100%;box-sizing:border-box;}
+                #sgdb input:focus,#sgdb select:focus{border-color:var(--c-primary,#0D6E69);box-shadow:0 0 0 3px rgba(13,110,105,.14);outline:none;}
+                #sgdb .sgdb-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F3EE;border:1px solid var(--c-line,#E7DFD3);border-radius:16px;padding:8px 12px;}
+                #sgdb .sgdb-bar .k{font-size:.82rem;color:#6b7280;font-weight:700;}
+                #sgdb .sgdb-bar select{width:auto;min-width:120px;min-height:36px;font-weight:700;}
+                #sgdb .sgdb-bar input{width:84px;min-height:36px;text-align:right;}
+                #sgdb .sgdb-bar .seg{margin-left:auto;display:inline-flex;background:#fff;border:1px solid var(--c-line,#E7DFD3);border-radius:999px;padding:3px;gap:2px;align-items:center;}
+                #sgdb .sgdb-bar .seg button{border:0;background:transparent;border-radius:999px;min-height:34px;padding:0 14px;font-weight:700;font-size:.84rem;color:#6b7280;cursor:pointer;}
+                #sgdb .sgdb-bar .seg button.on{background:var(--c-primary,#0D6E69);color:#fff;}
+                #sgdb .sgdb-bar .seg em{font-style:normal;font-size:.74rem;color:#92400e;background:#FEF3DC;border-radius:999px;padding:3px 9px;margin:0 4px;} #sgdb .sgdb-bar .seg em[hidden]{display:none;}
+                #sgdb .sgdb-sec > header,#sgdb .sgdb-extra > summary{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;list-style:none;cursor:default;gap:8px;}
+                #sgdb .sgdb-extra > summary{cursor:pointer;margin-bottom:0;min-height:44px;}
+                #sgdb .sgdb-extra > summary::-webkit-details-marker{display:none;} #sgdb .sgdb-extra[open] > summary{margin-bottom:8px;} #sgdb .sgdb-extra > summary svg{transition:transform .15s;color:#6b7280;} #sgdb .sgdb-extra[open] > summary svg{transform:rotate(180deg);}
+                #sgdb h4{margin:0;font-size:1rem;font-weight:800;color:#1f2937;}
+                #sgdb .sum{margin-left:auto;color:var(--c-accent,#D99020);font-weight:800;font-size:.92rem;white-space:nowrap;}
+                #sgdb .sgdb-row{background:#fff;border:1px solid var(--c-line,#E7DFD3);border-left:6px solid #D99020;border-radius:14px;margin-bottom:8px;overflow:hidden;}
+                #sgdb .sgdb-row .hd{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:0 12px;min-height:52px;cursor:pointer;}
+                #sgdb .sgdb-row .lb{font-weight:800;color:#1f2937;} #sgdb .sgdb-row .nm{color:#374151;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} #sgdb .sgdb-row .nm.empty{color:#9ca3af;}
+                #sgdb .sgdb-row .am{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;} #sgdb .sgdb-row .am b{color:var(--c-primary,#0D6E69);font-size:1.02rem;} #sgdb .sgdb-row .am b.z{color:#9ca3af;} #sgdb .sgdb-row .am small{color:#9ca3af;font-size:.72rem;} #sgdb .sgdb-row .am small.g{color:#92400e;}
+                #sgdb .sgdb-row .cu{border:0;background:#F7F3EE;color:#6b7280;border-radius:999px;min-height:32px;padding:0 10px;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+                #sgdb .sgdb-row .ed{display:none;grid-template-columns:minmax(0,1fr) 130px;gap:10px;padding:0 12px 12px;} #sgdb .sgdb-row.open .ed{display:grid;}
+                #sgdb .sgdb-row .ed span{display:block;min-width:0;}
+                #sgdb .sgdb-off{display:none !important;}
+                #sgdb [data-slot=trans] > div,#sgdb [data-slot=extra] > div{background:transparent !important;border:0 !important;padding:0 !important;margin:0 !important;}
+                #sgdb #modalTransportEmptyNotice,#sgdb #modalExtraCostsEmptyNotice,#sgdb #modalTransportTotalPreview{display:none !important;}
+                #sgdb #modalTransportTotalPreview,#sgdb [data-slot=trans] > div > div:last-child{display:none;}
+                #sgdb #modalTransportList,#sgdb #modalExtraCostsList{display:flex;flex-direction:column;gap:8px;}
+                #sgdb .transport-cost-row,#sgdb .extra-cost-row{background:#fff !important;border:1px solid var(--c-line,#E7DFD3) !important;border-left:6px solid var(--c-primary,#0D6E69) !important;border-radius:14px !important;padding:8px 10px !important;display:flex !important;align-items:center;gap:8px !important;flex-wrap:nowrap !important;}
+                #sgdb .extra-cost-row{border-left-color:#D99020 !important;}
+                #sgdb .transport-cost-row > div:first-child,#sgdb .extra-cost-row > div:first-child{flex:1;min-width:0 !important;}
+                #sgdb .transport-cost-row input,#sgdb .extra-cost-row input{height:38px !important;}
+                #sgdb .transport-cost-val,#sgdb .extra-cost-val{width:88px !important;text-align:right;font-weight:800;color:var(--c-primary,#0D6E69) !important;}
+                #sgdb .transport-cost-curr,#sgdb .extra-cost-curr{width:104px !important;height:38px !important;font-size:.78rem !important;}
+                #sgdb .transport-cost-mode,#sgdb .extra-cost-mode,#sgdb .spot-cost-mode{display:none !important;}
+                #sgdb .transport-cost-row .n-btn-danger,#sgdb .extra-cost-row .n-btn-danger{background:transparent !important;border:0 !important;color:#b91c1c !important;width:36px !important;height:36px !important;}
+                #sgdb .sgdb-empty{color:#9ca3af;font-size:.86rem;padding:6px 2px;} #sgdb .sgdb-empty[hidden]{display:none;}
+                #sgdb .sgdb-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+                #sgdb .sgdb-extra .sgdb-btns{grid-template-columns:1fr;}
+                #sgdb .sgdb-btns button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:999px;border:1px solid var(--c-line,#E7DFD3);background:#fff;color:#4b5563;font-weight:800;font-size:.9rem;cursor:pointer;}
+                #sgdb .sgdb-btns button.pri{background:#E6F2F1;border-color:#E6F2F1;color:var(--c-primary,#0D6E69);}
+                #sgdb .sgdb-tdetail{color:#6b7280;font-size:.86rem;line-height:1.6;} #sgdb .sgdb-tdetail .none{color:#9ca3af;}
+                #sgdb .sgdb-hint{margin-top:8px;background:#FEF3DC;border-radius:12px;padding:8px 12px;font-size:.82rem;color:#92400e;} #sgdb .sgdb-hint[hidden]{display:none;}
+                #sgdb .sgdb-hint button{margin-left:8px;border:0;background:transparent;color:var(--c-primary,#0D6E69);font-weight:800;cursor:pointer;text-decoration:underline;min-height:32px;}
+                #editDayMetaModal.sgdb-on .modal-footer{display:flex !important;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px calc(12px + env(safe-area-inset-bottom)) !important;border-top:1px solid var(--c-line,#E7DFD3) !important;background:#fff;flex-wrap:wrap;}
+                #sgdbTotal{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;} #sgdbTotal .l{font-weight:800;color:#1f2937;} #sgdbTotal .v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;} #sgdbTotal b{font-size:1.05rem;color:#1f2937;} #sgdbTotal small{color:#6b7280;font-size:.8rem;} #sgdbTotal small.g{color:#92400e;}
+                #editDayMetaModal.sgdb-on .modal-footer .act{display:flex;gap:8px;margin-left:auto;}
+                #editDayMetaModal.sgdb-on .modal-footer .n-btn{min-height:46px;border-radius:999px;padding:0 20px;font-weight:800;}
+                #editDayMetaModal.sgdb-on .modal-footer .sgdb-save{background:var(--c-primary,#0D6E69) !important;border-color:var(--c-primary,#0D6E69) !important;color:#fff !important;min-width:110px;}
+                /* 彈窗開著時，復原列與提示移到上方，不遮住儲存鈕 */
+                body:has(#editDayMetaModal.active) #sgUndoBar{bottom:auto !important;top:12px !important;}
+                body:has(#editDayMetaModal.active) .swal2-container{top:8px !important;bottom:auto !important;}
+                @media (max-width:768px){
+                    #editDayMetaModal.active{align-items:flex-end !important;padding:0 !important;}
+                    #editDayMetaModal.sgdb-on .modal-dialog{max-width:100% !important;width:100%;border-radius:22px 22px 0 0 !important;max-height:92dvh;margin:0;}
+                    #editDayMetaModal.sgdb-on .modal-header{padding:14px 16px 4px !important;} #editDayMetaModal.sgdb-on .modal-body{padding:0 16px 10px !important;}
+                    #sgdb .sgdb-headedit{grid-template-columns:1fr;}
+                    #sgdb .sgdb-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto 84px;align-items:center;}
+                    #sgdb .sgdb-bar select{min-width:0;width:100%;} #sgdb .sgdb-bar .seg{grid-column:1 / -1;}
+                    #sgdb .sgdb-bar .seg{margin-left:0;width:100%;justify-content:center;} #sgdb .sgdb-bar .seg button{flex:1;}
+                    #sgdb .sgdb-row .hd{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'lb am cu' 'nm am cu';column-gap:10px;row-gap:2px;padding:10px 12px;min-height:60px;align-items:center;}
+                    #sgdb .sgdb-row .lb{grid-area:lb;align-self:end;} #sgdb .sgdb-row .nm{grid-area:nm;align-self:start;font-size:.88rem;color:#6b7280;} #sgdb .sgdb-row .am{grid-area:am;align-self:center;} #sgdb .sgdb-row .cu{grid-area:cu;align-self:center;min-height:32px;}
+                    #sgdb .sgdb-row .ed{grid-template-columns:1fr;}
+                    #sgdb .transport-cost-row,#sgdb .extra-cost-row{flex-wrap:wrap !important;} #sgdb .transport-cost-val,#sgdb .extra-cost-val{width:92px !important;}
+                    #editDayMetaModal.sgdb-on .modal-footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom)) !important;}
+                    #editDayMetaModal.sgdb-on .modal-footer .act{width:100%;} #editDayMetaModal.sgdb-on .modal-footer .act .n-btn{flex:1;}
+                }`;
+            st.textContent += `
+                /* 版面再緊湊：縮小間距與字級 */
+                #sgdb{gap:10px;letter-spacing:0;}
+                #sgdb .sgdb-sub .t b{font-size:.96rem;} #sgdb .sgdb-sub .t span{font-size:.84rem;}
+                #sgdb .sgdb-bar{padding:6px 10px;gap:6px;}
+                #sgdb h4{font-size:.94rem;} #sgdb .sum{font-size:.84rem;}
+                #sgdb .sgdb-sec > header,#sgdb .sgdb-extra > summary{margin-bottom:6px;}
+                #sgdb .sgdb-row{margin-bottom:6px;border-radius:12px;}
+                #sgdb .sgdb-row .hd{min-height:44px;gap:8px;}
+                #sgdb .sgdb-row .nm{font-size:.88rem;} #sgdb .sgdb-row .am b{font-size:.96rem;} #sgdb .sgdb-row .am small{font-size:.68rem;}
+                #sgdb .sgdb-row .ed{padding:0 12px 10px;gap:8px;}
+                #sgdb .sgdb-btns{margin-top:6px;gap:8px;} #sgdb .sgdb-btns button{min-height:44px;font-size:.86rem;}
+                #sgdb .sgdb-tdetail{line-height:1.5;font-size:.82rem;}
+                #editDayMetaModal.sgdb-on .modal-header{padding:12px 24px 4px !important;} #editDayMetaModal.sgdb-on .modal-title{font-size:1.1rem !important;}
+                #editDayMetaModal.sgdb-on .modal-footer{padding-top:8px !important;padding-bottom:calc(8px + env(safe-area-inset-bottom)) !important;}
+                #sgdbTotal b{font-size:1rem;} #sgdbTotal small{font-size:.76rem;}
+                @media (max-width:768px){
+                    #sgdb .sgdb-row .hd{grid-template-columns:minmax(0,1fr) auto auto;padding:7px 12px;min-height:52px;row-gap:0;}
+                    #sgdb .sgdb-row .nm{font-size:.82rem;} #sgdb .sgdb-row .lb{font-size:.94rem;}
+                    #editDayMetaModal.sgdb-on .modal-header{padding:10px 16px 2px !important;}
+                    #sgdb .sgdb-bar .seg button{min-height:32px;}
+                    #sgdb .transport-cost-row > div:first-child,#sgdb .extra-cost-row > div:first-child{flex:1 1 100% !important;}
+                    #sgdb .transport-cost-row .n-btn-danger,#sgdb .extra-cost-row .n-btn-danger{margin-left:auto;}
+                }`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.7.0：全站字級與間距縮小一級（以根字級等比縮放，所有 rem 字級與間距同步變小） =====
+        (function () {
+            const st = document.createElement('style');
+            st.id = 'sgDensityV470';
+            st.textContent = `
+                html{font-size:15px;}
+                body{line-height:1.42;letter-spacing:0;}
+                @media (max-width:768px){ html{font-size:14.4px;} body{line-height:1.4;} }
+                /* 行高偏大的常見區塊收一點 */
+                p,li,td,th,label,.form-label{line-height:1.4;}
+                h1,h2,h3,h4{line-height:1.28;}
+            `;
+            st.textContent += `
+                #sgTlNew .sgt-row.meal[data-i="-1"] .bd{padding-right:0 !important;}
+                #sgTlNew .sgt-row .sg-mealedit{position:static !important;margin:0 !important;}
+                #sgTlNew .sgt-row .ti{white-space:nowrap;}
+                @media (max-width:768px){
+                    #sgTlNew .sgt-row .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto;}
+                    #sgTlNew .sgt-row .rt .tg{font-size:.7rem;padding:3px 9px;white-space:nowrap;}
+                    #sgTlNew .sgt-row .bd{min-width:0;flex:1 1 auto;}
+                    #sgTlNew .sg-mealedit{min-height:34px;padding:0 12px;font-size:.78rem;}
+                }`;
+            document.head.appendChild(st);
+            // 餐食節點：「編輯」鈕併入右側標籤欄，窄螢幕時標籤直向堆疊，名稱不再被擠成一字一行
+            const __redrawV4700 = sgDailyRedraw;
+            sgDailyRedraw = function () {
+                const r = __redrawV4700.apply(this, arguments);
+                try {
+                    document.querySelectorAll('#sgTlNew .sgt-row.meal[data-i="-1"]').forEach(row => {
+                        const b = row.querySelector('.sg-mealedit'); if (!b) return;
+                        let rt = row.querySelector('.rt');
+                        if (!rt) { rt = document.createElement('div'); rt.className = 'rt'; row.appendChild(rt); }
+                        if (b.parentNode !== rt) rt.insertBefore(b, rt.firstChild);
+                    });
+                } catch (e) { console.warn(e); }
+                return r;
+            };
+        })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
@@ -37315,7 +37672,7 @@ const firebaseConfig = {
                 if (memberCount > 1) {
                     previewTransEl.innerHTML = `交通小計: 每人 <strong>${currSymbol} ${transPersonTotalLocal.toLocaleString()}</strong> <small style="color:#64748b;">(≈NT$${transPersonTotalTwd.toLocaleString()})</small> ｜ 全團 <strong>${currSymbol} ${transGroupTotalLocal.toLocaleString()}</strong>`;
                 } else {
-                    previewTransEl.innerHTML = `交通小計: <strong>${currSymbol} ${transPersonTotalLocal.toLocaleString()}</strong> <small style="color:#64748b; font-weight:normal;">(≈ NT$ ${transTotalTwd.toLocaleString()})</small>`;
+                    previewTransEl.innerHTML = `交通小計: <strong>${currSymbol} ${transPersonTotalLocal.toLocaleString()}</strong> <small style="color:#64748b; font-weight:normal;">(≈ NT$ ${transPersonTotalTwd.toLocaleString()})</small>`;
                 }
             }
 
@@ -37324,7 +37681,7 @@ const firebaseConfig = {
                 if (memberCount > 1) {
                     previewSpotEl.innerHTML = `門票小計: 每人 <strong>${currSymbol} ${spotPersonTotalLocal.toLocaleString()}</strong> <small style="color:#64748b;">(≈NT$${spotPersonTotalTwd.toLocaleString()})</small> ｜ 全團 <strong>${currSymbol} ${spotGroupTotalLocal.toLocaleString()}</strong>`;
                 } else {
-                    previewSpotEl.innerHTML = `門票小計: <strong>${currSymbol} ${spotPersonTotalLocal.toLocaleString()}</strong> <small style="color:#64748b; font-weight:normal;">(≈ NT$ ${spotTotalTwd.toLocaleString()})</small>`;
+                    previewSpotEl.innerHTML = `門票小計: <strong>${currSymbol} ${spotPersonTotalLocal.toLocaleString()}</strong> <small style="color:#64748b; font-weight:normal;">(≈ NT$ ${spotPersonTotalTwd.toLocaleString()})</small>`;
                 }
             }
 
