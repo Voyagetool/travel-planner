@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.6.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -26729,6 +26729,64 @@ const firebaseConfig = {
                     #addEventModal .modal-body > input[type=hidden]{display:none;}
                     .sgs-time .durs{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;} .sgs-time .durs button{font-size:0.84rem;padding:0;} .sgs-time select,.sgs-time .st b{font-size:1.8rem;} #addEventModal #eventTitleStr{font-size:1.15rem;padding:11px 14px;} .sgs-time{padding:10px 14px;} .sgs-row button{min-height:44px;padding:0 14px;}
                     #sgMgMenu{max-width:calc(100vw - 16px);}
+                }
+            `;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.6.1：電腦版編輯行程視窗依示意圖再調整（費用與備註直接顯示、下一站小卡放進時間卡、刪除改紅字連結） =====
+        function sgsNextText() {
+            const fl = window.__sgsFlags, plan = getCurrentPlan();
+            if (!fl || fl.idx === undefined || fl.idx === null || !plan) return '';
+            const day = plan.days.find(d => d.dayNum === Number(fl.day)), ev = day && day.events[fl.idx]; if (!ev) return '';
+            const rest = (day.events || []).filter((e, i) => i > fl.idx && !sgIsCand(e) && e.type !== 'hotel');
+            const nx = rest[0]; if (!nx) return '這是當天最後一個行程';
+            const p = parseTimeString(nx.time), st = p.startMinutes < 9999 ? sgMinToHhmm(p.startMinutes) : '';
+            const tr = nx.transit; let mv = '';
+            if (tr && (tr.minutes || tr.mode)) { const mi = getTransitModeInfo(tr.mode || 'car'); mv = `・${mi.label.replace(/・.*/, '')} ${Number(tr.minutes) || 15} 分鐘`; }
+            if (!mv && p.startMinutes < 9999) { const pe = parseTimeString(ev.time), ee = pe.startMinutes < 9999 ? (pe.hasEnd ? pe.endMinutes : pe.startMinutes) : null; if (ee !== null && p.startMinutes >= ee) mv = `・間隔 ${p.startMinutes - ee} 分鐘`; }
+            return `下一站 ${String(nx.title || '').split('(')[0].trim()}${st ? ' ' + st : ''}${mv}`;
+        }
+        const __origSgsOnOpenV4610 = sgsOnOpen;
+        sgsOnOpen = function (mode, dayNum, idx) {
+            __origSgsOnOpenV4610.apply(this, arguments);
+            const m = sgsEl('addEventModal'); if (!m) return;
+            // 備註改成多行輸入（id 不變，原本的儲存程式照常讀取 .value）
+            const ni = sgsEl('eventNotesStr');
+            if (ni && ni.tagName === 'INPUT') { const ta = document.createElement('textarea'); ta.id = 'eventNotesStr'; ta.className = ni.className; ta.rows = 3; ta.placeholder = '拍照重點、注意事項、攻略小提示'; ta.value = ni.value; Array.from(ni.attributes).forEach(a => { if (!['id', 'class', 'type', 'value'].includes(a.name)) ta.setAttribute(a.name, a.value); }); ni.parentNode.replaceChild(ta, ni); ta.addEventListener('input', sgsSummaries); }
+            // 費用單位（每人）
+            const ci = sgsEl('eventCostNum');
+            if (ci && !ci.parentNode.classList.contains('sgs-costwrap')) { const w = document.createElement('div'); w.className = 'sgs-costwrap'; ci.parentNode.insertBefore(w, ci); w.appendChild(ci); w.insertAdjacentHTML('beforeend', '<span class="p">' + ((() => { try { return getPlanCurrency(getCurrentPlan()).symbol || '¥'; } catch (e) { return '¥'; } })()) + '</span><span class="u">／ 人</span><span class="ok" id="sgsCostOk"></span>'); }
+            const ok = sgsEl('sgsCostOk'); if (ok) ok.textContent = (ci && Number(ci.value) > 0) ? '已填' : '';
+            // 下一站小卡（電腦版放進時間卡）
+            const t = sgsEl('sgsTime');
+            if (t) { let n = sgsEl('sgsNext'); if (!n) { n = document.createElement('div'); n.id = 'sgsNext'; n.className = 'sgs-next'; t.appendChild(n); } n.textContent = sgsNextText(); n.style.display = n.textContent ? '' : 'none'; }
+            // 電腦版：費用、備註直接展開；手機版維持折疊
+            const desk = window.innerWidth >= 769;
+            ['sgsAccCost', 'sgsAccNote'].forEach(id => { const d = sgsEl(id); if (d) d.open = desk; });
+            const del = sgsEl('sgEvDel'); if (del) del.textContent = '刪除此行程';
+        };
+        const __origSummariesV4610 = sgsSummaries;
+        sgsSummaries = function () { __origSummariesV4610.apply(this, arguments); const ci = sgsEl('eventCostNum'), ok = sgsEl('sgsCostOk'); if (ok) ok.textContent = (ci && Number(ci.value) > 0) ? '已填' : ''; };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = `
+                .sgs-costwrap{position:relative;} .sgs-costwrap .p{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#64748b;font-weight:700;pointer-events:none;} .sgs-costwrap input{padding-left:30px !important;padding-right:110px !important;border-radius:14px;background:#F7F3EE;}
+                .sgs-costwrap .u{position:absolute;right:62px;top:50%;transform:translateY(-50%);color:#64748b;font-size:0.9rem;pointer-events:none;} .sgs-costwrap .ok{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--c-primary,#0D6E69);font-weight:800;font-size:0.86rem;pointer-events:none;}
+                #addEventModal textarea#eventNotesStr{width:100%;min-height:84px;border-radius:14px;background:#F7F3EE;border:1px solid var(--c-line,#E7DFD3);padding:12px 14px;font-family:inherit;resize:vertical;}
+                .sgs-next{margin-top:10px;background:#FEF3DC;border-radius:12px;padding:9px 14px;font-size:0.9rem;color:#3f3a2e;}
+                @media (min-width:769px){
+                    #addEventModal .modal-dialog{max-width:840px !important;width:840px !important;}
+                    #addEventModal .sgs-prev{display:none !important;}
+                    #addEventModal .sgs-row button{min-height:40px;padding:0 16px;font-size:0.9rem;}
+                    #addEventModal .modal-body > .sgs-loc{grid-row:3;} #addEventModal .modal-body > .sgs-accs{grid-column:1;grid-row:4;}
+                    #addEventModal .modal-body > #sgsTime{grid-column:2;grid-row:3 / span 2;}
+                    #addEventModal .sgs-acc > summary{min-height:auto;padding:4px 0;cursor:default;pointer-events:none;font-weight:600;font-size:0.84rem;color:#64748b;} #addEventModal .sgs-acc > summary b{font-weight:600;} #addEventModal .sgs-acc > summary .sum{display:none;}
+                    #addEventModal #sgsAccCost,#addEventModal #sgsAccNote{border-bottom:none;} #addEventModal #sgsAccCost .in,#addEventModal #sgsAccNote .in{padding:2px 0 10px;}
+                    #addEventModal #sgsAccCost .form-label,#addEventModal #sgsAccNote .form-label,#addEventModal #eventCostTwdHint{display:none;}
+                    #addEventModal #sgsAccAdv > summary{pointer-events:auto;cursor:pointer;color:#94a3b8;} #addEventModal #sgsAccAdv > summary .sum{display:inline;}
+                    #addEventModal .sgs-loc .form-label{color:#64748b;font-weight:600;font-size:0.84rem;}
+                    #sgEvDel{border:none !important;background:transparent !important;color:#C0392B !important;font-weight:800;padding-left:0;box-shadow:none;}
+                    #addEventModal .modal-footer .n-btn-primary{min-width:140px;}
                 }
             `;
             document.head.appendChild(st);
