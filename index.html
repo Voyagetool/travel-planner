@@ -27496,6 +27496,30 @@ const firebaseConfig = {
                     #editDayMetaModal.sgdb-on .modal-footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom)) !important;}
                     #editDayMetaModal.sgdb-on .modal-footer .act{width:100%;} #editDayMetaModal.sgdb-on .modal-footer .act .n-btn{flex:1;}
                 }`;
+            st.textContent += `
+                /* 版面再緊湊：縮小間距與字級 */
+                #sgdb{gap:10px;letter-spacing:0;}
+                #sgdb .sgdb-sub .t b{font-size:.96rem;} #sgdb .sgdb-sub .t span{font-size:.84rem;}
+                #sgdb .sgdb-bar{padding:6px 10px;gap:6px;}
+                #sgdb h4{font-size:.94rem;} #sgdb .sum{font-size:.84rem;}
+                #sgdb .sgdb-sec > header,#sgdb .sgdb-extra > summary{margin-bottom:6px;}
+                #sgdb .sgdb-row{margin-bottom:6px;border-radius:12px;}
+                #sgdb .sgdb-row .hd{min-height:44px;gap:8px;}
+                #sgdb .sgdb-row .nm{font-size:.88rem;} #sgdb .sgdb-row .am b{font-size:.96rem;} #sgdb .sgdb-row .am small{font-size:.68rem;}
+                #sgdb .sgdb-row .ed{padding:0 12px 10px;gap:8px;}
+                #sgdb .sgdb-btns{margin-top:6px;gap:8px;} #sgdb .sgdb-btns button{min-height:44px;font-size:.86rem;}
+                #sgdb .sgdb-tdetail{line-height:1.5;font-size:.82rem;}
+                #editDayMetaModal.sgdb-on .modal-header{padding:12px 24px 4px !important;} #editDayMetaModal.sgdb-on .modal-title{font-size:1.1rem !important;}
+                #editDayMetaModal.sgdb-on .modal-footer{padding-top:8px !important;padding-bottom:calc(8px + env(safe-area-inset-bottom)) !important;}
+                #sgdbTotal b{font-size:1rem;} #sgdbTotal small{font-size:.76rem;}
+                @media (max-width:768px){
+                    #sgdb .sgdb-row .hd{grid-template-columns:minmax(0,1fr) auto auto;padding:7px 12px;min-height:52px;row-gap:0;}
+                    #sgdb .sgdb-row .nm{font-size:.82rem;} #sgdb .sgdb-row .lb{font-size:.94rem;}
+                    #editDayMetaModal.sgdb-on .modal-header{padding:10px 16px 2px !important;}
+                    #sgdb .sgdb-bar .seg button{min-height:32px;}
+                    #sgdb .transport-cost-row > div:first-child,#sgdb .extra-cost-row > div:first-child{flex:1 1 100% !important;}
+                    #sgdb .transport-cost-row .n-btn-danger,#sgdb .extra-cost-row .n-btn-danger{margin-left:auto;}
+                }`;
             document.head.appendChild(st);
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
