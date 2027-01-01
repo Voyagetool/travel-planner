@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.5</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.6.6</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -26969,6 +26969,169 @@ const firebaseConfig = {
                     .okr-top-header div:has(> #sgHdrTodo){gap:4px !important;}
                     #sgHdrTodo,#cloudSyncStatusBtn,#sgRateChip,#sgToolsBtn{padding:0 8px !important;}
                 }`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.6.6：JSON 匯入可「只更新單一行程」＋「只匯出目前計畫」
+        (function () {
+            const $ = id => document.getElementById(id);
+            const esc = s => escapeHtml(String(s == null ? '' : s));
+            const clone = o => JSON.parse(JSON.stringify(o));
+            const countEv = p => (p.days || []).reduce((a, d) => a + ((d && d.events) ? d.events.length : 0), 0);
+            function info(p) { return `${(p.days || []).length} 天、${countEv(p)} 個站點${p.dateRange ? '、' + p.dateRange : ''}`; }
+            // ---------- 匯出：只匯出目前計畫 ----------
+            window.exportCurrentPlanJson = function () {
+                const plan = getCurrentPlan();
+                if (!plan) { showToast('warning', '找不到目前計畫'); return; }
+                const payload = { tpFormat: 'single-plan', exportedAt: new Date().toISOString(), plan: plan };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `Plan_${String(plan.title || 'plan').replace(/[\\/:*?"<>|\s]+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                showToast('success', `已匯出「${plan.title || ''}」的 JSON`);
+            };
+            function installExportBtn() {
+                const full = document.querySelector('#exportModal button[onclick="exportDataJson()"]');
+                if (!full || $('sgExpSingleBtn')) return;
+                const row = full.parentElement;
+                row.insertAdjacentHTML('afterend', '<div style="margin-top:8px;"><button type="button" class="n-btn" id="sgExpSingleBtn" onclick="exportCurrentPlanJson()" style="width:100%;justify-content:center;padding:11px;font-weight:700;">只匯出目前計畫 JSON（可單獨匯入更新）</button></div>');
+            }
+            // ---------- 匯入：選擇要更新哪幾個計畫 ----------
+            function normalize(parsed) {
+                if (parsed && parsed.plans && typeof parsed.plans === 'object' && Object.keys(parsed.plans).length) return { kind: 'full', plans: parsed.plans, parsed };
+                if (parsed && parsed.tpFormat === 'single-plan' && parsed.plan) { const id = parsed.plan.id || ('plan-' + Date.now()); return { kind: 'single', plans: { [id]: parsed.plan } }; }
+                if (parsed && parsed.title && Array.isArray(parsed.days)) { const id = parsed.id || ('plan-' + Date.now()); return { kind: 'single', plans: { [id]: parsed } }; }
+                return null;
+            }
+            function findLocal(id, p) {
+                const loc = appState.plans || {};
+                if (loc[id]) return id;
+                return Object.keys(loc).find(k => (loc[k].title || '').trim() === (p.title || '').trim() && (loc[k].dateRange || '') === (p.dateRange || '')) || null;
+            }
+            function replaceAll(n, event) {
+                const loc = appState.plans, inc = n.plans;
+                const msg = `⚠ 整包還原會取代目前全部資料（現有 ${Object.keys(loc).length} 個計畫 → 備份內 ${Object.keys(inc).length} 個計畫）。\n本機有、備份沒有的計畫會被移除（會先存進回收區）。\n此動作會同步到雲端。\n\n確定要整包還原嗎？`;
+                if (!confirm(msg)) return false;
+                Object.keys(loc).forEach(k => { if (inc[k]) { if (JSON.stringify(loc[k]) !== JSON.stringify(inc[k])) sgHistoryPush(loc[k], '整包還原前的版本'); } else sgTrashPush(loc[k]); });
+                appState = n.parsed; saveState(); renderAll();
+                showToast('success', '已整包還原旅行計畫資料');
+                return true;
+            }
+            function openPicker(n, fileName) {
+                const old = $('sgImpModal'); if (old) old.remove();
+                const ids = Object.keys(n.plans);
+                const rows = ids.map((id, i) => {
+                    const p = n.plans[id], lid = findLocal(id, p), lp = lid ? appState.plans[lid] : null;
+                    const same = lp && JSON.stringify(lp) === JSON.stringify(p);
+                    const tag = !lp ? '<span class="t new">新計畫</span>' : (same ? '<span class="t same">內容與本機相同</span>' : '<span class="t diff">本機已有，內容不同</span>');
+                    const modes = lp ? `<div class="m"><label><input type="radio" name="sgImpM${i}" value="new" checked> 另存為新計畫（不動本機）</label><label><input type="radio" name="sgImpM${i}" value="over"> 覆蓋本機「${esc(lp.title)}」<small>（本機：${esc(info(lp))}）</small></label></div>` : '<div class="m"><small>將新增到本機計畫清單</small></div>';
+                    return `<div class="sgi-card" data-i="${i}"><label class="h"><input type="checkbox" class="sgi-ck" ${ids.length === 1 ? 'checked' : ''}><span class="n">${esc(p.title || '(未命名)')}</span>${tag}</label><div class="s">${esc(info(p))}</div>${modes}</div>`;
+                }).join('');
+                document.body.insertAdjacentHTML('beforeend', `<div id="sgImpModal" class="sgi-back"><div class="sgi-box">
+                    <div class="sgi-hd">匯入 JSON：選擇要更新的計畫<button type="button" class="x" data-a="no" aria-label="關閉">✕</button></div>
+                    <div class="sgi-sub">${esc(fileName || '')}　檔案內共 <b>${ids.length}</b> 個計畫。只會處理你勾選的計畫，其他計畫不動；匯入後會同步到雲端。</div>
+                    <div class="sgi-tools">${ids.length > 1 ? '<button type="button" data-a="all">全選</button><button type="button" data-a="none">全不選</button>' : ''}</div>
+                    <div class="sgi-list">${rows}</div>
+                    <div class="sgi-ft">${n.kind === 'full' ? '<button type="button" class="danger" data-a="replace">整包還原（取代全部）…</button>' : '<span></span>'}<div><button type="button" class="n-btn" data-a="no">取消</button><button type="button" class="n-btn n-btn-primary" data-a="ok" id="sgImpOk">匯入選取的計畫</button></div></div>
+                </div></div>`);
+                const box = $('sgImpModal');
+                const sync = () => { const c = box.querySelectorAll('.sgi-ck:checked').length; const b = $('sgImpOk'); b.disabled = !c; b.textContent = c ? `匯入選取的計畫（${c}）` : '請先勾選計畫'; };
+                sync();
+                box.addEventListener('change', sync);
+                box.addEventListener('click', e => {
+                    const a = e.target.closest('[data-a]'); if (e.target === box) { box.remove(); return; }
+                    if (!a) return;
+                    const act = a.dataset.a;
+                    if (act === 'no') box.remove();
+                    else if (act === 'all' || act === 'none') { box.querySelectorAll('.sgi-ck').forEach(c => { c.checked = act === 'all'; }); sync(); }
+                    else if (act === 'replace') { if (replaceAll(n)) box.remove(); }
+                    else if (act === 'ok') {
+                        const picks = [];
+                        box.querySelectorAll('.sgi-card').forEach(card => {
+                            if (!card.querySelector('.sgi-ck').checked) return;
+                            const i = Number(card.dataset.i), id = ids[i], p = n.plans[id], lid = findLocal(id, p);
+                            const r = card.querySelector('input[type=radio]:checked');
+                            picks.push({ id, p, lid, mode: (lid && r && r.value === 'over') ? 'over' : 'new' });
+                        });
+                        if (!picks.length) return;
+                        const overs = picks.filter(x => x.mode === 'over');
+                        if (overs.length && !confirm(`將覆蓋本機的：${overs.map(x => '「' + (appState.plans[x.lid].title || '') + '」').join('、')}。\n覆蓋前會先存進「⋯ 管理 › 版本紀錄」，匯入後也有「復原」。\n\n確定嗎？`)) return;
+                        box.remove();
+                        applyPicks(picks);
+                    }
+                });
+            }
+            function applyPicks(picks) {
+                const prevActive = appState.activePlanId;
+                const oldSnap = {}, added = [];
+                picks.forEach((x, i) => {
+                    if (x.mode === 'over') {
+                        const lp = appState.plans[x.lid];
+                        oldSnap[x.lid] = JSON.stringify(lp);
+                        sgHistoryPush(lp, '匯入 JSON 前的版本');
+                        const np = clone(x.p); np.id = x.lid; appState.plans[x.lid] = np;
+                    } else {
+                        let stamp = Date.now() + i, nid = 'plan-' + stamp; while (appState.plans[nid]) { stamp += 1; nid = 'plan-' + stamp; }
+                        const np = clone(x.p); np.id = nid;
+                        // 預訂項目換新 ID，避免與原計畫同 ID 被「跨計畫去重」誤判而從原計畫移除
+                        const idMap = {}; (np.majorTransports || []).forEach((m, k) => { if (m && m.id) { const nm = 'mt-' + (stamp + k + 1); idMap[m.id] = nm; m.id = nm; } });
+                        (np.days || []).forEach(d => (d.events || []).forEach(ev => { if (ev && ev.majorTransId && idMap[ev.majorTransId]) ev.majorTransId = idMap[ev.majorTransId]; }));
+                        const dup = Object.values(appState.plans).some(q => (q.title || '').trim() === (np.title || '').trim());
+                        if (dup) np.title = (np.title || '未命名') + '（匯入）';
+                        appState.plans[nid] = np; added.push(nid);
+                    }
+                });
+                const last = picks[picks.length - 1];
+                appState.activePlanId = last.mode === 'over' ? last.lid : added[added.length - 1];
+                try { setActivePlanPref(appState.activePlanId); } catch (e) { }
+                saveState(); renderAll();
+                sgShowUndo(`已匯入 ${picks.length} 個計畫（覆蓋 ${Object.keys(oldSnap).length}、新增 ${added.length}）`, () => {
+                    added.forEach(id => { delete appState.plans[id]; });
+                    Object.keys(oldSnap).forEach(id => { appState.plans[id] = JSON.parse(oldSnap[id]); });
+                    appState.activePlanId = appState.plans[prevActive] ? prevActive : Object.keys(appState.plans)[0];
+                    saveState(); renderAll();
+                    showToast('success', '已復原匯入');
+                });
+                clearTimeout(window.__sgUndoTimer);
+                window.__sgUndoTimer = setTimeout(() => { const b = $('sgUndoBar'); if (b) b.style.display = 'none'; }, 30000);
+            }
+            handleImportJsonFile = function (event) {
+                const file = event.target.files && event.target.files[0]; if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        const n = normalize(JSON.parse(e.target.result));
+                        if (!n) { showToast('error', '匯入失敗', '檔案不是旅遊計畫備份（找不到 plans 或計畫內容）'); return; }
+                        openPicker(n, file.name);
+                    } catch (err) { showToast('error', '檔案解析錯誤', err.message); }
+                    finally { try { event.target.value = ''; } catch (e2) { } }
+                };
+                reader.readAsText(file);
+            };
+            const __openExpV4660 = (typeof openExportModal === 'function') ? openExportModal : null;
+            if (__openExpV4660) openExportModal = function () { const r = __openExpV4660.apply(this, arguments); setTimeout(installExportBtn, 0); return r; };
+            document.addEventListener('DOMContentLoaded', installExportBtn); setTimeout(installExportBtn, 800);
+            const st = document.createElement('style');
+            st.textContent = `
+                .sgi-back{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;}
+                .sgi-box{background:#fff;border-radius:22px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+                .sgi-hd{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;font-weight:800;font-size:1.05rem;color:#1f2937;border-bottom:1px solid var(--c-line,#E7DFD3);}
+                .sgi-hd .x{border:0;background:transparent;font-size:1.1rem;min-width:44px;min-height:44px;cursor:pointer;color:#64748b;}
+                .sgi-sub{padding:10px 20px 0;font-size:.84rem;color:#64748b;line-height:1.5;}
+                .sgi-tools{padding:6px 20px 0;display:flex;gap:8px;} .sgi-tools button{border:1px solid var(--c-line,#E7DFD3);background:#fff;border-radius:999px;padding:6px 14px;font-size:.8rem;min-height:36px;cursor:pointer;}
+                .sgi-list{padding:10px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+                .sgi-card{border:1px solid var(--c-line,#E7DFD3);background:#F7F3EE;border-radius:16px;padding:12px 14px;}
+                .sgi-card .h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:800;cursor:pointer;min-height:32px;} .sgi-card .h input{width:20px;height:20px;accent-color:var(--c-primary,#0D6E69);}
+                .sgi-card .n{color:#1f2937;} .sgi-card .t{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;}
+                .sgi-card .t.new{background:#DDF3E4;color:#166534;} .sgi-card .t.same{background:#E5E7EB;color:#4b5563;} .sgi-card .t.diff{background:#FEF3DC;color:#92400e;}
+                .sgi-card .s{margin:4px 0 0 30px;font-size:.8rem;color:#64748b;}
+                .sgi-card .m{margin:8px 0 0 30px;display:flex;flex-direction:column;gap:6px;font-size:.86rem;color:#374151;} .sgi-card .m label{display:flex;align-items:flex-start;gap:8px;min-height:32px;cursor:pointer;} .sgi-card .m small{color:#94a3b8;display:block;}
+                .sgi-card .m input{accent-color:var(--c-primary,#0D6E69);margin-top:3px;}
+                .sgi-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line,#E7DFD3);}
+                .sgi-ft > div{display:flex;gap:8px;} .sgi-ft .danger{border:0;background:transparent;color:#dc2626;font-weight:700;font-size:.82rem;cursor:pointer;min-height:44px;text-align:left;}
+                .sgi-ft .n-btn{border-radius:14px;min-height:44px;padding:0 16px;} .sgi-ft .n-btn-primary{background:var(--c-primary,#0D6E69) !important;border-color:var(--c-primary,#0D6E69) !important;color:#fff !important;font-weight:800;} .sgi-ft .n-btn-primary:disabled{opacity:.45;cursor:not-allowed;}
+                @media (max-width:768px){ .sgi-back{align-items:flex-end;padding:0;} .sgi-box{border-radius:22px 22px 0 0;max-height:92dvh;} .sgi-ft{flex-direction:column;align-items:stretch;} .sgi-ft > div{width:100%;} .sgi-ft > div .n-btn{flex:1;} }`;
             document.head.appendChild(st);
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
