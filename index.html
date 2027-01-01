@@ -27489,8 +27489,8 @@ const firebaseConfig = {
                     #sgdb .sgdb-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto 84px;align-items:center;}
                     #sgdb .sgdb-bar select{min-width:0;width:100%;} #sgdb .sgdb-bar .seg{grid-column:1 / -1;}
                     #sgdb .sgdb-bar .seg{margin-left:0;width:100%;justify-content:center;} #sgdb .sgdb-bar .seg button{flex:1;}
-                    #sgdb .sgdb-row .hd{grid-template-columns:44px minmax(0,1fr) auto;} #sgdb .sgdb-row .cu{grid-column:auto;order:4;}
-                    #sgdb .sgdb-row .hd{grid-template-areas:'lb nm am' 'lb nm cu';row-gap:0;} #sgdb .sgdb-row .lb{grid-area:lb;} #sgdb .sgdb-row .nm{grid-area:nm;} #sgdb .sgdb-row .am{grid-area:am;} #sgdb .sgdb-row .cu{grid-area:cu;justify-self:end;min-height:28px;}
+                    #sgdb .sgdb-row .hd{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'lb am cu' 'nm am cu';column-gap:10px;row-gap:2px;padding:10px 12px;min-height:60px;align-items:center;}
+                    #sgdb .sgdb-row .lb{grid-area:lb;align-self:end;} #sgdb .sgdb-row .nm{grid-area:nm;align-self:start;font-size:.88rem;color:#6b7280;} #sgdb .sgdb-row .am{grid-area:am;align-self:center;} #sgdb .sgdb-row .cu{grid-area:cu;align-self:center;min-height:32px;}
                     #sgdb .sgdb-row .ed{grid-template-columns:1fr;}
                     #sgdb .transport-cost-row,#sgdb .extra-cost-row{flex-wrap:wrap !important;} #sgdb .transport-cost-val,#sgdb .extra-cost-val{width:92px !important;}
                     #editDayMetaModal.sgdb-on .modal-footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom)) !important;}
