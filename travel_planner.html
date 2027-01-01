@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.6.3</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -26783,6 +26783,139 @@ const firebaseConfig = {
             `;
             document.head.appendChild(st);
         })();
+        // ===== V4.6.2：未儲存變更確認「未儲存變更確認」與手機緊湊排版
+        (function () {
+            const MID = 'addEventModal';
+            let snap = null, bypass = false;
+            function formState() {
+                const m = document.getElementById(MID); if (!m) return '';
+                return Array.from(m.querySelectorAll('input, textarea, select')).filter(e => e.type !== 'button' && e.type !== 'submit')
+                    .map(e => (e.id || e.name || '') + '=' + ((e.type === 'checkbox' || e.type === 'radio') ? (e.checked ? 1 : 0) : e.value)).join('|');
+            }
+            function isDirty() { return snap !== null && formState() !== snap; }
+            function allow(ms) { bypass = true; setTimeout(() => { bypass = false; }, ms || 1500); }
+            const __openV4620 = sgsOnOpen;
+            sgsOnOpen = function () {
+                __openV4620.apply(this, arguments);
+                snap = null;
+                // 等畫面與預設值都填好再記錄初始狀態
+                setTimeout(() => { snap = formState(); }, 120);
+            };
+            const __closeV4620 = closeModal;
+            closeModal = function (id) {
+                if (id === MID && !bypass && isDirty()) {
+                    if (!confirm('這個行程有尚未儲存的變更，確定要放棄嗎？\n\n按「取消」繼續編輯，按「確定」放棄變更。')) return;
+                }
+                if (id === MID) snap = null;
+                return __closeV4620.apply(this, arguments);
+            };
+            // 儲存與刪除本身會關閉視窗，不需要再確認
+            const __saveV4620 = handleSaveEventSubmit;
+            handleSaveEventSubmit = function () { allow(2500); return __saveV4620.apply(this, arguments); };
+            const __delV4620 = deleteEventItem;
+            deleteEventItem = function () { allow(2500); return __delV4620.apply(this, arguments); };
+            // 關閉後狀態重置
+            const st = document.createElement('style');
+            st.textContent = `
+                @media (max-width:768px){
+                    #addEventModal .modal-header{padding-top:10px !important;padding-bottom:8px !important;}
+                    #addEventModal .modal-body{padding:10px 16px 6px !important;gap:8px !important;}
+                    #addEventModal .modal-body > *{margin-bottom:8px !important;}
+                    #addEventModal #eventTitleStr{padding:8px 14px !important;}
+                    #addEventModal .sgs-row{margin-bottom:6px !important;gap:8px !important;flex-wrap:nowrap !important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+                    #addEventModal .sgs-row::-webkit-scrollbar{display:none;}
+                    #addEventModal .sgs-row button{flex:0 0 auto;white-space:nowrap;}
+                    #addEventModal #sgsTime{padding:10px 12px !important;}
+                    #addEventModal #sgsDurs{gap:6px !important;}
+                    #addEventModal #eventImpactAnalysisBox{padding:8px 12px !important;font-size:.84rem !important;line-height:1.4 !important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+                    #addEventModal .sgs-accs summary{padding:10px 2px !important;}
+                    #addEventModal .sgs-chips{gap:6px !important;margin:0 !important;}
+                    #addEventModal .sgs-row{margin:0 !important;}
+                    #addEventModal .sgs-time, #addEventModal #sgsTime{margin:0 !important;}
+                    #addEventModal #eventImpactAnalysisBox{-webkit-line-clamp:1 !important;margin:0 !important;}
+                    #addEventModal .sgs-next{margin-top:6px !important;padding:6px 12px !important;}
+                    #addEventModal .form-group{margin-bottom:6px !important;}
+                    #addEventModal .modal-footer{padding:8px 16px calc(8px + env(safe-area-inset-bottom)) !important;}
+                }`;
+            document.head.appendChild(st);
+        })();
+
+        // ===== V4.6.3：提示視窗縮短停留、景點/餐廳彈窗統一樣式、文字被框裁切修正
+        (function () {
+            // 1) 提示（Toast）停留縮短：最長 2.6 秒，錯誤訊息 4 秒
+            const __toastV4630 = showToast;
+            showToast = function (icon, title, text, timer) {
+                const cap = (icon === 'error' || icon === 'danger') ? 4000 : 2600;
+                const t = Math.min(Number(timer) > 0 ? Number(timer) : 1500, cap);
+                return __toastV4630.call(this, icon, title, text || '', t);
+            };
+            // 2) 景點/餐廳彈窗：類別晶片狀態以 class 表示，方便統一樣式
+            const __kindV4630 = sgSetKind;
+            sgSetKind = function (kind) {
+                const r = __kindV4630.apply(this, arguments);
+                ['sight', 'food', 'dept', 'drug'].forEach(k => { const b = document.getElementById('sgKindBtn-' + k); if (b) b.classList.toggle('sgk-on', k === kind); });
+                return r;
+            };
+            const st = document.createElement('style');
+            st.textContent = `
+                /* Toast：小而精簡 */
+                .swal2-popup.swal2-toast{width:auto !important;max-width:min(360px,92vw) !important;padding:10px 14px !important;border-radius:14px !important;align-items:center !important;}
+                .swal2-popup.swal2-toast .swal2-title{font-size:.92rem !important;margin:0 0 0 8px !important;line-height:1.35 !important;font-weight:800 !important;}
+                .swal2-popup.swal2-toast .swal2-html-container{font-size:.8rem !important;margin:2px 0 0 8px !important;line-height:1.4 !important;}
+                .swal2-popup.swal2-toast .swal2-icon{width:1.8em !important;height:1.8em !important;min-width:1.8em !important;margin:0 !important;}
+                .swal2-popup.swal2-toast .swal2-icon .swal2-icon-content{font-size:1.2em !important;}
+                /* 景點/餐廳彈窗：與編輯行程同一套設計 */
+                #editSpotGuideModal .modal-dialog{max-width:760px !important;border-radius:24px !important;}
+                #editSpotGuideModal .modal-header{padding:18px 24px !important;border-bottom:1px solid var(--c-line,#E7DFD3) !important;background:#fff !important;}
+                #editSpotGuideModal .modal-title{font-size:1.2rem !important;font-weight:800 !important;color:#1f2937 !important;}
+                #editSpotGuideModal .modal-title i{color:var(--c-primary,#0D6E69) !important;}
+                #editSpotGuideModal .modal-body{padding:18px 24px 8px !important;}
+                #editSpotGuideModal .modal-body > div:first-child{background:transparent !important;padding:0 !important;gap:10px !important;}
+                #editSpotGuideModal .sg-type-pill{min-height:44px;padding:8px 6px !important;font-size:.95rem !important;border-radius:999px !important;border:1px solid var(--c-line,#E7DFD3) !important;background:#F7F3EE !important;color:#64748b !important;box-shadow:none !important;white-space:nowrap;}
+                #editSpotGuideModal .sg-type-pill.sgk-on{background:var(--c-primary,#0D6E69) !important;color:#fff !important;border-color:var(--c-primary,#0D6E69) !important;}
+                #editSpotGuideModal .form-label{font-size:.86rem !important;font-weight:600 !important;color:#6b7280 !important;}
+                #editSpotGuideModal .form-label i{color:var(--c-primary,#0D6E69) !important;}
+                #editSpotGuideModal .form-input,#editSpotGuideModal select,#editSpotGuideModal textarea{background:#F7F3EE !important;border:1px solid var(--c-line,#E7DFD3) !important;border-radius:14px !important;color:#1f2937;}
+                #editSpotGuideModal .form-input:focus,#editSpotGuideModal select:focus,#editSpotGuideModal textarea:focus{border-color:var(--c-primary,#0D6E69) !important;box-shadow:0 0 0 3px rgba(13,110,105,.14) !important;outline:none;}
+                #editSpotGuideModal #sgNameInput{font-weight:800;min-height:44px;}
+                #editSpotGuideModal .sg-24h-unit{background:#F7F3EE !important;border:1px solid var(--c-line,#E7DFD3) !important;border-radius:14px !important;}
+                #editSpotGuideModal .sg-24h-unit select{background:transparent !important;border:0 !important;font-weight:800;}
+                #editSpotGuideModal #sgMealRow{background:#FEF3DC !important;border:0 !important;border-radius:14px !important;}
+                #editSpotGuideModal #sgMealRow label i{color:#D99020 !important;}
+                #editSpotGuideModal .sg-meal-pill,#editSpotGuideModal .n-btn{border-radius:999px !important;border:1px solid var(--c-line,#E7DFD3) !important;background:#fff !important;color:#4b5563 !important;font-weight:700;}
+                #editSpotGuideModal .sg-meal-pill.active,#editSpotGuideModal .sg-meal-pill.on{background:#D99020 !important;border-color:#D99020 !important;color:#fff !important;}
+                #editSpotGuideModal .modal-footer{padding:12px 24px !important;border-top:1px solid var(--c-line,#E7DFD3) !important;background:#fff !important;gap:10px;}
+                #editSpotGuideModal .modal-footer .btn-primary,#editSpotGuideModal .modal-footer button[type=submit]{background:var(--c-primary,#0D6E69) !important;border-color:var(--c-primary,#0D6E69) !important;color:#fff !important;border-radius:14px !important;min-height:44px;font-weight:800;}
+                #editSpotGuideModal .modal-footer .n-btn{border-radius:14px !important;min-height:44px;padding:0 18px !important;}
+                #editSpotGuideModal .modal-footer #sgSubmitBtn{background:var(--c-primary,#0D6E69) !important;border-color:var(--c-primary,#0D6E69) !important;color:#fff !important;font-weight:800;}
+                #editSpotGuideModal .modal-footer #sgSubmitBtn i{color:#fff !important;}
+                #editSpotGuideModal .form-input::placeholder,#editSpotGuideModal textarea::placeholder{font-weight:400 !important;color:#a8a29e;font-size:.9rem;}
+                #editSpotGuideModal .sg-stay-chip{background:#fff !important;border:1px solid var(--c-line,#E7DFD3) !important;color:#4b5563 !important;height:32px !important;}
+                #editSpotGuideModal .sg-stay-chip.on{background:#D99020 !important;border-color:#D99020 !important;color:#fff !important;}
+                #editSpotGuideModal #sgTicketNote::placeholder,#editSpotGuideModal #sgOpenNote::placeholder{font-size:.78rem;}
+                #editSpotGuideModal #sgTicketNote,#editSpotGuideModal #sgOpenNote{min-height:40px;}
+                @media (max-width:768px){
+                    #editSpotGuideModal .modal-header{padding:14px 16px !important;}
+                    #editSpotGuideModal .modal-body{padding:14px 16px 6px !important;}
+                    #editSpotGuideModal .modal-footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom)) !important;}
+                    #editSpotGuideModal .modal-footer > span{display:none !important;}
+                    #editSpotGuideModal .modal-footer > div{width:100%;} #editSpotGuideModal .modal-footer > div .n-btn{flex:1;}
+                    #editSpotGuideModal .form-input::placeholder{font-size:.82rem;}
+                    #editSpotGuideModal .modal-body > div:first-child{grid-template-columns:repeat(2,1fr) !important;}
+                }
+                /* 文字被框裁切：頁首資訊列改為可換行，不再用省略號截斷 */
+                .okr-subtitle-meta-row{overflow:visible !important;text-overflow:clip !important;white-space:normal !important;flex-wrap:wrap !important;row-gap:2px;}
+                /* 景點看板說明列與統計列：補內距，避免貼邊 */
+                #sgKbScope{padding:2px 6px !important;flex-wrap:wrap;gap:4px 8px;line-height:1.5;}
+                #view-spots .sg-kb-col{min-width:0;}
+                #view-spots .sg-kb-col .empty-hint,#view-spots .sg-kb-col [class*=empty]{padding:10px 8px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;}
+                /* 手機：預算明細表格較寬時，在卡片內橫向捲動，不再超出畫面 */
+                .sg-bd-card{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;}
+                .sg-bd-card table{min-width:560px;}`;
+            document.head.appendChild(st);
+        })();
+
+
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
