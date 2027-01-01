@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.1</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.2</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27759,6 +27759,264 @@ const firebaseConfig = {
                 .sgbk-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px;padding:8px 14px;margin-bottom:10px;font-size:.86rem;font-weight:700;background:#E6F2F1;color:#0D6E69;} .sgbk-bar.warn{background:#FEF3DC;color:#92400E;} .sgbk-bar.err{background:#FBE5E2;color:#A93226;}
                 .sgbk-bar button{border:0;background:#fff;border-radius:999px;min-height:36px;padding:0 14px;font-weight:800;cursor:pointer;color:inherit;}
                 @media (max-width:768px){ .sgbk-back{align-items:flex-end;padding:0;} .sgbk-box{border-radius:22px 22px 0 0;max-height:92dvh;} .sgbk-box .ft .n-btn{flex:1;} }`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.7.2：景點編輯彈窗下半部改版（三段狀態、造訪時間一排、預約開關、細部景點收合、固定底部刪除）＋ 行程卡「改回未安排」＋ 刪除可復原 =====
+        (function () {
+            const $ = id => document.getElementById(id);
+            const esc = s => escapeHtml(String(s == null ? '' : s));
+            const WK = ['日', '一', '二', '三', '四', '五', '六'];
+            const STAYS = [[30, '30分'], [60, '1小時'], [90, '1.5小時'], [120, '2小時'], [150, '2.5小時'], [180, '3小時']];
+            let fixing = false;
+            const editIdx = () => parseInt(($('sgEditIndex') || {}).value || '-1', 10);
+            const hhmm = (h, m) => (h === '' || h == null) ? '' : String(h).padStart(2, '0') + ':' + String(m || '00').padStart(2, '0');
+            function fmtDate(ymd) {
+                const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return '';
+                const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                return `${Number(m[2])}/${Number(m[3])}（${WK[d.getDay()]}）`;
+            }
+            function curStatus() {
+                const booked = !!($('sgBookedSlotCheck') || {}).checked, sched = !!($('sgScheduledCheck') || {}).checked;
+                return booked ? 'booked' : sched ? 'sched' : 'none';
+            }
+            // ---------- 建立（只建一次）：把原欄位搬進新版型 ----------
+            function ensure() {
+                const modal = $('editSpotGuideModal'); if (!modal) return false;
+                if ($('sgsx')) return true;
+                const schedBox = $('sgVisitTitleText') && $('sgVisitTitleText').closest('.sg-section-box');
+                const bookBox = $('sgHasBookingCheck') && $('sgHasBookingCheck').closest('.sg-section-box');
+                const kidsGroup = $('sgChildrenList') && $('sgChildrenList').closest('.form-group');
+                if (!schedBox || !bookBox || !kidsGroup) return false;
+                const root = document.createElement('div'); root.id = 'sgsx';
+                root.innerHTML = `
+                    <section class="sgsx-card" id="sgsxSched">
+                        <div class="sgsx-seg" id="sgsxSeg" role="tablist"><button type="button" data-s="none">未安排</button><button type="button" data-s="sched">已安排</button><button type="button" data-s="booked">已預約</button></div>
+                        <div class="sgsx-hint" id="sgsxHint"></div>
+                        <div class="sgsx-visit" id="sgsxVisit">
+                            <div class="sgsx-vh"><b>造訪時間</b><button type="button" class="sgsx-clear" id="sgsxClear">清除</button></div>
+                            <div class="sgsx-vrow"><div class="sgsx-date" data-slot="date"></div>
+                                <div class="sgsx-time"><select id="sgsxH" aria-label="開始（時）"></select><span>:</span><select id="sgsxM" aria-label="開始（分）"></select></div></div>
+                            <div class="sgsx-chips" id="sgsxChips"></div>
+                            <div class="sgsx-sum" id="sgsxSum"></div>
+                            <div data-slot="note"></div>
+                        </div>
+                    </section>
+                    <section class="sgsx-card" id="sgsxBook">
+                        <label class="sgsx-sw"><span><b>需提前預約／搶票</b><small id="sgsxBkSub">開啟後可設定開放日期與預約狀態</small></span><input type="checkbox" id="sgsxBk" role="switch"></label>
+                        <div data-slot="bk"></div>
+                    </section>
+                    <details class="sgsx-card sgsx-kids" id="sgsxKids"><summary><span id="sgsxKidsT">細部景點（0）</span><button type="button" class="sgsx-add" id="sgsxKidsAdd">＋ 新增</button></summary><div data-slot="kids"></div></details>`;
+                schedBox.parentNode.insertBefore(root, schedBox);
+                const put = (slot, el) => { const h = root.querySelector(`[data-slot="${slot}"]`); if (h && el) h.appendChild(el); };
+                put('date', $('sgVisitCalWrapper')); put('note', $('sgScheduleNoteInput')); put('bk', $('sgBookingFieldsWrap')); put('kids', kidsGroup);
+                schedBox.classList.add('sgsx-off'); bookBox.classList.add('sgsx-off');
+                // 下拉選項
+                const H = $('sgsxH'), M = $('sgsxM');
+                H.innerHTML = '<option value="">--</option>' + Array.from({ length: 24 }, (_, h) => `<option>${String(h).padStart(2, '0')}</option>`).join('');
+                M.innerHTML = Array.from({ length: 12 }, (_, i) => `<option>${String(i * 5).padStart(2, '0')}</option>`).join('');
+                const apply = () => {
+                    const oh = $('sgVisitStartHour'), om = $('sgVisitStartMin'); if (!oh || !om) return;
+                    oh.value = H.value; om.value = M.value || '00';
+                    try { onSgVisitTimeChange(); } catch (e) { console.warn(e); }
+                    refresh();
+                };
+                H.onchange = () => { if (H.value === '') { const oh = $('sgVisitStartHour'); if (oh) oh.value = ''; refresh(); return; } apply(); };
+                M.onchange = apply;
+                $('sgsxSeg').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) setStatus(b.dataset.s); });
+                $('sgsxClear').onclick = () => { try { clearSpotGuideVisitDateTime(); } catch (e) { } refresh(); };
+                $('sgsxBk').onchange = () => { const cb = $('sgHasBookingCheck'); if (!cb) return; cb.checked = $('sgsxBk').checked; try { toggleSgBookingFields(); } catch (e) { } refresh(); };
+                $('sgsxKidsAdd').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); $('sgsxKids').open = true; try { addSgChild(); } catch (e) { } refresh(); };
+                // 底部：刪除（左，紅字）＋取消＋儲存
+                const footer = modal.querySelector('.modal-footer');
+                if (footer && !$('sgsxDel')) { const del = document.createElement('button'); del.type = 'button'; del.id = 'sgsxDel'; del.className = 'sgsx-del'; del.textContent = '刪除'; footer.insertBefore(del, footer.firstChild); del.onclick = onDelete; footer.classList.add('sgsx-foot'); }
+                modal.classList.add('sgsx-on');
+                // 日期顯示：2/28（日）· 第 4 天
+                const trig = $('sgVisitCalTrigger');
+                if (trig) new MutationObserver(() => { if (!fixing) refresh(); }).observe(trig, { childList: true, subtree: true, characterData: true });
+                return true;
+            }
+            function setStatus(s) {
+                const sc = $('sgScheduledCheck'), bc = $('sgBookedSlotCheck'); if (!sc) return;
+                const was = curStatus();
+                if (s === 'none') { sc.checked = false; if (bc) bc.checked = false; }
+                else if (s === 'sched') { sc.checked = true; if (bc) bc.checked = false; }
+                else if (s === 'booked') { if (bc) bc.checked = true; sc.checked = true; }
+                try { updateSgScheduledDayStatusUI(); } catch (e) { }
+                try { if (typeof sgBookedToggle === 'function') sgBookedToggle(); } catch (e) { }
+                window.__sgsxUnlockNote = (was === 'booked' && s !== 'booked');
+                refresh();
+            }
+            // ---------- 更新畫面 ----------
+            function refresh() {
+                if (!ensure()) return;
+                const st = curStatus(), plan = getCurrentPlan();
+                document.querySelectorAll('#sgsxSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === st));
+                // 日期顯示
+                const ymd = ($('sgVisitDate') || {}).value || (typeof sgCalStates !== 'undefined' && sgCalStates.visit ? sgCalStates.visit.selectedDate : '') || '';
+                const day = (ymd && plan && typeof resolvePlanDayByDate === 'function') ? resolvePlanDayByDate(plan, ymd) : null;
+                fixing = true;
+                try {
+                    const disp = $('sgVisitCalDisplay'), badge = $('sgVisitDayBadge');
+                    if (disp) disp.textContent = ymd ? `${fmtDate(ymd)}${day ? ' · 第 ' + day.dayNum + ' 天' : ''}` : '選擇日期';
+                    if (badge) badge.style.display = 'none';
+                } finally { setTimeout(() => { fixing = false; }, 0); }
+                // 開始時間（鏡射）
+                const oh = ($('sgVisitStartHour') || {}).value || '', om = ($('sgVisitStartMin') || {}).value || '00';
+                const H = $('sgsxH'), M = $('sgsxM');
+                if (H.value !== oh) H.value = oh;
+                if (om && !Array.from(M.options).some(o => o.value === om)) { M.insertAdjacentHTML('beforeend', `<option>${om}</option>`); }
+                if (M.value !== om) M.value = om;
+                // 停留 chips
+                const sMin = typeof sgHhmmToMin === 'function' ? sgHhmmToMin(getSg24hPairTimeString('sgVisitStartHour', 'sgVisitStartMin')) : null;
+                const eMin = typeof sgHhmmToMin === 'function' ? sgHhmmToMin(getSg24hPairTimeString('sgVisitEndHour', 'sgVisitEndMin')) : null;
+                const dur = (sMin !== null && eMin !== null) ? eMin - sMin : null;
+                $('sgsxChips').innerHTML = STAYS.map(([m, t]) => `<button type="button" data-m="${m}" class="${dur === m ? 'on' : ''}">${t}</button>`).join('');
+                $('sgsxChips').onclick = e => { const b = e.target.closest('button[data-m]'); if (!b) return; try { sgStaySetEnd(Number(b.dataset.m)); } catch (x) { console.warn(x); } refresh(); };
+                // 摘要
+                const S = getSg24hPairTimeString('sgVisitStartHour', 'sgVisitStartMin'), E = getSg24hPairTimeString('sgVisitEndHour', 'sgVisitEndMin');
+                const sum = $('sgsxSum'); let txt = '', cls = '';
+                if (st === 'none') { txt = S ? `${S}${E ? '–' + E : ''} · 還沒排入行程` : '還沒排入行程'; cls = 'mute'; }
+                else if (!ymd) { txt = '請先選造訪日期'; cls = 'warn'; }
+                else if (!day) { txt = '所選日期不在行程期間內'; cls = 'warn'; }
+                else if (!S) { txt = `Day ${day.dayNum} · 請選開始時間`; cls = 'warn'; }
+                else { txt = `${S}${E ? '–' + E : ''} · 自動同步到 Day ${day.dayNum} 行程`; cls = 'ok'; }
+                sum.textContent = txt; sum.className = 'sgsx-sum ' + cls;
+                if (dur !== null && dur <= 0) { sum.textContent = '結束早於開始，請調整停留時長'; sum.className = 'sgsx-sum warn'; }
+                // 說明（一行小字）
+                const hint = $('sgsxHint');
+                let h = st === 'none' ? '不會出現在每日行程，之後隨時可以排入' : st === 'sched' ? '依日期與時間自動同步到每日行程' : '🔒 鎖定這個預約時段：順延與拖曳都不會移動它';
+                if (st === 'booked' && (!ymd || !S)) h = '要鎖定預約時段，請先選好造訪日期與開始時間';
+                if (st === 'sched' && window.__sgsxUnlockNote) h = '已解除時間鎖定，順延或拖曳可能會移動它（預約資料仍保留）';
+                hint.textContent = h; hint.classList.toggle('warn', st === 'booked' && (!ymd || !S));
+                // 預約開關
+                const bk = $('sgsxBk'), hb = $('sgHasBookingCheck');
+                if (bk && hb) { bk.checked = !!hb.checked; bk.disabled = (st === 'booked'); $('sgsxBkSub').textContent = st === 'booked' ? '已預約成功，預約狀態為「已完成」' : '開啟後可設定開放日期與預約狀態'; }
+                document.getElementById('sgsxBook').classList.toggle('open', !!(hb && hb.checked));
+                // 細部景點
+                const n = (typeof sgChildrenDraft !== 'undefined' && sgChildrenDraft) ? sgChildrenDraft.length : 0;
+                $('sgsxKidsT').textContent = `細部景點（${n}）`;
+                // 刪除鈕只在編輯既有項目時出現
+                const del = $('sgsxDel'); if (del) del.style.display = editIdx() >= 0 ? '' : 'none';
+            }
+            // ---------- 刪除（封存／永久刪除，走現有流程） ----------
+            function onDelete(ev) {
+                const idx = editIdx(), plan = getCurrentPlan(); if (idx < 0 || !plan || !plan.spotTips || !plan.spotTips[idx]) return;
+                const id = plan.spotTips[idx].id;
+                const after = () => { const p = getCurrentPlan(); if (!p.spotTips.some(x => x && x.id === id)) closeModal('editSpotGuideModal'); };
+                sgPopMenu(ev, [
+                    { t: '📦 封存（保留，可從封存庫還原）', f: () => { window.__sgsxBypass = true; try { sgArchiveSpot(idx); } finally { window.__sgsxBypass = false; } after(); } },
+                    { t: '🗑️ 永久刪除（可在 30 秒內復原）', danger: true, f: () => { window.__sgsxBypass = true; try { deleteSpotGuideItem(idx); } finally { window.__sgsxBypass = false; } after(); } }
+                ], 270);
+            }
+            // 刪除景點後提供復原（看板卡片、彈窗都適用）
+            const __delSpot = deleteSpotGuideItem;
+            deleteSpotGuideItem = function (idx) {
+                const plan = getCurrentPlan(); if (!plan || !plan.spotTips || !plan.spotTips[idx]) return __delSpot.apply(this, arguments);
+                const snap = sgSnapPlan(plan), n0 = plan.spotTips.length, pid = plan.id;
+                const r = __delSpot.apply(this, arguments);
+                try { const p = getCurrentPlan(); if (p && p.spotTips.length < n0) sgShowUndoLong(`已刪除景點「${snap ? JSON.parse(snap).spotTips[idx].name : ''}」`, pid, snap); } catch (e) { console.warn(e); }
+                return r;
+            };
+            // ---------- 行程卡「⋯」：改回未安排 ----------
+            function unschedule(dayNum, i) {
+                const plan = getCurrentPlan(), day = plan.days.find(d => d.dayNum === dayNum), e = day && day.events[i];
+                if (!e || !e.spotGuideId) { showToast('info', '這個行程不是從景點清單排入的'); return; }
+                const sp = sgFindSpotObj(plan, e.spotGuideId);
+                if (!sp || (plan.spotTips || []).indexOf(sp) < 0) { showToast('info', '細部景點請到上層景點的編輯視窗調整'); return; }
+                if (sp.bookedSlot && !confirm('這是「已預約」的鎖定時段，改回未安排會解除鎖定並從行程移除。\n預約資料會保留。確定嗎？')) return;
+                const snap = sgSnapPlan(plan); sgHistoryPush(plan, '改回未安排前');
+                sp.scheduled = false; delete sp.bookedSlot;
+                try { syncSpotGuideToDailySchedule(plan, sp); } catch (x) { console.warn(x); }
+                saveState(); renderAll();
+                sgShowUndoLong(`已把「${sp.name}」改回未安排（回到待安排區）`, plan.id, snap);
+            }
+            const __rowMenu = sgRowMenu;
+            sgRowMenu = function (ev, dayNum, i) {
+                const origPop = sgPopMenu;
+                sgPopMenu = function (e2, items, w) {
+                    sgPopMenu = origPop;
+                    try {
+                        const plan = getCurrentPlan(), d = plan.days.find(x => x.dayNum === dayNum), e = d && d.events[i];
+                        if (e && e.spotGuideId) {
+                            const it = { t: '📥 改回未安排（回到待安排區）', f: () => unschedule(dayNum, i) };
+                            const k = items.findIndex(x => x && x.danger);
+                            if (k >= 0) items.splice(k, 0, it); else items.push(it);
+                        }
+                    } catch (x) { console.warn(x); }
+                    return origPop(e2, items, w);
+                };
+                try { return __rowMenu.apply(this, arguments); } finally { sgPopMenu = origPop; }
+            };
+            // 封存庫批次刪除：加復原
+            const __archDel = sgArchiveDeleteSelected;
+            sgArchiveDeleteSelected = function () {
+                const before = JSON.stringify(appState.spotLibrary || []), n0 = (appState.spotLibrary || []).length;
+                const r = __archDel.apply(this, arguments);
+                try {
+                    if ((appState.spotLibrary || []).length < n0) sgShowUndo(`已從封存庫刪除 ${n0 - appState.spotLibrary.length} 項`, () => { appState.spotLibrary = JSON.parse(before); saveState(); try { sgRenderArchive(); renderSpotGuidesView(); } catch (e) { } showToast('success', '已復原封存庫'); });
+                } catch (e) { console.warn(e); }
+                return r;
+            };
+            // ---------- 掛鉤 ----------
+            const hook = (name) => { const o = window[name]; if (typeof o !== 'function') return; window[name] = function () { const r = o.apply(this, arguments); try { refresh(); } catch (e) { console.warn(e); } return r; }; };
+            ['onSgVisitTimeChange', 'updateSgScheduledDayStatusUI', 'toggleSgBookingFields', 'clearSpotGuideVisitDateTime', 'renderSgChildren', 'addSgChild', 'removeSgChild', 'selectSgCalendarDate'].forEach(hook);
+            const __open = openAddSpotGuideModal;
+            openAddSpotGuideModal = function () {
+                window.__sgsxUnlockNote = false;
+                const r = __open.apply(this, arguments);
+                try { ensure(); const k = $('sgsxKids'); if (k) k.open = false; refresh(); setTimeout(refresh, 120); } catch (e) { console.warn('景點彈窗改版失敗', e); }
+                return r;
+            };
+            // ---------- 樣式 ----------
+            const st = document.createElement('style');
+            st.textContent = `
+                #editSpotGuideModal .sgsx-off{display:none !important;}
+                #editSpotGuideModal #sgBookedSlotBox{display:none !important;}
+                #sgsx{display:flex;flex-direction:column;gap:10px;margin-bottom:4px;}
+                #sgsx .sgsx-card{background:#fff;border:1px solid var(--c-line,#E7DFD3);border-radius:16px;padding:12px 14px;}
+                #sgsx .sgsx-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#F7F3EE;border:1px solid var(--c-line,#E7DFD3);border-radius:999px;padding:3px;}
+                #sgsx .sgsx-seg button{border:0;background:transparent;border-radius:999px;min-height:40px;font-weight:800;font-size:.9rem;color:#6b7280;cursor:pointer;}
+                #sgsx .sgsx-seg button.on{background:var(--c-primary,#0D6E69);color:#fff;}
+                #sgsx .sgsx-hint{margin:6px 2px 0;font-size:.78rem;color:#6b7280;} #sgsx .sgsx-hint.warn{color:#B45309;font-weight:700;}
+                #sgsx .sgsx-visit{margin-top:10px;padding-top:10px;border-top:1px dashed var(--c-line,#E7DFD3);}
+                #sgsx .sgsx-vh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;} #sgsx .sgsx-vh b{font-size:.92rem;color:#1f2937;}
+                #sgsx .sgsx-clear{border:1px solid var(--c-line,#E7DFD3);background:#fff;color:#6b7280;border-radius:999px;min-height:32px;padding:0 12px;font-size:.78rem;font-weight:700;cursor:pointer;}
+                #sgsx .sgsx-vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;}
+                #sgsx .sgsx-date .bcal-wrapper{width:100%;} #sgsx .sgsx-date .mt-single-cal-trigger{min-height:44px;border-radius:14px !important;background:#F7F3EE !important;border:1px solid var(--c-line,#E7DFD3) !important;padding:0 12px;}
+                #sgsx .sgsx-date #sgVisitCalDisplay{font-weight:800;font-size:.95rem !important;white-space:nowrap;}
+                #sgsx .sgsx-time{display:flex;align-items:center;gap:4px;background:#F7F3EE;border:1px solid var(--c-line,#E7DFD3);border-radius:14px;padding:0 8px;min-height:44px;}
+                #sgsx .sgsx-time select{border:0;background:transparent;font-weight:800;font-size:1rem;min-height:40px;padding:0 2px;appearance:none;-webkit-appearance:none;text-align:center;width:2.4em;color:#1f2937;} #sgsx .sgsx-time span{font-weight:800;color:#6b7280;}
+                #sgsx .sgsx-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:nowrap;}
+                #sgsx .sgsx-chips button{flex:1 1 0;min-width:0;min-height:38px;border:1px solid var(--c-line,#E7DFD3);background:#fff;border-radius:999px;font-size:.8rem;font-weight:700;color:#4b5563;white-space:nowrap;cursor:pointer;padding:0 2px;}
+                #sgsx .sgsx-chips button.on{background:var(--c-primary,#0D6E69);border-color:var(--c-primary,#0D6E69);color:#fff;}
+                #sgsx .sgsx-sum{margin-top:8px;font-size:.84rem;font-weight:700;} #sgsx .sgsx-sum.ok{color:var(--c-primary,#0D6E69);} #sgsx .sgsx-sum.warn{color:#B45309;} #sgsx .sgsx-sum.mute{color:#9ca3af;}
+                #sgsx [data-slot=note]{margin-top:8px;} #sgsx #sgScheduleNoteInput{width:100%;min-height:40px;font-size:.88rem !important;}
+                #sgsx .sgsx-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;cursor:pointer;min-height:44px;}
+                #sgsx .sgsx-sw span{display:flex;flex-direction:column;gap:1px;} #sgsx .sgsx-sw b{font-size:.92rem;color:#1f2937;} #sgsx .sgsx-sw small{font-size:.76rem;color:#6b7280;}
+                #sgsx .sgsx-sw input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:#d1d5db;position:relative;flex:0 0 auto;cursor:pointer;transition:background .15s;}
+                #sgsx .sgsx-sw input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+                #sgsx .sgsx-sw input:checked{background:#D99020;} #sgsx .sgsx-sw input:checked::after{transform:translateX(18px);} #sgsx .sgsx-sw input:disabled{opacity:.7;}
+                #sgsx #sgsxBook [data-slot=bk]{display:none;} #sgsx #sgsxBook.open [data-slot=bk]{display:block;}
+                #sgsx #sgBookingFieldsWrap{margin-top:10px !important;padding-top:10px !important;border-top:1px dashed var(--c-line,#E7DFD3) !important;}
+                #sgsx .sgsx-kids{padding:0;} #sgsx .sgsx-kids > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;min-height:48px;cursor:pointer;font-weight:800;color:#1f2937;font-size:.92rem;}
+                #sgsx .sgsx-kids > summary::-webkit-details-marker{display:none;}
+                #sgsx .sgsx-add{border:1px solid var(--c-line,#E7DFD3);background:#E6F2F1;color:var(--c-primary,#0D6E69);border-radius:999px;min-height:34px;padding:0 14px;font-weight:800;font-size:.82rem;cursor:pointer;}
+                #sgsx .sgsx-kids [data-slot=kids]{padding:0 14px 12px;} #sgsx .sgsx-kids [data-slot=kids] > .form-group{margin:0 !important;}
+                #sgsx .sgsx-kids [data-slot=kids] > .form-group > label:first-child{display:flex;justify-content:flex-end;margin:0 0 6px;} #sgsx .sgsx-kids [data-slot=kids] #sgChildrenLabel{display:none;}
+                /* 細部景點：勾選「排入行程」才出現日期時間列 */
+                #sgsx .sg-child-sched:not(:has(input[type=checkbox]:checked)) > *:not(label){display:none !important;}
+                #sgsx .sgsx-kids button[onclick^="addSgChild"]{display:none !important;}
+                #editSpotGuideModal .modal-footer.sgsx-foot > span{display:none !important;}
+                #editSpotGuideModal .modal-footer.sgsx-foot{display:flex !important;align-items:center;gap:10px;justify-content:space-between;}
+                #editSpotGuideModal .sgsx-del{border:0;background:transparent;color:#C0392B;font-weight:800;font-size:.92rem;min-height:44px;padding:0 6px;cursor:pointer;margin-right:auto;}
+                @media (max-width:768px){
+                    #sgsx .sgsx-card{padding:10px 12px;border-radius:14px;}
+                    #sgsx .sgsx-chips{gap:4px;} #sgsx .sgsx-chips button{font-size:.72rem;}
+                    #editSpotGuideModal .modal-footer.sgsx-foot > div{display:flex;gap:8px;flex:1;} #editSpotGuideModal .modal-footer.sgsx-foot > div .n-btn{flex:1;}
+                    #editSpotGuideModal{align-items:flex-end !important;padding:0 !important;}
+                    #editSpotGuideModal .modal-dialog{max-width:100% !important;width:100%;border-radius:22px 22px 0 0 !important;max-height:92dvh;margin:0;display:flex;flex-direction:column;}
+                    #editSpotGuideModal form{display:flex;flex-direction:column;min-height:0;flex:1;} #editSpotGuideModal .modal-body{flex:1;min-height:0;max-height:none !important;}
+                }`;
             document.head.appendChild(st);
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
