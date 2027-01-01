@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.6.4</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.6.5</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -25911,6 +25911,35 @@ const firebaseConfig = {
             document.head.appendChild(st);
         })();
 
+        // ===== V4.6.5：手機頁首同步狀態縮成「圓點＋時間」，整列不再被撐寬、整頁不會被拖著右移
+        (function () {
+            function shorten() {
+                const el = document.getElementById('cloudStatusText');
+                if (!el) return;
+                const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                const m = txt.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
+                const short = m ? '同步 ' + m[1] : (/失敗|錯誤|離線/.test(txt) ? '同步異常' : '同步');
+                if (el.dataset.short !== short) el.dataset.short = short;
+            }
+            function boot() {
+                const el = document.getElementById('cloudStatusText');
+                if (!el) { setTimeout(boot, 400); return; }
+                shorten();
+                new MutationObserver(shorten).observe(el, { childList: true, characterData: true, subtree: true });
+            }
+            boot();
+            const st = document.createElement('style');
+            st.textContent = `
+                @media (max-width:768px){
+                    html,body{overflow-x:clip;max-width:100vw;}
+                    #cloudSyncStatusBtn #cloudStatusText,#cloudSyncStatusBtn .topbar-btn-text#cloudStatusText{font-size:0 !important;line-height:1 !important;}
+                    #cloudSyncStatusBtn #cloudStatusText::after{content:attr(data-short);font-size:.78rem;font-weight:700;color:#334155;}
+                    #cloudSyncStatusBtn{gap:4px !important;}
+                    .okr-top-header div:has(> #sgHdrTodo){gap:4px !important;}
+                    #sgHdrTodo,#cloudSyncStatusBtn,#sgRateChip,#sgToolsBtn{padding:0 8px !important;}
+                }`;
+            document.head.appendChild(st);
+        })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
