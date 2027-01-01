@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.0</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.1</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27551,6 +27551,207 @@ const firebaseConfig = {
                 } catch (e) { console.warn(e); }
                 return r;
             };
+        })();
+        // ===== V4.7.1：手冊（隨身小冊）內容修正與匯出前檢查 =====
+        (function () {
+            const $ = id => document.getElementById(id);
+            const esc = s => escapeHtml(String(s == null ? '' : s));
+            const AIRPORTS = {
+                TPE: '桃園國際機場', TSA: '台北松山機場', KHH: '高雄國際機場', RMQ: '台中國際機場', TNN: '台南機場',
+                NKG: '南京祿口機場', PVG: '上海浦東國際機場', SHA: '上海虹橋國際機場', PEK: '北京首都國際機場', PKX: '北京大興國際機場',
+                CAN: '廣州白雲國際機場', SZX: '深圳寶安國際機場', CKG: '重慶江北國際機場', CTU: '成都雙流國際機場', TFU: '成都天府國際機場',
+                XIY: '西安咸陽國際機場', HGH: '杭州蕭山國際機場', XMN: '廈門高崎國際機場', CSX: '長沙黃花國際機場', WUH: '武漢天河國際機場',
+                TAO: '青島膠東國際機場', DLC: '大連周水子國際機場', KMG: '昆明長水國際機場', HKG: '香港國際機場', MFM: '澳門國際機場',
+                NRT: '東京成田國際機場', HND: '東京羽田機場', KIX: '大阪關西國際機場', ITM: '大阪伊丹機場', NGO: '名古屋中部國際機場',
+                CTS: '新千歲機場', FUK: '福岡機場', OKA: '那霸機場', SDJ: '仙台機場', ICN: '首爾仁川國際機場', GMP: '首爾金浦機場',
+                PUS: '釜山金海國際機場', BKK: '曼谷素萬那普機場', DMK: '曼谷廊曼機場', SIN: '新加坡樟宜機場', KUL: '吉隆坡國際機場',
+                SGN: '胡志明市新山一機場', HAN: '河內內排機場', MNL: '馬尼拉機場', CEB: '宿霧機場', DPS: '峇里島伍拉·賴國際機場',
+                LAX: '洛杉磯國際機場', SFO: '舊金山國際機場', JFK: '紐約甘迺迪國際機場', LHR: '倫敦希斯洛機場', CDG: '巴黎戴高樂機場'
+            };
+            const PH = /^(自理|特色小吃|特色餐廳|特色道地美食|特色道地美食\s*\/\s*特色小吃|自理\s*\/\s*彈性購買)?$/;
+            const isPH = s => PH.test(String(s || '').trim());
+            const MEALS = [['breakfast', '早餐', '早'], ['lunch', '午餐', '午'], ['dinner', '晚餐', '晚']];
+            const num = v => Math.max(0, Number(v) || 0);
+            const planYear = plan => { const m = String((plan && plan.dateRange) || '').match(/(20\d{2})/); return m ? m[1] : String(new Date().getFullYear()); };
+            // ---------- 當天活動時間範圍與餐別是否需要安排 ----------
+            function dayWindow(d) {
+                let s = null, en = null;
+                (d.events || []).filter(e => e && !sgIsCand(e) && e.type !== 'hotel' && e.type !== 'food').forEach(e => {
+                    const p = parseTimeString(e.time);
+                    if (p.startMinutes < 9999) { const a = p.startMinutes, b = p.hasEnd ? p.endMinutes : a; s = s === null ? a : Math.min(s, a); en = en === null ? b : Math.max(en, b); }
+                });
+                return { s, en };
+            }
+            // 只有第一天（晚到）與最後一天（早走）會少吃幾餐；中間天數三餐都算
+            function mealApplies(k, w, isFirst, isLast) {
+                if (w.s === null) return true;
+                if (k === 'breakfast') return !isFirst || w.s < 660;
+                if (k === 'lunch') return (!isFirst || w.s <= 840) && (!isLast || w.en >= 690);
+                if (k === 'dinner') return !isLast || w.en >= 1020;
+                return true;
+            }            function mealInfo(plan, d) {
+                const w = dayWindow(d), sug = (typeof sgFoodSuggest === 'function') ? sgFoodSuggest(plan) : {};
+                return MEALS.map(([k, label, short]) => {
+                    const ok = mealApplies(k, w, plan.days[0] === d, plan.days[plan.days.length - 1] === d);
+                    const ev = (d.events || []).find(e => e && e.type === 'food' && e.mealType === k && !sgIsCand(e));
+                    let name = ev ? String(ev.title || '').split('(')[0].trim() : '', status = name ? 'set' : '';
+                    if (!name && !isPH(d[k])) { name = String(d[k]).trim(); status = 'set'; }
+                    if (!name) {
+                        const ix = Object.keys(sug).find(i => sug[i].day === d.dayNum && sug[i].meal === k);
+                        if (ix !== undefined && plan.spotTips[ix]) { name = plan.spotTips[ix].name; status = 'sug'; } else status = 'none';
+                    }
+                    return { k, label, short, ok, name, status: ok ? status : 'na' };
+                });
+            }
+            function dayCost(plan, d, skipKeys) {
+                const curr = getPlanCurrency(plan), rate = Math.max(0.0001, parseFloat(plan.exchangeRate || curr.rate || 1)), member = Math.max(1, Number(plan.memberCount) || 1);
+                let loc = 0, twd = 0;
+                const add = (v, cu, md) => { if (!(num(v) > 0)) return; const b = calcCostItemBreakdown(num(v), cu || 'LOCAL', md === 'total' ? 'total' : 'single', member, curr, rate); loc += b.personLocal; twd += b.personTwd; };
+                ['breakfast', 'lunch', 'dinner', 'snack'].forEach(k => { if ((skipKeys || []).indexOf(k) < 0) add(d[k + 'Cost'], d[k + 'Curr'], d[k + 'Mode']); });
+                const arr = (a, oneCost, oneCurr) => { if (Array.isArray(a) && a.length) a.forEach(x => add(x.cost, x.curr, x.mode)); else add(oneCost, oneCurr, 'single'); };
+                arr(d.transports, d.transportCost, d.transportCurr); arr(d.spots, d.spotCost, d.spotCurr);
+                (d.extraCosts || []).forEach(x => add(x.cost, x.curr, x.mode));
+                (d.events || []).forEach(e => { const v = num(e && e.cost); if (v > 0 && e.type !== 'trans' && e.type !== 'flight' && e.type !== 'spot') { loc += v; twd += Math.round(v * rate); } });
+                return { loc, twd };
+            }
+            // ---------- 手冊內容修正（套在產生好的 HTML 上） ----------
+            function polish(html, plan) {
+                const tpl = document.createElement('template'); tpl.innerHTML = html;
+                const root = tpl.content, days = plan.days || [], yr = planYear(plan), member = Math.max(1, Number(plan.memberCount) || 1);
+                const texts = []; const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+                while ((n = walker.nextNode())) texts.push(n);
+                // 1. 機場全名、年份、錯字
+                texts.forEach(t => {
+                    let s = t.nodeValue, o = s;
+                    s = s.replace(/(^|[^A-Za-z(（])([A-Z]{3})(?![A-Za-z)）])/g, (m, p, c) => AIRPORTS[c] ? p + AIRPORTS[c] : m);
+                    s = s.replace(/PRINTED FOR \d{4} JOURNEY/g, 'PRINTED FOR ' + yr + ' JOURNEY').replace(/©\s*\d{4}/g, '© ' + yr).replace(/李紀清真館/g, '李記清真館');
+                    if (s !== o) t.nodeValue = s;
+                });
+                // 2. 每日標題：通用「Day N 探索行程」改成當日主題
+                days.forEach(d => {
+                    const theme = (typeof sgDashDayTheme === 'function') ? sgDashDayTheme(d) : '';
+                    if (!theme) return;
+                    texts.forEach(t => { const re = new RegExp('Day\\s*' + d.dayNum + '\\s*探索行程'); if (re.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(re, theme); });
+                });
+                // 3. 餐食與預算（完整版）
+                const mealNodes = texts.filter(t => /餐食安排：/.test(t.nodeValue)), budNodes = texts.filter(t => /預估單人：/.test(t.nodeValue));
+                const adj = days.map(d => {
+                    const mi = mealInfo(plan, d), skip = mi.filter(m => !m.ok).map(m => m.k);
+                    return { d, mi, skip, base: dayCost(plan, d, []), cut: dayCost(plan, d, skip) };
+                });
+                mealNodes.forEach((t, i) => {
+                    const a = adj[i]; if (!a) return;
+                    const txt = a.mi.map(m => `${m.short} ${m.status === 'set' ? m.name : m.status === 'sug' ? '待安排（建議：' + m.name + '）' : m.status === 'na' ? '—' : '待安排'}`).join(' ‧ ');
+                    const strong = t.parentElement, box = strong && strong.parentElement, line = txt.replace(/李紀清真館/g, '李記清真館');
+                    if (box && strong.tagName === 'STRONG') box.innerHTML = '🍽️ <strong>餐食安排：</strong>' + escapeHtml(line); else t.nodeValue = '🍽️ 餐食安排：' + line;
+                });
+                const sym = getPlanCurrency(plan).symbol || '¥';
+                let totalTwd = 0, okAll = budNodes.length === adj.length;
+                budNodes.forEach((t, i) => {
+                    const a = adj[i]; if (!a) { okAll = false; return; }
+                    const m = t.nodeValue.match(/\(\s*[^\d(]*([\d,]+)\s*\)/);
+                    if (!m || Number(m[1].replace(/,/g, '')) !== Math.round(a.base.loc)) okAll = false;
+                });
+                if (okAll && budNodes.length) {
+                    budNodes.forEach((t, i) => {
+                        const a = adj[i]; totalTwd += a.cut.twd;
+                        t.nodeValue = t.nodeValue.replace(/預估單人：[^\r\n]*/, `預估單人：NT$ ${a.cut.twd.toLocaleString()} (${sym} ${Math.round(a.cut.loc).toLocaleString()})`);
+                    });
+                    texts.forEach(t => {
+                        if (/當地預算總計：約 NT\$/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/約 NT\$\s*[\d,]+\s*\/\s*人/, `約 NT$ ${totalTwd.toLocaleString()} / 人`);
+                        else if (/全團約 NT\$/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/全團約 NT\$\s*[\d,]+/, `全團約 NT$ ${(totalTwd * member).toLocaleString()}`);
+                    });
+                } else if (budNodes.length) console.warn('手冊預算與即時計算不一致，保留原數字');
+                // 4. 需預約標示（每日頁）
+                Array.from(root.querySelectorAll('.booklet-sheet')).forEach(sheet => {
+                    const m = (sheet.textContent || '').match(/DAY\s*(\d+)/); if (!m) return;
+                    const d = days.find(x => x.dayNum === Number(m[1])); if (!d) return;
+                    (d.events || []).forEach(e => {
+                        const sp = e && e.spotGuideId ? sgFindSpotObj(plan, e.spotGuideId) : null;
+                        if (!sp || !sp.hasBooking) return;
+                        const done = sp.bookingStatus === '已預約' || sp.bookingStatus === '已完成';
+                        const w = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT); let x;
+                        while ((x = w.nextNode())) {
+                            if (String(x.nodeValue).trim() === String(e.title || '').trim() && x.parentElement && !x.parentElement.querySelector('.sgbk-need')) {
+                                const b = document.createElement('span'); b.className = 'sgbk-need';
+                                b.style.cssText = `display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:800;${done ? 'background:#DDF3E4;color:#166534;' : 'background:#FDE2E2;color:#B91C1C;'}`;
+                                b.textContent = done ? '已預約' : '需預約';
+                                x.parentElement.appendChild(b); break;
+                            }
+                        }
+                    });
+                });
+                return tpl.innerHTML;
+            }
+            const __fam = generateFamilyBookletHtml, __full = generateFullBookletHtml;
+            generateFamilyBookletHtml = function (plan) { const h = __fam.apply(this, arguments); try { return polish(h, plan); } catch (e) { console.warn('手冊內容修正失敗', e); return h; } };
+            generateFullBookletHtml = function (plan) { const h = __full.apply(this, arguments); try { return polish(h, plan); } catch (e) { console.warn('手冊內容修正失敗', e); return h; } };
+
+            // ---------- 匯出前檢查 ----------
+            window.sgBookletCheck = function (plan) {
+                plan = plan || getCurrentPlan(); const out = [];
+                if (!plan) return out;
+                (typeof sgOverlapsOf === 'function' ? sgOverlapsOf(plan) : []).forEach(t => out.push({ lv: 'err', k: '時間衝突', msg: t + ' 時間重疊' }));
+                (plan.days || []).forEach(d => {
+                    const miss = mealInfo(plan, d).filter(m => m.ok && m.status !== 'set');
+                    if (miss.length) out.push({ lv: 'warn', k: '餐食未排', msg: `Day ${d.dayNum} ${miss.map(m => m.label).join('、')}還沒安排店家${miss.some(m => m.status === 'sug') ? '（建議：' + miss.filter(m => m.status === 'sug').map(m => m.label.charAt(0) + ' ' + String(m.name).replace(/李紀清真館/g, '李記清真館')).join('、') + '）' : ''}` });
+                });
+                const sched = []; (plan.days || []).forEach(d => (d.events || []).forEach(e => { if (e && e.spotGuideId && !sgIsCand(e)) { const sp = sgFindSpotObj(plan, e.spotGuideId); if (sp) sched.push({ sp, d, e }); } }));
+                sched.filter(x => x.sp.hasBooking && x.sp.bookingStatus !== '已預約' && x.sp.bookingStatus !== '已完成').forEach(x => out.push({ lv: 'warn', k: '需預約未完成', msg: `Day ${x.d.dayNum}「${x.sp.name}」需預約，狀態：${x.sp.bookingStatus || '未預約'}` }));
+                const seen = {}, noAddr = [], noTick = [];
+                sched.forEach(x => { if (seen[x.sp.id || x.sp.name]) return; seen[x.sp.id || x.sp.name] = 1; if (!String(x.sp.address || '').trim()) noAddr.push(x.sp.name); if (x.sp.category !== 'food' && x.sp.ticketCurr !== 'FREE' && (x.sp.ticketCost === '' || x.sp.ticketCost === undefined || x.sp.ticketCost === null)) noTick.push(x.sp.name); });
+                if (noAddr.length) out.push({ lv: 'warn', k: '地址缺漏', msg: `${noAddr.length} 項未填地址：${noAddr.slice(0, 6).join('、')}${noAddr.length > 6 ? '…' : ''}` });
+                if (noTick.length) out.push({ lv: 'info', k: '門票未填', msg: `${noTick.length} 項沒有票價（免費請選「免費參觀」）：${noTick.slice(0, 6).join('、')}${noTick.length > 6 ? '…' : ''}` });
+                return out;
+            };
+            window.sgBookletShowCheck = function (issues) {
+                return new Promise(resolve => {
+                    const old = $('sgBkCheck'); if (old) old.remove();
+                    const err = issues.filter(i => i.lv === 'err').length;
+                    const groups = {}; issues.forEach(i => { (groups[i.k] = groups[i.k] || []).push(i); });
+                    const body = Object.keys(groups).map(k => `<div class="g ${groups[k][0].lv}"><b>${esc(k)}（${groups[k].length}）</b><ul>${groups[k].map(i => `<li>${esc(i.msg)}</li>`).join('')}</ul></div>`).join('');
+                    document.body.insertAdjacentHTML('beforeend', `<div id="sgBkCheck" class="sgbk-back"><div class="sgbk-box"><div class="hd">匯出前檢查<small>${err ? `有 ${err} 項時間衝突，建議先修正` : '有幾項尚未完成，確認後再匯出'}</small></div><div class="bd">${body}</div><div class="ft"><button type="button" data-a="fix" class="n-btn">回去修正</button><button type="button" data-a="go" class="n-btn n-btn-primary">仍要匯出</button></div></div></div>`);
+                    const box = $('sgBkCheck');
+                    box.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (e.target === box || (a && a.dataset.a === 'fix')) { box.remove(); resolve(false); } else if (a) { box.remove(); resolve(true); } });
+                });
+            };
+            ['printBooklet', 'downloadFamilyBookletHtml', 'openFamilyBookletInNewTab', 'openBookletInNewTab'].forEach(name => {
+                const orig = window[name]; if (typeof orig !== 'function') return;
+                window[name] = function () {
+                    const args = arguments, self = this;
+                    if (window.__sgBkSkip) return orig.apply(self, args);
+                    let issues = []; try { issues = sgBookletCheck(getCurrentPlan()); } catch (e) { console.warn(e); }
+                    if (!issues.length) return orig.apply(self, args);
+                    sgBookletShowCheck(issues).then(ok => { if (!ok) return; window.__sgBkSkip = true; try { orig.apply(self, args); } finally { setTimeout(() => { window.__sgBkSkip = false; }, 400); } });
+                };
+            });
+            // 手冊視窗頂端顯示檢查摘要
+            const __openBk = openBookletModal;
+            openBookletModal = function () {
+                const r = __openBk.apply(this, arguments);
+                try {
+                    const area = $('bookletPrintArea'); if (!area) return r;
+                    const issues = sgBookletCheck(getCurrentPlan()), err = issues.filter(i => i.lv === 'err').length;
+                    const old = $('sgBkCheckBar'); if (old) old.remove();
+                    area.insertAdjacentHTML('afterbegin', `<div id="sgBkCheckBar" class="sgbk-bar ${err ? 'err' : issues.length ? 'warn' : 'ok'}"><span>${issues.length ? `匯出前檢查：${err ? err + ' 項時間衝突、' : ''}共 ${issues.length} 項待確認` : '匯出前檢查：沒有發現問題'}</span>${issues.length ? '<button type="button" id="sgBkCheckBtn">查看</button>' : ''}</div>`);
+                    const b = $('sgBkCheckBtn'); if (b) b.onclick = () => sgBookletShowCheck(issues);
+                } catch (e) { console.warn(e); }
+                return r;
+            };
+            const st = document.createElement('style');
+            st.textContent = `
+                .sgbk-back{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;}
+                .sgbk-box{background:#fff;border-radius:22px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+                .sgbk-box .hd{padding:16px 20px;font-weight:800;font-size:1.05rem;color:#1f2937;border-bottom:1px solid var(--c-line,#E7DFD3);display:flex;flex-direction:column;gap:2px;} .sgbk-box .hd small{font-weight:500;color:#6b7280;font-size:.82rem;}
+                .sgbk-box .bd{padding:12px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+                .sgbk-box .g{border-radius:14px;padding:10px 14px;background:#F7F3EE;border-left:6px solid #D99020;} .sgbk-box .g.err{background:#FBE5E2;border-left-color:#C0392B;} .sgbk-box .g.info{border-left-color:#94a3b8;}
+                .sgbk-box .g b{font-size:.92rem;} .sgbk-box .g ul{margin:6px 0 0;padding-left:18px;font-size:.86rem;color:#374151;line-height:1.5;}
+                .sgbk-box .ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line,#E7DFD3);}
+                .sgbk-box .ft .n-btn{border-radius:14px;min-height:44px;padding:0 18px;} .sgbk-box .ft .n-btn-primary{background:var(--c-primary,#0D6E69) !important;border-color:var(--c-primary,#0D6E69) !important;color:#fff !important;font-weight:800;}
+                .sgbk-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px;padding:8px 14px;margin-bottom:10px;font-size:.86rem;font-weight:700;background:#E6F2F1;color:#0D6E69;} .sgbk-bar.warn{background:#FEF3DC;color:#92400E;} .sgbk-bar.err{background:#FBE5E2;color:#A93226;}
+                .sgbk-bar button{border:0;background:#fff;border-radius:999px;min-height:36px;padding:0 14px;font-weight:800;cursor:pointer;color:inherit;}
+                @media (max-width:768px){ .sgbk-back{align-items:flex-end;padding:0;} .sgbk-box{border-radius:22px 22px 0 0;max-height:92dvh;} .sgbk-box .ft .n-btn{flex:1;} }`;
+            document.head.appendChild(st);
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
