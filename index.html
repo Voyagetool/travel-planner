@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.3</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.5</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -28258,6 +28258,243 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
                 .sgbk-share input{width:100%;min-height:44px;border:1px solid var(--c-line,#E7DFD3);border-radius:14px;background:#F7F3EE;padding:0 12px;font-size:.84rem;}
                 .sgbk-share .note{align-self:stretch;margin:4px 0 0;padding-left:18px;font-size:.82rem;color:#4b5563;line-height:1.55;}
                 .sgbk-share .ft .danger{color:#C0392B;margin-right:auto;border-color:transparent;background:transparent;}`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.7.4：景點資訊＋停留時間合併成單一彈窗、行程間交通與距離、手冊視窗標題列不溢出 =====
+        (function () {
+            const $ = id => document.getElementById(id);
+            const esc = s => escapeHtml(String(s == null ? '' : s));
+            const CHIPS = [[30, '30分'], [45, '45分'], [60, '1小時'], [90, '1.5小時'], [120, '2小時'], [150, '2.5小時'], [180, '3小時'], [240, '4小時']];
+            const fmtDur = m => typeof formatDuration === 'function' ? formatDuration(m) : (m + ' 分鐘');
+            const hhmm = m => { const x = ((m % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+            const kmText = km => km < 1 ? Math.round(km * 1000) + ' m' : (Math.round(km * 10) / 10) + ' km';
+            function prevRealIdx(day, i) { for (let k = i - 1; k >= 0; k--) { const e = day.events[k]; if (e && !sgIsCand(e) && e.type !== 'hotel') return k; } return -1; }
+            function moveInfo(plan, day, i) {
+                const p = prevRealIdx(day, i); if (p < 0) return null;
+                const a = day.events[p], b = day.events[i];
+                const tr = b.transit || null, mi = tr ? getTransitModeInfo(tr.mode || 'car') : null;
+                let km = null; try { const r = sgDistGet()[sgDistKey(plan, a, b)]; if (r && r.km != null) km = Number(r.km); } catch (e) { }
+                return { p, a, b, tr, mi, km };
+            }
+            function moveText(m) {
+                if (!m) return '';
+                const mode = m.mi ? String(m.mi.label || '').replace(/・.*/, '') : '';
+                const min = m.tr && Number(m.tr.minutes) ? Number(m.tr.minutes) : 0;
+                const parts = [];
+                if (mode || min) parts.push(`${mode || '移動'}${min ? ' ' + min + ' 分' : ''}`); else parts.push('未設定交通');
+                if (!(mode || min)) { const pa = parseTimeString(m.a.time), pb = parseTimeString(m.b.time); const ea = pa.startMinutes < 9999 ? (pa.hasEnd ? pa.endMinutes : pa.startMinutes) : null; if (ea !== null && pb.startMinutes < 9999 && pb.startMinutes >= ea) parts.push('間隔 ' + (pb.startMinutes - ea) + ' 分'); }
+                if (m.km != null) parts.push('約 ' + kmText(m.km));
+                return parts.join(' · ');
+            }
+            // ---------- 1) 單一彈窗：景點資訊＋停留時間 ----------
+            function decorate(dayNum, idx) {
+                const box = $('tlInfoModal'); if (!box) return;
+                const plan = getCurrentPlan(), day = plan.days.find(d => d.dayNum === Number(dayNum)), ev = day && day.events[idx];
+                if (!ev) return;
+                const body = box.querySelector('.tli-body'), foot = box.querySelector('.tli-foot'); if (!body || !foot) return;
+                // 前一站 → 本站 的交通與距離
+                const mv = moveInfo(plan, day, idx);
+                if (mv) {
+                    const prevName = String(mv.a.title || '').split('(')[0].trim();
+                    body.insertAdjacentHTML('afterbegin', `<div class="tli-row"><div class="tli-k">🚗 從前一站</div><div class="tli-v">${esc(prevName)} → ${esc(moveText(mv))}${mv.km == null ? ' <a href="javascript:void(0)" class="tli-est" style="color:var(--c-primary,#0D6E69);font-weight:700;">估算距離</a>' : ''}</div></div>`);
+                    const est = body.querySelector('.tli-est'); if (est) est.onclick = () => { sgTlCloseInfo(); try { sgEstimateDay(); } catch (e) { } };
+                }
+                // 停留時間（不含交通與航班）
+                if (ev.type === 'trans' || ev.type === 'flight' || ev.type === 'hotel') return;
+                const pr = parseTimeString(ev.time); if (pr.startMinutes >= 9999) return;
+                const start = pr.startMinutes, cur = (pr.hasEnd && pr.durationMinutes > 0) ? pr.durationMinutes : 120;
+                const st = { mins: cur };
+                const sec = document.createElement('div'); sec.className = 'tli-stay';
+                sec.innerHTML = `<div class="hd"><b>停留時間</b><span class="fmt" id="tliFmt"></span></div>
+                    <div class="chips" id="tliChips">${CHIPS.map(([m, t]) => `<button type="button" data-m="${m}">${t}</button>`).join('')}</div>
+                    <div class="step"><button type="button" data-d="-15" aria-label="減少 15 分鐘">−15</button><label class="inp"><input type="number" id="tliMin" min="5" step="5" inputmode="numeric"><span>分鐘</span></label><button type="button" data-d="15" aria-label="增加 15 分鐘">＋15</button></div>
+                    <div class="pv" id="tliPv"></div>
+                    <label class="cas"><input type="checkbox" id="tliCas" checked> 連動順延當天後面的行程</label>
+                    <button type="button" class="save" id="tliSave">儲存停留時間</button>`;
+                body.after(sec);
+                const refresh = () => {
+                    const m = Math.max(5, Number(st.mins) || 5), diff = m - (pr.hasEnd ? pr.durationMinutes : 0);
+                    $('tliFmt').textContent = fmtDur(m); $('tliMin').value = m;
+                    $('tliChips').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.m) === m));
+                    let t = `${hhmm(start)}–${hhmm(start + m)}`;
+                    if (pr.hasEnd && diff !== 0) t += `（${diff > 0 ? '延長' : '縮短'} ${fmtDur(Math.abs(diff))}）`; else if (pr.hasEnd) t += '（時長未變）';
+                    const cas = $('tliCas').checked, shift = (start + m) - (pr.hasEnd ? pr.endMinutes : start);
+                    const later = day.events.length - idx - 1;
+                    let note = '';
+                    if (cas && shift !== 0 && later > 0) note = `<div class="n">後面 ${later} 個行程會${shift > 0 ? '順延' : '提前'} ${fmtDur(Math.abs(shift))}</div>`;
+                    if (!cas) { const nx = day.events.slice(idx + 1).map(e => parseTimeString(e.time)).find(q => q.startMinutes < 9999); if (nx && start + m > nx.startMinutes) note = `<div class="n warn">⚠ 會和下一個行程（${hhmm(nx.startMinutes)} 開始）重疊</div>`; }
+                    $('tliPv').innerHTML = `<b>${t}</b>${note}`;
+                    $('tliSave').disabled = (m === cur && true) && !pr.hasEnd ? false : (m === (pr.hasEnd ? pr.durationMinutes : -1));
+                };
+                sec.addEventListener('click', e => {
+                    const c = e.target.closest('#tliChips button'); if (c) { st.mins = Number(c.dataset.m); refresh(); return; }
+                    const s = e.target.closest('.step button'); if (s) { st.mins = Math.max(5, (Number($('tliMin').value) || st.mins) + Number(s.dataset.d)); refresh(); }
+                });
+                $('tliMin').oninput = () => { st.mins = Math.max(5, parseInt($('tliMin').value, 10) || 5); refresh(); };
+                $('tliCas').onchange = refresh;
+                $('tliSave').onclick = () => {
+                    const m = Math.max(5, Number(st.mins) || 5), oldEnd = pr.hasEnd ? pr.endMinutes : start, shift = (start + m) - oldEnd;
+                    const snap = sgSnapPlan(plan); try { sgHistoryPush(plan, '調整停留時間前'); } catch (e) { }
+                    ev.time = `${hhmm(start)} - ${hhmm(start + m)}`;
+                    if ($('tliCas').checked && shift !== 0) for (let i = idx + 1; i < day.events.length; i++) day.events[i].time = shiftTimeString(day.events[i].time, shift);
+                    day.events = sortDayEventsByTime(day.events);
+                    saveState(); sgTlCloseInfo(); renderAll();
+                    sgShowUndoLong(`已把「${ev.title}」停留時間調整為 ${fmtDur(m)}`, plan.id, snap);
+                };
+                refresh();
+                window.__tliStayEl = sec;
+            }
+            const __info = sgTlOpenInfo;
+            sgTlOpenInfo = function (d, i) {
+                if (!window.__tliBuilding && window.__tliUntil > Date.now() && $('tlInfoModal')) return;   // 點停留鈕時，列的點擊不要再開一次
+                const r = __info.apply(this, arguments);
+                try { decorate(d, i); } catch (e) { console.warn('資訊彈窗整合失敗', e); }
+                return r;
+            };
+            const __stay = openEditStayDurationModal;
+            openEditStayDurationModal = function (d, i) {
+                const plan = getCurrentPlan(), day = plan && plan.days.find(x => x.dayNum === Number(d)), ev = day && day.events[i];
+                if (!ev || ev.type === 'trans' || ev.type === 'flight') return __stay.apply(this, arguments);
+                window.__tliBuilding = true;
+                try { sgTlOpenInfo(d, i); } finally { window.__tliBuilding = false; }
+                window.__tliUntil = Date.now() + 700;
+                setTimeout(() => { const s = window.__tliStayEl; if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
+            };
+            // ---------- 2) 每日行程：景點之間的交通與距離 ----------
+            function addConnectors() {
+                const host = $('sgTlNew'); if (!host) return;
+                host.querySelectorAll('.sgt-tr').forEach(x => x.remove());
+                const plan = getCurrentPlan(), dayNum = appState.activeDayTab, day = plan && plan.days.find(d => d.dayNum === dayNum); if (!day) return;
+                const rows = Array.from(host.querySelectorAll('.sgt-row')).filter(r => Number(r.dataset.i) >= 0);
+                for (let k = 0; k < rows.length - 1; k++) {
+                    const i = Number(rows[k].dataset.i), j = Number(rows[k + 1].dataset.i);
+                    const a = day.events[i], b = day.events[j];
+                    if (!a || !b || sgIsCand(a) || sgIsCand(b) || a.type === 'hotel' || b.type === 'hotel') continue;
+                    const m = moveInfo(plan, day, j); if (!m || m.p !== i) continue;
+                    const el = document.createElement('div'); el.className = 'sgt-tr' + (m.tr ? '' : ' none');
+                    const ic = m.mi && m.mi.icon ? `<i class="fa-solid ${m.mi.icon}"></i>` : '<i class="fa-solid fa-route"></i>';
+                    el.innerHTML = `<span class="pill">${ic}<span>${esc(moveText(m))}</span></span>${m.km == null ? '<a class="est" href="javascript:void(0)">估算距離</a>' : ''}`;
+                    el.title = '點一下設定交通方式與時間';
+                    el.onclick = ev => { if (ev.target.closest('.est')) { ev.stopPropagation(); try { sgEstimateDay(); } catch (e) { } return; } try { openTransitSettingsModal(dayNum, j); } catch (e) { } };
+                    rows[k].after(el);
+                    const bd = rows[k].querySelector('.bd');
+                    if (bd) { el.style.paddingLeft = '0px'; el.style.paddingLeft = Math.max(0, Math.round(bd.getBoundingClientRect().left - el.getBoundingClientRect().left)) + 'px'; }
+                }
+            }
+            const __redraw = sgDailyRedraw;
+            sgDailyRedraw = function () { const r = __redraw.apply(this, arguments); try { addConnectors(); } catch (e) { console.warn('交通連接列失敗', e); } return r; };
+            // ---------- 3) 手冊視窗：標題一行、按鈕不溢出 ----------
+            function fixBookletHeader() {
+                const hd = document.querySelector('#bookletModal .modal-header'); if (!hd) return;
+                const title = hd.querySelector('.modal-title');
+                if (title && !title.dataset.v474) { title.dataset.v474 = '1'; title.innerHTML = '<i class="fa-solid fa-book-open" style="color:#38bdf8;"></i> 隨身旅遊手冊'; }
+                const close = hd.querySelector('.modal-close-btn');
+                if (close && close.parentElement !== hd) { hd.insertBefore(close, title ? title.nextSibling : hd.firstChild); }
+                const grp = Array.from(hd.children).find(c => c.tagName === 'DIV' && c !== title);
+                if (grp) grp.classList.add('sgbk-actions');
+            }
+            const __openBk = openBookletModal;
+            openBookletModal = function () { const r = __openBk.apply(this, arguments); try { fixBookletHeader(); } catch (e) { console.warn(e); } return r; };
+            const st = document.createElement('style');
+            st.textContent = `
+                #tlInfoModal .tli-box{max-height:88vh;}
+                #tlInfoModal .tli-stay{margin:0 16px 10px;padding:12px;border:1px solid var(--c-line,#E7DFD3);border-radius:16px;background:#F7F3EE;}
+                #tlInfoModal .tli-stay .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;} #tlInfoModal .tli-stay .hd b{font-size:.92rem;color:#1f2937;}
+                #tlInfoModal .tli-stay .fmt{font-size:.78rem;font-weight:800;color:var(--c-primary,#0D6E69);background:#E6F2F1;border-radius:999px;padding:2px 10px;}
+                #tlInfoModal .tli-stay .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+                #tlInfoModal .tli-stay .chips button,#tlInfoModal .tli-stay .step button,#tlInfoModal .tli-stay .step .inp{height:42px;min-height:42px;box-sizing:border-box;border:1px solid var(--c-line,#E7DFD3);background:#fff;border-radius:999px;font-size:.84rem;font-weight:700;color:#4b5563;cursor:pointer;padding:0 4px;white-space:nowrap;display:flex;align-items:center;justify-content:center;}
+                #tlInfoModal .tli-stay .chips button.on{background:var(--c-primary,#0D6E69);border-color:var(--c-primary,#0D6E69);color:#fff;}
+                #tlInfoModal .tli-stay .step{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;}
+                #tlInfoModal .tli-stay .step .inp{cursor:text;gap:4px;padding:0 12px;color:#1f2937;}
+                #tlInfoModal .tli-stay .step .inp input{width:100%;min-width:0;border:0;background:transparent;text-align:right;font-weight:800;font-size:1rem;color:#1f2937;padding:0;height:100%;outline:none;}
+                #tlInfoModal .tli-stay .step .inp span{font-size:.78rem;color:#6b7280;font-weight:600;flex:0 0 auto;}
+                #tlInfoModal .tli-stay .step .inp:focus-within{border-color:var(--c-primary,#0D6E69);box-shadow:0 0 0 3px rgba(13,110,105,.14);}
+                #tlInfoModal .tli-stay .pv{margin-top:8px;font-size:.84rem;color:#1f2937;} #tlInfoModal .tli-stay .pv b{color:var(--c-primary,#0D6E69);} #tlInfoModal .tli-stay .pv .n{margin-top:2px;font-size:.78rem;color:#6b7280;} #tlInfoModal .tli-stay .pv .n.warn{color:#B45309;font-weight:700;}
+                #tlInfoModal .tli-stay .cas{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:.82rem;color:#374151;cursor:pointer;min-height:36px;} #tlInfoModal .tli-stay .cas input{width:18px;height:18px;accent-color:var(--c-primary,#0D6E69);}
+                #tlInfoModal .tli-stay .save{width:100%;margin-top:8px;min-height:44px;border:0;border-radius:14px;background:var(--c-primary,#0D6E69);color:#fff;font-weight:800;font-size:.92rem;cursor:pointer;} #tlInfoModal .tli-stay .save:disabled{opacity:.45;cursor:not-allowed;}
+                #tlInfoModal .tli-foot{flex-wrap:wrap;}
+                .sg-bd-table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;}
+                @media (max-width:768px){
+                    #tlInfoModal{align-items:flex-end;padding:0;} #tlInfoModal .tli-box{width:100%;border-radius:22px 22px 0 0;max-height:90dvh;}
+                    #tlInfoModal .tli-row{grid-template-columns:84px minmax(0,1fr);} #tlInfoModal .tli-foot .n-btn{flex:1 1 140px;min-height:44px;}
+                }
+                /* 每日行程：景點之間的交通連接列 */
+                #sgTlNew .sgt-tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:0 10px 0 0;margin:-4px 0 0;min-height:34px;font-size:.76rem;color:#6b7280;cursor:pointer;}
+                #sgTlNew .sgt-tr .pill{display:inline-flex;align-items:center;gap:6px;background:#F7F3EE;border:1px dashed #D8CFC0;border-radius:14px;padding:4px 10px;white-space:normal;flex:0 1 auto;min-width:0;max-width:100%;line-height:1.35;}
+                #sgTlNew .sgt-tr.none .pill{color:#B45309;border-color:#EBCB86;background:#FEF3DC;}
+                #sgTlNew .sgt-tr .est{margin-left:auto;color:var(--c-primary,#0D6E69);font-weight:700;text-decoration:none;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center;flex:0 0 auto;}
+                #sgTlNew .sgt-tr:hover .pill{border-style:solid;}
+                /* 字變長的行程標題可換行；只有餐食節點的名稱保持單行 */
+                #sgTlNew .sgt-row .ti{white-space:normal !important;overflow-wrap:anywhere;} #sgTlNew .sgt-row.meal .ti{white-space:nowrap !important;}
+                /* 手冊視窗標題列 */
+                #bookletModal .modal-header{flex-wrap:wrap;gap:8px 12px;align-items:center;}
+                #bookletModal .modal-header .modal-title{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.05rem;}
+                #bookletModal .modal-header .modal-close-btn{flex:0 0 auto;order:2;}
+                #bookletModal .modal-header .modal-close-btn{position:static !important;display:inline-flex !important;align-items:center;justify-content:center;color:#fff !important;min-width:40px;min-height:40px;margin-left:auto;}
+                #bookletModal .sgbk-bar button,#bookletModal #sgBkCheckBtn{white-space:nowrap;flex:0 0 auto;}
+                #bookletModal .booklet-toolbar span{white-space:nowrap;}
+                #bookletModal .booklet-toolbar .booklet-type-btn-group,#bookletModal .booklet-toolbar .booklet-mode-btn-group{flex:1 1 auto;min-width:0;}
+                #bookletModal .booklet-toolbar .booklet-type-btn,#bookletModal .booklet-toolbar .booklet-mode-btn{white-space:nowrap;}
+                #bookletModal .sgbk-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;order:3;}
+                #bookletModal .sgbk-actions .n-btn{white-space:nowrap;min-height:38px;padding:0 12px;font-size:.82rem;}
+                #bookletModal .booklet-toolbar > div{flex-wrap:wrap !important;gap:8px !important;}
+                #bookletModal .booklet-toolbar .n-btn{white-space:nowrap;min-height:38px;}
+                @media (max-width:768px){
+                    #bookletModal .modal-header{padding:12px 14px !important;}
+                    #bookletModal .sgbk-actions{width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;} #bookletModal .sgbk-actions::-webkit-scrollbar{display:none;} #bookletModal .sgbk-actions .n-btn{flex:0 0 auto;}
+                    #bookletModal .booklet-type-btn-group,#bookletModal .booklet-mode-btn-group{flex-wrap:wrap;}
+                }`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.7.5：手冊視窗按鈕整併（列印／唯讀分享／更多），移除重複按鈕與底部提示列 =====
+        (function () {
+            const $ = id => document.getElementById(id);
+            function tidy() {
+                const modal = $('bookletModal'); if (!modal) return;
+                const hd = modal.querySelector('.modal-header'), grp = hd && hd.querySelector('.sgbk-actions');
+                const plan = getCurrentPlan();
+                let pub = false; try { pub = !!localStorage.getItem('sg_bk_pub_' + plan.id); } catch (e) { }
+                if (grp) {
+                    grp.innerHTML = `<button type="button" class="n-btn sgbk-print" onclick="printBooklet()" title="列印或另存成 PDF（A4 排版）">列印 / PDF</button><button type="button" class="n-btn sgbk-share" onclick="sgBookletShare()" title="建立唯讀分享連結與封底 QR code">${pub ? '唯讀分享中' : '唯讀分享'}</button><button type="button" class="n-btn sgbk-more" id="sgBkMore">更多 ▾</button>`;
+                    $('sgBkMore').onclick = ev => { ev.stopPropagation(); sgPopMenu(ev, [
+                        { t: '📋 複製 LINE 文字', f: () => copyFamilyBookletText() },
+                        { t: '⬇️ 下載離線 HTML', f: () => downloadFamilyBookletHtml() },
+                        { t: '↗️ 新分頁開啟', f: () => openBookletInNewTab() },
+                        { t: '✏️ 編輯封面與叮嚀', f: () => sgOpenBookletEdit() }
+                    ], 230); const pm = document.getElementById('sgPopM'); if (pm) pm.style.zIndex = '100050'; };
+                }
+                // 下方工具列：只留「版本」與「排版」兩組切換，重複的按鈕列移除
+                const tb = modal.querySelector('#bookletPrintArea .booklet-toolbar');
+                if (tb) {
+                    ['sgBkShareBtn', 'sgBookletEditBtn'].forEach(id => { const b = $(id); if (b) b.remove(); });
+                    const rows = Array.from(tb.children).filter(c => c.tagName === 'DIV');
+                    const last = rows[rows.length - 1];
+                    if (last && last.querySelector('button[onclick*="copyFamilyBookletText"]')) last.remove();
+                    tb.querySelectorAll('span').forEach(s => { if (/手冊版本|排版規格/.test(s.textContent)) s.remove(); });
+                    const set = (id, html) => { const b = $(id); if (b) b.innerHTML = html; };
+                    set('btnBookletTypeFamily', '家人精華版');
+                    set('btnBookletTypeFull', '完整版');
+                    set('btnBookletPaged', 'A4 分頁');
+                    set('btnBookletCompact', '手機連續');
+                    tb.classList.add('sgbk-tb');
+                }
+            }
+            const __open = openBookletModal;
+            openBookletModal = function () { const r = __open.apply(this, arguments); try { tidy(); } catch (e) { console.warn('手冊按鈕整併失敗', e); } return r; };
+            const st = document.createElement('style');
+            st.textContent = `
+                #bookletModal .modal-footer{display:none !important;}
+                #bookletModal .sgbk-actions{flex-wrap:nowrap !important;overflow:visible !important;gap:8px;}
+                #bookletModal .sgbk-actions .n-btn{flex:0 0 auto;min-height:40px;padding:0 14px;font-size:.86rem;font-weight:800;border-radius:12px;white-space:nowrap;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);}
+                #bookletModal .sgbk-actions .sgbk-print{background:#0D6E69;border-color:#0D6E69;color:#fff;}
+                #bookletModal .sgbk-actions .sgbk-share{background:rgba(217,144,32,.22);border-color:rgba(217,144,32,.6);color:#FCD9A0;}
+                #bookletModal .sgbk-tb{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;}
+                #bookletModal .sgbk-tb > div{margin:0 !important;flex:0 1 auto;}
+                #bookletModal .sgbk-tb .booklet-type-btn,#bookletModal .sgbk-tb .booklet-mode-btn{min-height:38px;white-space:nowrap;padding:0 14px;}
+                @media (max-width:768px){
+                    #bookletModal .sgbk-actions{width:100%;justify-content:space-between;} #bookletModal .sgbk-actions .n-btn{flex:1 1 auto;justify-content:center;padding:0 10px;}
+                    #bookletModal .sgbk-tb{gap:8px;} #bookletModal .sgbk-tb > div{flex:1 1 100%;} #bookletModal .sgbk-tb .booklet-type-btn-group,#bookletModal .sgbk-tb .booklet-mode-btn-group{display:flex;width:100%;} #bookletModal .sgbk-tb .booklet-type-btn,#bookletModal .sgbk-tb .booklet-mode-btn{flex:1;justify-content:center;}
+                }`;
             document.head.appendChild(st);
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
