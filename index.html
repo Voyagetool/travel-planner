@@ -6122,7 +6122,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.4</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.5</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -28443,6 +28443,57 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
                     #bookletModal .modal-header{padding:12px 14px !important;}
                     #bookletModal .sgbk-actions{width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;} #bookletModal .sgbk-actions::-webkit-scrollbar{display:none;} #bookletModal .sgbk-actions .n-btn{flex:0 0 auto;}
                     #bookletModal .booklet-type-btn-group,#bookletModal .booklet-mode-btn-group{flex-wrap:wrap;}
+                }`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.7.5：手冊視窗按鈕整併（列印／唯讀分享／更多），移除重複按鈕與底部提示列 =====
+        (function () {
+            const $ = id => document.getElementById(id);
+            function tidy() {
+                const modal = $('bookletModal'); if (!modal) return;
+                const hd = modal.querySelector('.modal-header'), grp = hd && hd.querySelector('.sgbk-actions');
+                const plan = getCurrentPlan();
+                let pub = false; try { pub = !!localStorage.getItem('sg_bk_pub_' + plan.id); } catch (e) { }
+                if (grp) {
+                    grp.innerHTML = `<button type="button" class="n-btn sgbk-print" onclick="printBooklet()" title="列印或另存成 PDF（A4 排版）">列印 / PDF</button><button type="button" class="n-btn sgbk-share" onclick="sgBookletShare()" title="建立唯讀分享連結與封底 QR code">${pub ? '唯讀分享中' : '唯讀分享'}</button><button type="button" class="n-btn sgbk-more" id="sgBkMore">更多 ▾</button>`;
+                    $('sgBkMore').onclick = ev => { ev.stopPropagation(); sgPopMenu(ev, [
+                        { t: '📋 複製 LINE 文字', f: () => copyFamilyBookletText() },
+                        { t: '⬇️ 下載離線 HTML', f: () => downloadFamilyBookletHtml() },
+                        { t: '↗️ 新分頁開啟', f: () => openBookletInNewTab() },
+                        { t: '✏️ 編輯封面與叮嚀', f: () => sgOpenBookletEdit() }
+                    ], 230); const pm = document.getElementById('sgPopM'); if (pm) pm.style.zIndex = '100050'; };
+                }
+                // 下方工具列：只留「版本」與「排版」兩組切換，重複的按鈕列移除
+                const tb = modal.querySelector('#bookletPrintArea .booklet-toolbar');
+                if (tb) {
+                    ['sgBkShareBtn', 'sgBookletEditBtn'].forEach(id => { const b = $(id); if (b) b.remove(); });
+                    const rows = Array.from(tb.children).filter(c => c.tagName === 'DIV');
+                    const last = rows[rows.length - 1];
+                    if (last && last.querySelector('button[onclick*="copyFamilyBookletText"]')) last.remove();
+                    tb.querySelectorAll('span').forEach(s => { if (/手冊版本|排版規格/.test(s.textContent)) s.remove(); });
+                    const set = (id, html) => { const b = $(id); if (b) b.innerHTML = html; };
+                    set('btnBookletTypeFamily', '家人精華版');
+                    set('btnBookletTypeFull', '完整版');
+                    set('btnBookletPaged', 'A4 分頁');
+                    set('btnBookletCompact', '手機連續');
+                    tb.classList.add('sgbk-tb');
+                }
+            }
+            const __open = openBookletModal;
+            openBookletModal = function () { const r = __open.apply(this, arguments); try { tidy(); } catch (e) { console.warn('手冊按鈕整併失敗', e); } return r; };
+            const st = document.createElement('style');
+            st.textContent = `
+                #bookletModal .modal-footer{display:none !important;}
+                #bookletModal .sgbk-actions{flex-wrap:nowrap !important;overflow:visible !important;gap:8px;}
+                #bookletModal .sgbk-actions .n-btn{flex:0 0 auto;min-height:40px;padding:0 14px;font-size:.86rem;font-weight:800;border-radius:12px;white-space:nowrap;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);}
+                #bookletModal .sgbk-actions .sgbk-print{background:#0D6E69;border-color:#0D6E69;color:#fff;}
+                #bookletModal .sgbk-actions .sgbk-share{background:rgba(217,144,32,.22);border-color:rgba(217,144,32,.6);color:#FCD9A0;}
+                #bookletModal .sgbk-tb{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;}
+                #bookletModal .sgbk-tb > div{margin:0 !important;flex:0 1 auto;}
+                #bookletModal .sgbk-tb .booklet-type-btn,#bookletModal .sgbk-tb .booklet-mode-btn{min-height:38px;white-space:nowrap;padding:0 14px;}
+                @media (max-width:768px){
+                    #bookletModal .sgbk-actions{width:100%;justify-content:space-between;} #bookletModal .sgbk-actions .n-btn{flex:1 1 auto;justify-content:center;padding:0 10px;}
+                    #bookletModal .sgbk-tb{gap:8px;} #bookletModal .sgbk-tb > div{flex:1 1 100%;} #bookletModal .sgbk-tb .booklet-type-btn-group,#bookletModal .sgbk-tb .booklet-mode-btn-group{display:flex;width:100%;} #bookletModal .sgbk-tb .booklet-type-btn,#bookletModal .sgbk-tb .booklet-mode-btn{flex:1;justify-content:center;}
                 }`;
             document.head.appendChild(st);
         })();
