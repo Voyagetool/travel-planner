@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.6</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.7</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27530,6 +27530,152 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
                 #sgTlNew .sgt-tr .sgsug button{border:0;background:var(--c-primary,#0D6E69);color:#fff;border-radius:999px;min-height:28px;padding:0 12px;font-size:.74rem;font-weight:800;cursor:pointer;}`;
             document.head.appendChild(st);
         })();
+        // ===== V4.7.7：匯率面板加「購買試算」（單價×數量×折扣−退稅、雙幣與每人分攤、加入購買清單／記一筆費用、手動改匯率）=====
+        (function () {
+            if (window.__sgCalcV477) return; window.__sgCalcV477 = true;
+            const st = window.__sgCalcState = window.__sgCalcState || { open: false, p: '', q: '1', d: '', t: '', n: '', day: '' };
+            const css = document.createElement('style');
+            css.textContent = `
+                #sgFxPanel{max-height:calc(100vh - 110px);overflow-y:auto;}
+                #sgFxPanel details.sgcalc{margin-top:12px;border-top:1.5px solid #e5ded3;padding-top:10px;}
+                #sgFxPanel details.sgcalc>summary{cursor:pointer;font-weight:800;font-size:.9rem;color:#0B5F5A;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:36px;}
+                #sgFxPanel details.sgcalc>summary::-webkit-details-marker{display:none;}
+                #sgFxPanel details.sgcalc>summary::after{content:'▾';color:#D99020;}
+                #sgFxPanel details.sgcalc[open]>summary::after{content:'▴';}
+                .sgcalc .cr{display:grid;gap:8px;margin-bottom:8px;}
+                .sgcalc .cr.c2{grid-template-columns:1fr 1fr;} .sgcalc .cr.c1{grid-template-columns:1fr;}
+                .sgcalc label{display:flex;flex-direction:column;gap:3px;font-size:.72rem;color:#6b7280;min-width:0;}
+                .sgcalc input,.sgcalc select{box-sizing:border-box;width:100%;height:40px;border:1px solid #d6cfc3;border-radius:10px;padding:0 10px;font-size:.92rem;background:#fff;color:#1f2937;min-width:0;}
+                .sgcalc .res{background:#F8F4EE;border:1px solid #e5ded3;border-radius:12px;padding:10px 12px;margin:4px 0 10px;font-size:.82rem;color:#374151;}
+                .sgcalc .res .big{font-size:1.02rem;font-weight:800;color:#0B5F5A;white-space:nowrap;}
+                .sgcalc .res .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;}
+                .sgcalc .res small{color:#6b7280;}
+                .sgcalc .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+                .sgcalc .acts button{height:44px;border-radius:12px;font-weight:800;font-size:.84rem;cursor:pointer;white-space:nowrap;}
+                .sgcalc .acts .a1{border:none;background:#0B5F5A;color:#fff;}
+                .sgcalc .acts .a2{border:1.5px solid #D99020;background:#fff;color:#a8680c;}
+                .sgcalc .rate{margin-top:10px;font-size:.72rem;color:#6b7280;}
+                .sgcalc .rate .rr{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;}
+                .sgcalc .rate input{height:36px;}`;
+            document.head.appendChild(css);
+
+            function num(v) { return parseFloat(String(v == null ? '' : v).replace(/,/g, '')) || 0; }
+            function fmt(n, d) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: 0 }); }
+            // 單一計算來源：回傳 { gross, net, twd, unitTwd, per, members }
+            window.sgCalcCompute = function (p, q, d, t, rate, members) {
+                const price = num(p), qty = Math.max(1, Math.round(num(q)) || 1);
+                let disc = num(d); disc = (disc > 0 && disc <= 10) ? disc / 10 : 1;
+                const tax = Math.min(100, Math.max(0, num(t))) / 100;
+                const gross = price * qty, net = gross * disc * (1 - tax);
+                const twd = net * rate;
+                return { price, qty, gross, net, twd, unitTwd: price * rate, per: twd / Math.max(1, members), members: Math.max(1, members), disc, tax };
+            };
+            function ctx() {
+                const plan = getCurrentPlan(); if (!plan) return null;
+                const c = getPlanCurrency(plan);
+                return { plan, c, rate: Number(c.rate) || 0, members: Math.max(1, parseInt(plan.memberCount || 1)) };
+            }
+            function readUI() {
+                const g = id => (document.getElementById(id) || {}).value;
+                ['p', 'q', 'd', 't', 'n', 'day'].forEach(k => { const v = g('sgC_' + k); if (v !== undefined) st[k] = v; });
+                const det = document.getElementById('sgCalcBox'); if (det) st.open = det.open;
+            }
+            window.sgCalcUpdate = function () {
+                readUI();
+                const x = ctx(); if (!x) return;
+                const r = sgCalcCompute(st.p, st.q, st.d, st.t, x.rate, x.members);
+                const sym = x.c.symbol || x.c.code;
+                const el = document.getElementById('sgCalcRes'); if (!el) return;
+                const isTwd = x.c.code === 'TWD';
+                el.innerHTML = `
+                    <div class="row"><span>單價 ${escapeHtml(sym)}${fmt(r.price, 2)}</span><b>${isTwd ? '' : '≈ NT$ ' + fmt(Math.round(r.unitTwd), 0)}</b></div>
+                    <div class="row" style="margin-top:4px;"><span class="big">${escapeHtml(sym)}${fmt(Math.round(r.net * 10) / 10, 1)}</span><span class="big">${isTwd ? '' : 'NT$ ' + fmt(Math.round(r.twd), 0)}</span></div>
+                    <div class="row"><small>${r.qty} 件${r.disc < 1 ? '・' + (r.disc * 10).toFixed(r.disc * 10 % 1 ? 1 : 0).replace(/\.0$/, '') + ' 折' : ''}${r.tax > 0 ? '・退稅 ' + Math.round(r.tax * 1000) / 10 + '%' : ''}</small><small>每人 NT$ ${fmt(Math.round(r.per), 0)}（${r.members} 人分攤）</small></div>`;
+            };
+            function mount() {
+                const p = document.getElementById('sgFxPanel'); const x = ctx();
+                if (!p || !x || document.getElementById('sgCalcBox')) return;
+                const plan = x.plan, c = x.c;
+                const days = (plan.days || []);
+                const defDay = st.day || String(appState.activeDayTab || (days[0] && days[0].dayNum) || 1);
+                const src = plan._rateSrc || (plan._rateDate ? '線上更新' : '計畫設定值');
+                const off = (typeof navigator !== 'undefined' && navigator.onLine === false) ? `<div style="color:#b45309;margin-top:4px;">目前離線，使用 ${escapeHtml(plan._rateDate || '計畫設定')} 的最後匯率</div>` : '';
+                const html = `<details class="sgcalc" id="sgCalcBox" ${st.open ? 'open' : ''}>
+                    <summary>🛍 購買試算</summary>
+                    <div class="cr c2">
+                        <label>單價（${escapeHtml(c.symbol || c.code)}）<input id="sgC_p" type="text" inputmode="decimal" value="${escapeHtml(st.p)}" oninput="sgCalcUpdate()"></label>
+                        <label>數量<input id="sgC_q" type="text" inputmode="numeric" value="${escapeHtml(st.q)}" oninput="sgCalcUpdate()"></label>
+                    </div>
+                    <div class="cr c2">
+                        <label>折扣（9＝九折）<input id="sgC_d" type="text" inputmode="decimal" placeholder="無" value="${escapeHtml(st.d)}" oninput="sgCalcUpdate()"></label>
+                        <label>退稅 %<input id="sgC_t" type="text" inputmode="decimal" placeholder="0" value="${escapeHtml(st.t)}" oninput="sgCalcUpdate()"></label>
+                    </div>
+                    <div class="res" id="sgCalcRes"></div>
+                    <div class="cr c2">
+                        <label>品名<input id="sgC_n" type="text" placeholder="例：松本清 防曬乳" value="${escapeHtml(st.n)}" oninput="sgCalcUpdate()"></label>
+                        <label>記入哪一天<select id="sgC_day" onchange="sgCalcUpdate()">${days.map(d => `<option value="${d.dayNum}" ${String(d.dayNum) === String(defDay) ? 'selected' : ''}>Day ${d.dayNum}</option>`).join('')}</select></label>
+                    </div>
+                    <div class="acts"><button type="button" class="a1" onclick="sgCalcToShop()">加入購買清單</button><button type="button" class="a2" onclick="sgCalcToExpense()">記一筆費用</button></div>
+                    <div class="rate">
+                        <div class="rr"><span>匯率 1 ${escapeHtml(c.code)} ≈ NT$</span><input id="sgC_rate" type="text" inputmode="decimal" value="${escapeHtml(String(c.rate))}" onchange="sgCalcSetRate(this.value)"></div>
+                        <div style="margin-top:4px;">來源：${escapeHtml(src)}${plan._rateDate ? '（' + escapeHtml(plan._rateDate) + '）' : ''}；修改後全站金額會一起重算</div>${off}
+                    </div>
+                </details>`;
+                p.insertAdjacentHTML('beforeend', html);
+                sgCalcUpdate();
+            }
+            const _render = sgFxRender;
+            sgFxRender = function () { _render.apply(this, arguments); try { mount(); } catch (e) { console.warn(e); } };
+            const _upd = sgFxUpdateRate;
+            sgFxUpdateRate = async function () {
+                const plan = getCurrentPlan(); const old = plan && plan.exchangeRate;
+                await _upd.apply(this, arguments);
+                try { const p2 = getCurrentPlan(); if (p2 && p2.exchangeRate !== old) { p2._rateSrc = '線上更新'; saveState(); sgFxRender(); } } catch (e) {}
+            };
+            window.sgCalcSetRate = function (v) {
+                const plan = getCurrentPlan(); const r = num(v);
+                if (!plan || !(r > 0)) { showToast('warning', '請輸入大於 0 的匯率'); sgFxRender(); return; }
+                readUI();
+                plan.exchangeRate = r; plan._rateDate = new Date().toISOString().slice(0, 10); plan._rateSrc = '手動';
+                saveState(); renderAll();
+                showToast('success', `已改為 1 ${getPlanCurrency(plan).code} ≈ NT$ ${r}，全站已重算`);
+            };
+            function snapBefore(plan, label) { try { sgHistoryPush(plan, label); } catch (e) {} return sgSnapPlan(plan); }
+            window.sgCalcToShop = function () {
+                readUI();
+                const x = ctx(); if (!x) return;
+                const name = String(st.n || '').trim();
+                if (!name) { showToast('warning', '請先填品名'); const i = document.getElementById('sgC_n'); if (i) i.focus(); return; }
+                const r = sgCalcCompute(st.p, st.q, st.d, st.t, x.rate, x.members);
+                if (!(r.price > 0)) { showToast('warning', '請先填單價'); return; }
+                const snap = snapBefore(x.plan, '試算加入購買清單前');
+                const unit = Math.round(r.net / r.qty * 100) / 100;
+                const notes = [];
+                if (r.disc < 1) notes.push((r.disc * 10) + ' 折'); if (r.tax > 0) notes.push('退稅 ' + Math.round(r.tax * 1000) / 10 + '%');
+                getShoppingList(x.plan).push({ id: 'shop-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, place: '', price: unit, curr: 'LOCAL', qty: r.qty, style: '', note: notes.length ? '試算：原價 ' + fmt(r.price, 2) + '，' + notes.join('、') : '', link: '', done: false });
+                saveState(); try { renderShoppingList(); } catch (e) {}
+                sgShowUndoLong(`已把「${name}」加入購買清單（每件 ${fmt(unit, 2)}）`, x.plan.id, snap);
+                st.n = ''; sgCalcUpdate(); const i = document.getElementById('sgC_n'); if (i) i.value = '';
+            };
+            window.sgCalcToExpense = function () {
+                readUI();
+                const x = ctx(); if (!x) return;
+                const r = sgCalcCompute(st.p, st.q, st.d, st.t, x.rate, x.members);
+                if (!(r.net > 0)) { showToast('warning', '請先填單價'); return; }
+                const day = (x.plan.days || []).find(d => String(d.dayNum) === String(st.day)) || (x.plan.days || [])[0];
+                if (!day) return;
+                const snap = snapBefore(x.plan, '試算記一筆費用前');
+                ensureDayCategoryArrays(day);
+                if (!Array.isArray(day.extraCosts)) day.extraCosts = [];
+                const title = String(st.n || '').trim() || '購物';
+                day.extraCosts.push({ title, cost: Math.round(r.net * 100) / 100, curr: 'LOCAL', mode: 'group', isPaid: false, receipts: [], category: 'other' });
+                syncDayBudgetFromCategories(day, x.plan);
+                saveState();
+                ['renderActualExpensesView', 'renderBudgetView', 'renderBudgetWidget', 'renderTimelineView'].forEach(f => { try { window[f] && window[f](); } catch (e) {} });
+                sgShowUndoLong(`已在 Day ${day.dayNum} 記一筆「${title}」${x.c.symbol || ''}${fmt(Math.round(r.net * 10) / 10, 1)}（整團）`, x.plan.id, snap);
+            };
+        })();
+
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
         const __origRenderSpotGuidesViewForSync = renderSpotGuidesView;
         renderSpotGuidesView = function () {
