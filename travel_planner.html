@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.5</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.6</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -28487,6 +28487,78 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
                     #bookletModal .sgbk-actions{width:100%;justify-content:space-between;} #bookletModal .sgbk-actions .n-btn{flex:1 1 auto;justify-content:center;padding:0 10px;}
                     #bookletModal .sgbk-tb{gap:8px;} #bookletModal .sgbk-tb > div{flex:1 1 100%;} #bookletModal .sgbk-tb .booklet-type-btn-group,#bookletModal .sgbk-tb .booklet-mode-btn-group{display:flex;width:100%;} #bookletModal .sgbk-tb .booklet-type-btn,#bookletModal .sgbk-tb .booklet-mode-btn{flex:1;justify-content:center;}
                 }`;
+            document.head.appendChild(st);
+        })();
+        // ===== V4.7.6：依距離自動建議交通方式（短距離步行、遠距離搭車）：連接列顯示建議與一鍵套用、估算後自動預覽 =====
+        (function () {
+            const esc = s => escapeHtml(String(s == null ? '' : s));
+            const lab = m => String(getTransitModeInfo(m).label || '').replace(/・.*/, '');
+            const kmText = km => km < 1 ? Math.round(km * 1000) + ' m' : (Math.round(km * 10) / 10) + ' km';
+            function suggestionFor(plan, a, b) {
+                let r = null; try { r = sgDistGet()[sgDistKey(plan, a, b)]; } catch (e) { }
+                if (!r || r.km == null) return null;
+                const s = sgTransitByKm(Number(r.km)), cur = (b.transit && b.transit.mode) || '', curMin = Number((b.transit && b.transit.minutes) || 0);
+                const same = cur === s.mode && Math.abs(curMin - s.minutes) < 5;
+                return { s, km: Number(r.km), same, cur, curMin };
+            }
+            function applyOne(dayNum, j) {
+                const plan = getCurrentPlan(), day = plan.days.find(d => d.dayNum === dayNum), e = day && day.events[j];
+                if (!e || j < 1) return;
+                const sg = suggestionFor(plan, day.events[j - 1], e); if (!sg) return;
+                const snap = sgSnapPlan(plan); try { sgHistoryPush(plan, '套用交通建議前'); } catch (x) { }
+                e.transit = Object.assign({}, e.transit || {}, { mode: sg.s.mode, minutes: sg.s.minutes });
+                saveState(); renderAll();
+                sgShowUndoLong(`已把前往「${String(e.title || '').split('(')[0].trim()}」設為${lab(sg.s.mode)} ${sg.s.minutes} 分`, plan.id, snap);
+            }
+            // 在 V4.7.4 的連接列上補「建議＋套用」
+            function decorateConnectors() {
+                const host = document.getElementById('sgTlNew'); if (!host) return;
+                const plan = getCurrentPlan(), dayNum = appState.activeDayTab, day = plan && plan.days.find(d => d.dayNum === dayNum); if (!day) return;
+                host.querySelectorAll('.sgt-tr').forEach(tr => {
+                    if (tr.querySelector('.sgsug')) return;
+                    let prev = tr.previousElementSibling; while (prev && !(prev.classList.contains('sgt-row') && Number(prev.dataset.i) >= 0)) prev = prev.previousElementSibling;
+                    let next = tr.nextElementSibling; while (next && !(next.classList.contains('sgt-row') && Number(next.dataset.i) >= 0)) next = next.nextElementSibling;
+                    if (!prev || !next) return;
+                    const i = Number(prev.dataset.i), j = Number(next.dataset.i), a = day.events[i], b = day.events[j];
+                    const sg = suggestionFor(plan, a, b); if (!sg || sg.same) return;
+                    const el = document.createElement('span'); el.className = 'sgsug';
+                    el.innerHTML = `<i>建議</i><b>${esc(lab(sg.s.mode))} ${sg.s.minutes} 分</b><button type="button">套用</button>`;
+                    el.querySelector('button').onclick = ev => { ev.stopPropagation(); applyOne(dayNum, j); };
+                    const est = tr.querySelector('.est'); if (est) tr.insertBefore(el, est); else tr.appendChild(el);
+                });
+            }
+            const __redraw = sgDailyRedraw;
+            sgDailyRedraw = function () { const r = __redraw.apply(this, arguments); try { decorateConnectors(); } catch (e) { console.warn('交通建議列失敗', e); } return r; };
+            // 估算完距離後，自動帶出「依距離重設」預覽
+            function pendingSuggestions() {
+                const plan = getCurrentPlan(), day = plan && plan.days.find(d => d.dayNum === appState.activeDayTab); if (!day) return 0;
+                let n = 0; (day.events || []).forEach((e, i) => { if (i === 0 || sgIsCand(e) || sgIsCand(day.events[i - 1])) return; const sg = suggestionFor(plan, day.events[i - 1], e); if (sg && !sg.same) n++; });
+                return n;
+            }
+            const __est = sgEstimateDay;
+            sgEstimateDay = async function () {
+                const r = await __est.apply(this, arguments);
+                try { if (pendingSuggestions() > 0 && !document.getElementById('sgTrModal')) setTimeout(() => sgTransitResetPreview(), 300); } catch (e) { console.warn(e); }
+                return r;
+            };
+            // 「⋯ ›依距離重設交通方式」：缺距離時先估算
+            const __prev = sgTransitResetPreview;
+            sgTransitResetPreview = async function () {
+                const plan = getCurrentPlan(), day = plan && plan.days.find(d => d.dayNum === appState.activeDayTab); if (!day) return;
+                const evs = (day.events || []).filter((e, i) => i > 0 && !sgIsCand(e) && !sgIsCand(day.events[i - 1]) && e.type !== 'flight' && !e.majorTransId);
+                const missing = evs.some(e => { const i = day.events.indexOf(e); try { return !sgDistGet()[sgDistKey(plan, day.events[i - 1], e)]; } catch (x) { return true; } });
+                if (missing && !window.__sgEstimatingForPreview) {
+                    if (!confirm('還有站間距離沒估算。要先用地址定位估算（需要網路，每段約 1 秒）再給交通建議嗎？')) return __prev.apply(this, arguments);
+                    window.__sgEstimatingForPreview = true;
+                    try { await __est.apply(this, arguments); } finally { window.__sgEstimatingForPreview = false; }
+                }
+                return __prev.apply(this, arguments);
+            };
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgTlNew .sgt-tr .sgsug{display:inline-flex;align-items:center;gap:6px;background:#E6F2F1;border-radius:999px;padding:2px 4px 2px 10px;font-size:.76rem;color:#0D6E69;white-space:nowrap;}
+                #sgTlNew .sgt-tr .sgsug i{font-style:normal;color:#6b7280;font-weight:600;} #sgTlNew .sgt-tr .sgsug b{font-weight:800;}
+                #sgTlNew .sgt-tr .sgsug button{border:0;background:var(--c-primary,#0D6E69);color:#fff;border-radius:999px;min-height:28px;padding:0 12px;font-size:.74rem;font-weight:800;cursor:pointer;}`;
             document.head.appendChild(st);
         })();
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
