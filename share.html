@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.12</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.8.0</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -28114,6 +28114,160 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
             });
             const os = window.openAddSpotGuideModal;
             if (typeof os === 'function') window.openAddSpotGuideModal = function () { const r = os.apply(this, arguments); later(foldSpot); return r; };
+        })();
+
+        // ===== V4.8.0：單餐編輯（底部抽屜／置中小彈窗）、標題列「編輯當日預算」、門票 0 顯示免費、餐食與同名景點列整併、門票修正建議 =====
+        (function () {
+            if (window.__sgMealV480) return; window.__sgMealV480 = true;
+            const E = s => escapeHtml(String(s == null ? '' : s));
+            const KEYS = { '早餐': 'breakfast', '午餐': 'lunch', '晚餐': 'dinner', '點心': 'snack' };
+            const st = document.createElement('style');
+            st.textContent = `
+                .sgms-back{position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px;}
+                .sgms-box{width:min(440px,100%);background:#fff;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:14px 20px calc(16px + env(safe-area-inset-bottom));max-height:92dvh;overflow-y:auto;box-sizing:border-box;}
+                .sgms-grab{width:44px;height:5px;border-radius:999px;background:#e5ded3;margin:0 auto 10px;}
+                .sgms-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;}
+                .sgms-hd b{font-size:1.3rem;color:#1f2937;white-space:nowrap;} .sgms-hd span{font-size:.86rem;color:#6b7280;white-space:nowrap;}
+                .sgms-box input[type=text],.sgms-box select{box-sizing:border-box;width:100%;height:48px;border:1.5px solid #e5ded3;border-radius:14px;padding:0 14px;font-size:1rem;background:#fff;color:#1f2937;min-width:0;}
+                .sgms-row{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:10px;align-items:stretch;}
+                .sgms-amt{display:flex;align-items:center;gap:8px;border:1.5px solid #e5ded3;border-radius:14px;height:52px;padding:0 14px;min-width:0;}
+                .sgms-amt span{color:#6b7280;font-weight:800;font-size:1.05rem;} .sgms-amt input{border:0 !important;height:48px !important;padding:0 !important;text-align:right;font-size:1.5rem !important;font-weight:800;color:#0B5F5A !important;flex:1;min-width:0;outline:none;}
+                .sgms-conv{display:flex;align-items:center;justify-content:center;background:#F8F4EE;border-radius:14px;padding:0 14px;color:#6b7280;font-size:.92rem;white-space:nowrap;}
+                .sgms-seg{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:10px;}
+                .sgms-seg button{height:44px;border:1.5px solid #e5ded3;border-radius:999px;background:#fff;font-weight:800;font-size:.92rem;color:#1f2937;cursor:pointer;white-space:nowrap;padding:0 8px;}
+                .sgms-seg button.on{background:#0B5F5A;border-color:#0B5F5A;color:#fff;}
+                .sgms-seg select{height:44px;border-radius:999px;font-weight:800;font-size:.9rem;padding:0 10px;}
+                .sgms-ft{font-size:.82rem;color:#6b7280;margin:14px 2px 8px;min-height:1.2em;}
+                .sgms-save{width:100%;height:52px;border:0;border-radius:999px;background:#0B5F5A;color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer;}
+                .sgms-mini{border:0;background:transparent;color:#a8680c;font-weight:700;font-size:.78rem;cursor:pointer;padding:0;}
+                @media (max-width:768px){.sgms-back{align-items:flex-end;padding:0;}.sgms-box{border-radius:22px 22px 0 0;width:100%;}}
+                #sgTlNew .sgt-head .sgt-db{border:1.5px solid #e5ded3;background:#fff;color:#0B5F5A;font-weight:800;font-size:.8rem;border-radius:999px;min-height:36px;padding:0 12px;cursor:pointer;white-space:nowrap;}
+                #sgTlNew .sgt-head .sgt-db .s{display:none;}
+                @media (max-width:768px){#sgTlNew .sgt-head .sgt-db{min-height:40px;padding:0 10px;}#sgTlNew .sgt-head .sgt-db .l{display:none;}#sgTlNew .sgt-head .sgt-db .s{display:inline;}}`;
+            document.head.appendChild(st);
+
+            function curInfo(plan) { const c = getPlanCurrency(plan); return { code: c.code, sym: c.symbol || c.code, name: String(c.name || c.code).replace(/^日圓$/, '日幣'), rate: Math.max(0.0001, parseFloat(plan.exchangeRate || c.rate || 1)), obj: c }; }
+            function fmt(n) { return Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
+            function closeSheet() { const b = document.getElementById('sgMs'); if (b) b.remove(); document.removeEventListener('keydown', onKey); }
+            function onKey(e) { if (e.key === 'Escape') closeSheet(); }
+
+            window.sgMealSheet = function (dayNum, key, timeLabel, labelText) {
+                const plan = getCurrentPlan(); if (!plan) return;
+                const day = (plan.days || []).find(d => d.dayNum === Number(dayNum)); if (!day || !KEYS[labelText] && !key) return;
+                key = key || KEYS[labelText];
+                const label = labelText || Object.keys(KEYS).find(k => KEYS[k] === key);
+                const ci = curInfo(plan), members = Math.max(1, Number(plan.memberCount) || 1);
+                const S = { name: String(day[key] || '').trim(), cost: String(day[key + 'Cost'] == null ? '' : day[key + 'Cost']), curr: day[key + 'Curr'] === 'TWD' ? 'TWD' : 'LOCAL', mode: day[key + 'Mode'] === 'total' ? 'total' : 'single', note: String(day[key + 'Note'] || '') };
+                if (S.cost === '0') S.cost = '';
+                closeSheet();
+                document.body.insertAdjacentHTML('beforeend', `<div class="sgms-back" id="sgMs"><div class="sgms-box" role="dialog" aria-label="編輯${E(label)}"><div class="sgms-grab"></div>
+                    <div class="sgms-hd"><b>編輯${E(label)}</b><span>Day ${E(dayNum)}${timeLabel ? '・' + E(timeLabel) : ''}</span></div>
+                    <input type="text" id="sgMsName" placeholder="店名／內容（例：老門東小吃）" value="${E(S.name === '自理' ? '' : S.name)}">
+                    <div class="sgms-row"><label class="sgms-amt"><span id="sgMsSym"></span><input type="text" id="sgMsCost" inputmode="decimal" placeholder="0" value="${E(S.cost)}"></label><div class="sgms-conv" id="sgMsConv"></div></div>
+                    <div class="sgms-seg"><button type="button" data-m="single">單人</button><button type="button" data-m="total">全團</button><select id="sgMsCurr"><option value="LOCAL">${E(ci.sym)} ${E(ci.name)}</option>${ci.code !== 'TWD' ? '<option value="TWD">NT$ 新台幣</option>' : ''}</select></div>
+                    <div style="margin-top:10px;"><input type="text" id="sgMsNote" placeholder="備註（選填）" value="${E(S.note)}"></div>
+                    <div class="sgms-ft" id="sgMsFt"></div>
+                    <button type="button" class="sgms-save" id="sgMsSave">儲存這一餐</button></div></div>`);
+                const box = document.getElementById('sgMs');
+                const $ = id => document.getElementById(id);
+                $('sgMsCurr').value = S.curr;
+                const num = () => Math.max(0, parseFloat(String($('sgMsCost').value || '').replace(/,/g, '')) || 0);
+                function refresh() {
+                    S.curr = $('sgMsCurr').value; S.mode = S.mode === 'total' ? 'total' : 'single';
+                    box.querySelectorAll('.sgms-seg button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
+                    $('sgMsSym').textContent = S.curr === 'TWD' ? 'NT$' : ci.sym;
+                    const b = calcCostItemBreakdown(num(), S.curr, S.mode, members, ci.obj, ci.rate);
+                    $('sgMsConv').textContent = S.curr === 'TWD' ? (ci.code === 'TWD' ? '' : `≈ ${ci.sym}${fmt(S.mode === 'total' ? b.groupLocal : b.personLocal)}`) : `≈ NT$${fmt(Math.round(S.mode === 'total' ? b.groupTwd : b.personTwd))}`;
+                    // 用同一個函式試算改完之後的當日合計（在複本上算，不動原資料）
+                    try {
+                        const copy = JSON.parse(JSON.stringify(day));
+                        copy[key + 'Cost'] = num(); copy[key + 'Curr'] = S.curr; copy[key + 'Mode'] = S.mode;
+                        syncDayBudgetFromCategories(copy, plan);
+                        $('sgMsFt').textContent = `改完自動更新當日合計 ${ci.sym}${fmt(Math.round(copy.budget || 0))}/人`;
+                    } catch (e) { $('sgMsFt').textContent = '改完自動更新當日合計與預算'; }
+                }
+                box.querySelectorAll('.sgms-seg button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.m; refresh(); }));
+                $('sgMsCost').addEventListener('input', refresh); $('sgMsCurr').addEventListener('change', refresh);
+                box.addEventListener('click', e => { if (e.target === box) closeSheet(); });
+                document.addEventListener('keydown', onKey);
+                $('sgMsSave').onclick = () => {
+                    const snap = sgSnapPlan(plan), pid = plan.id;
+                    try { sgHistoryPush(plan, `修改${label}前`); } catch (e) {}
+                    const nm = $('sgMsName').value.trim(), amt = num();
+                    day[key] = nm || (day[key] === '自理' ? '自理' : '');
+                    day[key + 'Cost'] = amt; day[key + 'Curr'] = S.curr; day[key + 'Mode'] = S.mode;
+                    day[key + 'Note'] = $('sgMsNote').value.trim();
+                    syncDayBudgetFromCategories(day, plan);
+                    saveState(); closeSheet(); renderAll();
+                    sgShowUndoLong(`已更新 Day ${dayNum} ${label}：${nm || '（未填名稱）'} ${S.curr === 'TWD' ? 'NT$' : ci.sym}${fmt(amt)}`, pid, snap);
+                };
+                refresh();
+                setTimeout(() => { try { $('sgMsCost').focus(); $('sgMsCost').select(); } catch (e) {} }, 60);
+            };
+
+            // 攔截餐食列「編輯」與點整列：改開單餐抽屜（window 捕捉階段，比舊的處理器早）
+            window.addEventListener('click', function (e) {
+                const row = e.target.closest && e.target.closest('#sgTlNew .sgt-row.meal');
+                if (!row || row.dataset.i !== '-1') return;
+                if (e.target.closest('button:not(.sg-mealedit)')) return;
+                const label = (row.querySelector('.ti') || {}).textContent || '';
+                const key = KEYS[String(label).trim()]; if (!key) return;
+                e.stopImmediatePropagation(); e.preventDefault();
+                sgMealSheet(appState.activeDayTab, key, (row.querySelector('.tm') || {}).textContent || '', String(label).trim());
+            }, true);
+
+            // 每日行程重繪後：標題列加「編輯當日預算」、門票 0 顯示免費、餐食與同名景點列整併、餐食備註顯示
+            const __redraw = sgDailyRedraw;
+            sgDailyRedraw = function () {
+                const r = __redraw.apply(this, arguments);
+                try {
+                    const plan = getCurrentPlan(), day = plan && plan.days.find(d => d.dayNum === appState.activeDayTab);
+                    const host = document.getElementById('sgTlNew'); if (!host || !day) return r;
+                    const head = host.querySelector('.sgt-head');
+                    if (head && !head.querySelector('.sgt-db')) {
+                        const b = document.createElement('button'); b.type = 'button'; b.className = 'sgt-db'; b.title = '修改整天的餐食、交通、門票與其他費用';
+                        b.innerHTML = '<span class="l">編輯當日預算</span><span class="s">當日預算</span>';
+                        b.onclick = ev => { ev.stopPropagation(); openEditDayMetaModal(day.dayNum); };
+                        const mo = head.querySelector('.mo2'); head.insertBefore(b, mo || null);
+                    }
+                    const pt = host.querySelector('.sgt-head .pt');
+                    if (pt) pt.textContent = pt.textContent.replace(/門票\s*[¥$]?0(?![\d.])/, '門票免費');
+                    const generic = ['', '自理', '特色小吃', '特色餐廳', '飯店含早'];
+                    host.querySelectorAll('.sgt-row.meal[data-i="-1"]').forEach(mr => {
+                        const key = KEYS[String((mr.querySelector('.ti') || {}).textContent || '').trim()];
+                        const su = mr.querySelector('.su');
+                        const name = key ? String(day[key] || '').trim() : '';
+                        const note = key ? String(day[key + 'Note'] || '').trim() : '';
+                        if (note && su && su.textContent.indexOf(note) < 0) su.textContent += ' ・ ' + note;
+                        if (generic.includes(name) || name.length < 2) return;
+                        host.querySelectorAll('.sgt-row:not(.meal)').forEach(o => {
+                            const i = Number(o.dataset.i); if (!(i >= 0)) return;
+                            const t = String(((day.events || [])[i] || {}).title || '').split('(')[0].trim();
+                            if (t.length >= 2 && (t.indexOf(name) >= 0 || name.indexOf(t) >= 0)) o.remove();
+                        });
+                    });
+                } catch (e) { console.warn(e); }
+                return r;
+            };
+
+            // 門票資料修正建議：沿用既有「資料修正」流程（預覽→按套用→可復原）
+            SG_FIXES.push({
+                id: 'nj-20270102-free-tickets', planId: 'plan-1791445843502', title: '中山陵、南京博物院門票改為免費',
+                build(plan) {
+                    const rows = [], ops = [];
+                    [[/^中山陵$/, 11], [/南京博物[院館]/, 30]].forEach(([re, v]) => {
+                        const s = (plan.spotTips || []).find(x => x && re.test(String(x.name || '')));
+                        if (s && Number(s.ticketCost) === v && s.ticketCurr !== 'FREE') {
+                            rows.push(['門票：' + s.name, '¥' + v + '／人', '免費（0）']);
+                            ops.push(() => {
+                                s.ticketCost = 0; s.ticketCurr = 'FREE';
+                                (plan.days || []).forEach(d => (d.events || []).forEach(e => { if (e && e.spotGuideId === s.id && e.type !== 'food') e.cost = 0; }));
+                            });
+                        }
+                    });
+                    return { rows, ops, note: '只會改這兩項的門票；其他景點不動。套用前會先存版本紀錄，可復原。' };
+                }
+            });
         })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
