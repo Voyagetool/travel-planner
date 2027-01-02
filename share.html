@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.8</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.9</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27783,6 +27783,42 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
                 } catch (e) { console.warn(e); }
                 try { return build(plan, qr); } catch (e) { console.warn(e); return __prev.apply(this, arguments); }
             };
+        })();
+
+        // ===== V4.7.9：手冊「匯出前檢查」由整條粉色提示改成列印鈕旁的小徽章 =====
+        (function () {
+            if (window.__sgChkBadgeV479) return; window.__sgChkBadgeV479 = true;
+            const st = document.createElement('style');
+            st.textContent = `
+                #bookletModal #sgBkCheckBar{display:none !important;}
+                #bookletModal .sgbk-actions{flex-wrap:nowrap;}
+                #bookletModal .sgbk-chk{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;font-weight:800;font-size:.82rem;white-space:nowrap;flex:0 0 auto;cursor:pointer;border:1.5px solid transparent;}
+                #bookletModal .sgbk-chk.ok{background:#E6F2F1;color:#0B5F5A;border-color:#b7d9d6;}
+                #bookletModal .sgbk-chk.warn{background:#FEF3DC;color:#92400E;border-color:#F1D9A8;}
+                #bookletModal .sgbk-chk.err{background:#FBE5E2;color:#A93226;border-color:#f0b9b3;}`;
+            document.head.appendChild(st);
+            function badge() {
+                const grp = document.querySelector('#bookletModal .modal-header .sgbk-actions'); if (!grp) return;
+                const old = document.getElementById('sgBkChk'); if (old) old.remove();
+                let issues = []; try { issues = sgBookletCheck(getCurrentPlan()); } catch (e) { console.warn(e); }
+                const err = issues.filter(i => i.lv === 'err').length;
+                const cls = err ? 'err' : issues.length ? 'warn' : 'ok';
+                const b = document.createElement('button');
+                b.type = 'button'; b.id = 'sgBkChk'; b.className = 'n-btn sgbk-chk ' + cls;
+                b.textContent = issues.length ? `檢查 ${issues.length}` : '檢查 ✓';
+                b.title = issues.length ? `匯出前檢查：${err ? err + ' 項時間衝突、' : ''}共 ${issues.length} 項待確認（點一下查看）` : '匯出前檢查：沒有發現問題';
+                b.onclick = ev => { ev.stopPropagation(); if (issues.length) sgBookletShowCheck(issues); else showToast('success', '匯出前檢查：沒有發現問題'); };
+                grp.insertBefore(b, grp.firstChild);
+            }
+
+            // 手機字級：插進家人版 CSS（放在 @page 之前，才會蓋過原本的字級）
+            const SGFB_M = `.sgfb-cover .dt{font-size:18px;overflow-wrap:anywhere;}
+                .sgfb-sheet{overflow-wrap:anywhere;}
+                @media (max-width:520px){.sgfb-sheet{padding:18px 14px 14px;}.sgfb-cover h1{font-size:27px;}.sgfb-cover .dt{font-size:15px;}.sgfb-cover .chips span{font-size:13px;padding:3px 11px;}.sgfb-fl{font-size:13px;padding:9px 11px;}.sgfb-fl .r{font-size:15px;}.sgfb-day{font-size:16px;padding:3px 9px;}.sgfb-ttl b{font-size:16px;}.sgfb-ttl span{font-size:12px;}.sgfb-ev{grid-template-columns:54px 1fr;gap:7px;}.sgfb-ev .t{font-size:18px;}.sgfb-ev .t small{font-size:11px;}.sgfb-ev .n{font-size:16px;}.sgfb-ev .s{font-size:12px;}.sgfb-tr{font-size:13px;padding-left:61px;}.sgfb-night{font-size:14px;}.sgfb-night small{font-size:11px;}.sgfb-hot .nm{font-size:18px;}.sgfb-hot .ad{font-size:19px;}.sgfb-hot .ph{font-size:17px;}.sgfb-hot .ci{font-size:13px;}.sgfb-em{font-size:13px;}}`;
+            const __fb = generateFamilyBookletHtml;
+            generateFamilyBookletHtml = function () { const h = __fb.apply(this, arguments); return String(h).replace('@page sgfam', SGFB_M + '@page sgfam'); };
+            const __o = openBookletModal;
+            openBookletModal = function () { const r = __o.apply(this, arguments); try { badge(); } catch (e) { console.warn(e); } return r; };
         })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
