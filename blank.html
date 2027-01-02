@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.9</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.10</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27819,6 +27819,131 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
             generateFamilyBookletHtml = function () { const h = __fb.apply(this, arguments); return String(h).replace('@page sgfam', SGFB_M + '@page sgfam'); };
             const __o = openBookletModal;
             openBookletModal = function () { const r = __o.apply(this, arguments); try { badge(); } catch (e) { console.warn(e); } return r; };
+        })();
+
+        // ===== V4.7.10：完整版手冊補「景點攻略表」「預算與手寫記帳」「行前清單」，頁碼重算，緊急電話依國別 =====
+        (function () {
+            if (window.__sgFullV4710) return; window.__sgFullV4710 = true;
+            const E = s => escapeHtml(String(s == null ? '' : s));
+            const CSS = `<style id="sgfuCss">
+.sgfu-tb{width:100% !important;min-width:0 !important;max-width:100% !important;border-collapse:collapse;font-size:.78rem;table-layout:fixed;margin-top:6px;}
+.sgfu-tb th{background:#0B5F5A;color:#fff;font-weight:700;padding:5px 6px;text-align:left;border:1px solid #0B5F5A;}
+.sgfu-tb td{border:1px solid #d9d2c5;padding:5px 6px;vertical-align:top;word-break:break-word;overflow-wrap:anywhere;line-height:1.35;}
+.sgfu-tb tr:nth-child(even) td{background:#faf7f2;}
+.sgfu-tb .day td{background:#F1E6D0 !important;font-weight:800;color:#8a5200;}
+.sgfu-tag{display:inline-block;border-radius:999px;padding:0 7px;font-size:.68rem;font-weight:800;color:#fff;background:#0B5F5A;margin-right:4px;white-space:nowrap;}
+.sgfu-tag.f{background:#D99020;} .sgfu-tag.b{background:#b3261e;}
+.sgfu-sum{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;}
+.sgfu-sum div{flex:1 1 120px;background:#F8F4EE;border:1px solid #e5ded3;border-radius:10px;padding:7px 10px;font-size:.78rem;color:#6b7280;}
+.sgfu-sum b{display:block;font-size:1rem;color:#0B5F5A;}
+.sgfu-ck{columns:2;column-gap:18px;font-size:.84rem;margin:6px 0 0;padding:0;list-style:none;}
+.sgfu-ck li{break-inside:avoid;padding:4px 0;border-bottom:1px dashed #e5ded3;display:flex;gap:8px;align-items:flex-start;}
+.sgfu-ck li::before{content:'☐';font-size:1.05rem;line-height:1.1;color:#0B5F5A;}
+.sgfu-ck li.done{color:#6b7280;} .sgfu-ck li.done::before{content:'☑';}
+.sgfu-h{font-weight:800;color:#0B5F5A;margin:12px 0 2px;font-size:.92rem;border-left:4px solid #D99020;padding-left:8px;}
+@media (max-width:520px){.sgfu-tb{font-size:.7rem;}.sgfu-tb th,.sgfu-tb td{padding:4px;}.sgfu-ck{columns:1;}.sgfu-tb.keep th,.sgfu-tb.keep td{font-size:.64rem;padding:4px 3px;}.sgfu-tb.keep td:nth-child(2),.sgfu-tb.keep td:nth-child(3){white-space:nowrap;}.sgfu-sum div{flex:1 1 80px;padding:6px 8px;font-size:.68rem;}.sgfu-sum b{font-size:.86rem;white-space:nowrap;}.sgfu-sheet .booklet-expense-table{width:100% !important;min-width:0 !important;table-layout:fixed;font-size:.64rem;}.sgfu-sheet .booklet-expense-table th,.sgfu-sheet .booklet-expense-table td{padding:3px !important;word-break:break-all;}.sgfu-tb:not(.keep),.sgfu-tb:not(.keep) tbody{display:block;}.sgfu-tb:not(.keep) thead{display:none;}.sgfu-tb:not(.keep) tr{display:block;border:1px solid #d9d2c5;border-radius:8px;margin-bottom:6px;padding:4px 6px;background:#fff;}.sgfu-tb:not(.keep) tr.day{background:#F1E6D0;padding:0;}.sgfu-tb:not(.keep) td{display:block;border:0;padding:1px 2px;background:transparent !important;}.sgfu-tb:not(.keep) td[data-l]::before{content:attr(data-l);display:inline-block;min-width:3em;color:#6b7280;font-size:.66rem;margin-right:6px;}.sgfu-tb:not(.keep) td:empty{display:none;}.sgfu-tb:not(.keep) tr.nt{border:0;padding:0 6px;margin:-4px 0 6px;}}
+</style>`;
+            function sheet(tag, title, sub, body) {
+                return `<div class="booklet-sheet sgfu-sheet"><div class="booklet-sheet-body"><div class="booklet-page-header"><span><span class="tag">${tag}</span> ‧ ${title}</span><span style="color:#64748b;font-weight:normal;font-size:.76rem;">${sub}</span></div>${body}</div><div class="booklet-sheet-footer"><span></span><span>Page</span></div></div>`;
+            }
+            function money(cost, curr, sym) {
+                if (curr === 'FREE') return '免費';
+                if (cost === '' || cost === undefined || cost === null) return '未填';
+                const n = Number(cost); if (!isFinite(n)) return E(cost);
+                return (curr === 'TWD' ? 'NT$' : sym) + n.toLocaleString();
+            }
+            function collectSpots(plan) {
+                const out = [], seen = {};
+                (plan.days || []).forEach(d => (d.events || []).forEach(e => {
+                    if (!e || !e.spotGuideId) return;
+                    try { if (typeof sgIsCand === 'function' && sgIsCand(e)) return; } catch (x) {}
+                    const sp = (typeof sgFindSpotObj === 'function') ? sgFindSpotObj(plan, e.spotGuideId) : null;
+                    if (!sp || seen[sp.id || sp.name + d.dayNum]) return; seen[sp.id || sp.name + d.dayNum] = 1;
+                    out.push({ sp, d, e });
+                }));
+                return out;
+            }
+            function guideSheets(plan, sym) {
+                const list = collectSpots(plan);
+                if (!list.length) return '';
+                const per = 9, pages = [];
+                for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per));
+                return pages.map((pg, pi) => {
+                    let lastDay = null, rows = '';
+                    pg.forEach(x => {
+                        if (x.d.dayNum !== lastDay) { lastDay = x.d.dayNum; rows += `<tr class="day"><td colspan="5">Day ${E(x.d.dayNum)}${/^\s*Day\s*\d+/i.test(x.d.title || '') || !x.d.title ? '' : '　' + E(x.d.title)}</td></tr>`; }
+                        const sp = x.sp, food = sp.category === 'food' || /meal|food/.test(String(sp.spotKind || ''));
+                        const t = String(x.e.time || '').replace(/\s/g, '');
+                        const bk = sp.hasBooking ? `<span class="sgfu-tag b">需預約</span>${E(sp.bookingStatus || '未預約')}${sp.bookingDate ? '<br>' + E(sp.bookingDate) + ' ' + E(sp.bookingTime || '') : ''}${sp.bookingPlatform ? '<br>' + E(sp.bookingPlatform) : ''}` : '—';
+                        const open = (sp.openStartTime || sp.openEndTime) ? `營業 ${E(sp.openStartTime || '')}–${E(sp.openEndTime || '')}` : '';
+                        const note = [sp.tip, sp.ticketNote, open, sp.openNote, sp.scheduleNote].filter(Boolean).map(E).join('；');
+                        rows += `<tr><td>${E(t)}</td><td><span class="sgfu-tag ${food ? 'f' : ''}">${food ? '餐' : '景'}</span><b>${E(sp.name)}</b></td><td>${E(sp.address || '（未填地址）')}</td><td>${food ? '—' : money(sp.ticketCost, sp.ticketCurr, sym)}</td><td>${bk}</td></tr>${note ? `<tr><td></td><td colspan="4" style="color:#6b7280;">重點：${note}</td></tr>` : ''}`;
+                    });
+                    const body = `<table class="sgfu-tb"><thead><tr><th style="width:17%">時間</th><th style="width:22%">景點／店家</th><th style="width:30%">地址（給司機看）</th><th style="width:13%">門票</th><th style="width:18%">預約</th></tr></thead><tbody>${rows}</tbody></table>`;
+                    return sheet('CHAPTER 02', '景點攻略表' + (pages.length > 1 ? `（${pi + 1}/${pages.length}）` : ''), '地址 ‧ 門票 ‧ 預約 ‧ 重點', body);
+                }).join('');
+            }
+            function budgetSheet(plan, curr, expenseTable) {
+                const days = plan.days || [], rate = Number(curr.rate) || 1, sym = curr.symbol || curr.code;
+                const mc = Math.max(1, parseInt(plan.memberCount || 1));
+                let sumL = 0, sumT = 0;
+                const rows = days.map(d => {
+                    const l = Number(d.budget || 0), t = Number(d.budgetTwd || Math.round(l * rate));
+                    sumL += l; sumT += t;
+                    return `<tr><td>Day ${E(d.dayNum)}　${E(d.date || '')}</td><td>${sym}${l.toLocaleString()}</td><td>NT$${t.toLocaleString()}</td><td></td></tr>`;
+                }).join('');
+                const body = `<div class="sgfu-sum"><div>全程預估（每人）<b>NT$ ${sumT.toLocaleString()}</b></div><div>當地幣合計<b>${sym}${sumL.toLocaleString()}</b></div><div>全團（${mc} 人）<b>NT$ ${(sumT * mc).toLocaleString()}</b></div></div>
+                    <div style="font-size:.74rem;color:#6b7280;">每日預估為餐食、交通、門票與其他當日花費，不含機票與住宿；匯率 1 ${E(curr.code)} ≈ NT$ ${E(curr.rate)}。</div>
+                    <table class="sgfu-tb keep"><thead><tr><th style="width:34%">日期</th><th style="width:22%">預估（${E(sym)}）</th><th style="width:22%">預估（NT$）</th><th>實際花費（手寫）</th></tr></thead><tbody>${rows}</tbody></table>
+                    <div class="sgfu-h">隨行手寫記帳</div>${expenseTable || ''}`;
+                return sheet('CHAPTER 03', '預算與手寫記帳', '每日預估對照 ‧ 實體記帳', body);
+            }
+            function checklistSheet(plan) {
+                const tools = (plan.tools || []).map(t => ({ t: t.title, c: !!t.checked }));
+                const std = ['護照／簽證（效期 6 個月以上）', '行動電源（隨身，不可託運）', '手機與充電線、轉接頭', '網路：eSIM／漫遊／SIM 卡', '現金、信用卡與海外提款', '常備藥與個人藥品', '旅遊平安險保單號碼與救援專線', '住宿與機票訂單截圖'];
+                const has = s => tools.some(x => x.t && (x.t.indexOf(s.slice(0, 2)) >= 0));
+                const extra = std.filter(s => !has(s));
+                const body = `<div class="sgfu-h">我的行前待辦（已勾選的顯示為 ☑）</div><ul class="sgfu-ck">${tools.map(x => `<li class="${x.c ? 'done' : ''}">${E(x.t)}</li>`).join('') || '<li>（尚未建立待辦）</li>'}</ul>
+                    <div class="sgfu-h">出門前再確認一次</div><ul class="sgfu-ck">${extra.map(s => `<li>${E(s)}</li>`).join('')}<li>＿＿＿＿＿＿＿＿＿＿</li><li>＿＿＿＿＿＿＿＿＿＿</li></ul>`;
+                return sheet('CHAPTER 04', '行前清單', '打勾確認 ‧ 可手寫補充', body);
+            }
+            const __prev = generateFullBookletHtml;
+            generateFullBookletHtml = function (plan) {
+                const h = __prev.apply(this, arguments);
+                try { return post(h, plan); } catch (e) { console.warn(e); return h; }
+            };
+            function post(html, plan) {
+                const curr = getPlanCurrency(plan), sym = curr.symbol || curr.code;
+                const tpl = document.createElement('template'); tpl.innerHTML = html;
+                const root = tpl.content;
+                const sheets = Array.from(root.querySelectorAll('.booklet-sheet'));
+                const ch2 = sheets.find(s => /CHAPTER 02/.test(s.textContent));
+                if (ch2) {
+                    const exp = ch2.querySelector('.booklet-expense-table');
+                    const add = CSS + guideSheets(plan, sym) + budgetSheet(plan, curr, exp ? exp.outerHTML : '') + checklistSheet(plan);
+                    ch2.insertAdjacentHTML('beforebegin', add);
+                    ch2.remove();
+                }
+                // 封底緊急電話：110/120/119 與滴滴只適用中國
+                const back = root.querySelector('.booklet-back-cover');
+                if (back && curr.code !== 'CNY') {
+                    back.querySelectorAll('div').forEach(dv => {
+                        if (dv.children.length === 0 || dv.querySelector('div')) return;
+                        const tx = dv.textContent;
+                        if (/當地報警/.test(tx)) dv.innerHTML = '🚨 <strong>當地緊急電話：</strong>請出發前查好當地報警／急救號碼，抄寫於此：＿＿＿＿＿＿＿＿';
+                        else if (/滴滴/.test(tx)) dv.remove();
+                    });
+                }
+                // 頁碼重算
+                const all = Array.from(root.querySelectorAll('.booklet-sheet'));
+                all.forEach((s, i) => {
+                    const ft = s.querySelector('.booklet-sheet-footer'); if (!ft) return;
+                    const sp = ft.querySelectorAll('span'); const last = sp[sp.length - 1];
+                    if (last) last.textContent = `Page ${i + 1} / ${all.length}`;
+                    if (sp.length > 1 && !sp[0].textContent.trim()) sp[0].textContent = `${plan.title} ｜ 完整版`;
+                });
+                return tpl.innerHTML;
+            }
         })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
