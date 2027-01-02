@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.10</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.11</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -27944,6 +27944,92 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
                 });
                 return tpl.innerHTML;
             }
+        })();
+
+        // ===== V4.7.11：回程航班修正（預覽前後對照 → 按「套用」才寫入、可復原；一次修正起訖、航班編號、起降時間）=====
+        (function () {
+            if (window.__sgRfV4711) return; window.__sgRfV4711 = true;
+            const E = s => escapeHtml(String(s == null ? '' : s));
+            // 使用者已確認的建議值（僅此計畫；其他計畫只帶入對調後的起訖，其餘沿用目前資料）
+            const HINT = { 'plan-1791445843502': { flightNo: 'MU 5001', depTime: '14:40', arrTime: '16:30' } };
+            const st = document.createElement('style');
+            st.textContent = `
+                #sgRf .bd{gap:12px;}
+                #sgRf table{width:100% !important;min-width:0 !important;max-width:100% !important;border-collapse:collapse;font-size:.84rem;}
+                #sgRf th{color:#6b7280;font-weight:700;text-align:left;padding:4px 6px;font-size:.74rem;}
+                #sgRf td{padding:6px;border-top:1px solid #eee7dc;vertical-align:middle;}
+                #sgRf td.k{width:74px;font-weight:800;color:#1f2937;white-space:nowrap;}
+                #sgRf td.o{color:#9ca3af;text-decoration:line-through;word-break:break-word;}
+                #sgRf td.o.same{text-decoration:none;color:#6b7280;}
+                #sgRf input[type=text],#sgRf select{box-sizing:border-box;width:100%;height:40px;border:1px solid #d6cfc3;border-radius:10px;padding:0 8px;font-size:.9rem;background:#fff;min-width:0;}
+                #sgRf .tm{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:center;}
+                #sgRf .note{font-size:.76rem;color:#6b7280;line-height:1.5;background:#F8F4EE;border-radius:10px;padding:8px 10px;}
+                @media (max-width:560px){#sgRf table,#sgRf tbody,#sgRf tr,#sgRf td{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;}#sgRf .bd{min-width:0;}#sgRf thead{display:none;}#sgRf tr{border-top:1px solid #eee7dc;padding:6px 0;}#sgRf td{display:block;border:0;padding:2px 0;}#sgRf td.k{width:auto;}}`;
+            document.head.appendChild(st);
+            const legs = p => (p.flights && p.flights.legs) || [];
+            function tsel(id, v) {
+                const [h, m] = String(v || '').split(':');
+                const opt = (n, cur) => Array.from({ length: n }, (_, i) => { const s = String(i).padStart(2, '0'); return `<option value="${s}" ${s === cur ? 'selected' : ''}>${s}</option>`; }).join('');
+                return `<div class="tm"><select id="${id}H">${opt(24, h)}</select><span>:</span><select id="${id}M">${opt(60, m)}</select></div>`;
+            }
+            const tval = id => `${document.getElementById(id + 'H').value}:${document.getElementById(id + 'M').value}`;
+            function durText(a, b) {
+                const f = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : NaN; };
+                const d = f(b) - f(a); if (!(d > 0)) return '';
+                return `${Math.floor(d / 60) ? Math.floor(d / 60) + ' 小時 ' : ''}${d % 60 ? d % 60 + ' 分鐘' : ''}`.trim() + ' (直達)';
+            }
+            window.sgRfOpen = function () {
+                const plan = getCurrentPlan(); if (!plan) return;
+                const L = legs(plan), o = L.find(l => l.type === 'outbound') || L[0], i = L.find(l => l.type === 'inbound') || L[1];
+                if (!o || !i) { showToast('info', '找不到去程或回程航班'); return; }
+                const h = HINT[plan.id] || {};
+                const swapped = (String(i.depLoc || '') === String(o.arrLoc || '') && String(i.arrLoc || '') === String(o.depLoc || ''));
+                const nw = { depLoc: o.arrLoc || '', arrLoc: o.depLoc || '', flightNo: h.flightNo || i.flightNo || '', depTime: h.depTime || i.depTime || '', arrTime: h.arrTime || i.arrTime || '' };
+                const old = document.getElementById('sgRf'); if (old) old.remove();
+                const row = (k, ov, inner) => `<tr><td class="k">${k}</td><td class="o ${String(ov || '') === '' ? 'same' : ''}">${E(ov || '（空）')}</td><td>${inner}</td></tr>`;
+                document.body.insertAdjacentHTML('beforeend', `<div id="sgRf" class="sgbk-back"><div class="sgbk-box"><div class="hd">修正回程航班<small>左欄是目前資料，右欄是修正後；按「套用」才會寫入，可復原</small></div><div class="bd">
+                    <table><thead><tr><th></th><th>目前</th><th>修正後（可再改）</th></tr></thead><tbody>
+                    ${row('航班', i.flightNo, `<input type="text" id="sgRfNo" value="${E(nw.flightNo)}">`)}
+                    ${row('起點', i.depLoc, `<input type="text" id="sgRfDep" value="${E(nw.depLoc)}">`)}
+                    ${row('終點', i.arrLoc, `<input type="text" id="sgRfArr" value="${E(nw.arrLoc)}">`)}
+                    ${row('起飛', i.depTime, tsel('sgRfT1', nw.depTime))}
+                    ${row('抵達', i.arrTime, tsel('sgRfT2', nw.arrTime))}
+                    </tbody></table>
+                    <div class="note">去程是「${E(o.depLoc || '')} → ${E(o.arrLoc || '')}」，回程應相反。飛行時間會依起降時間自動重算；若每日行程已有這段回程航班，也會一併更新。${h.flightNo ? '<br>航班編號與起降時間是依你先前提供的資料帶入。' : ''}</div>
+                    </div><div class="ft"><button type="button" class="n-btn" data-a="x">取消</button><button type="button" class="n-btn n-btn-primary" data-a="ok">套用修正</button></div></div></div>`);
+                const box = document.getElementById('sgRf');
+                box.addEventListener('click', ev => {
+                    const a = ev.target.closest('[data-a]');
+                    if (ev.target === box || (a && a.dataset.a === 'x')) { box.remove(); return; }
+                    if (a && a.dataset.a === 'ok') { apply(plan, i, box); }
+                });
+            };
+            function apply(plan, i, box) {
+                const snap = sgSnapPlan(plan), pid = plan.id;
+                try { sgHistoryPush(plan, '修正回程航班前'); } catch (e) {}
+                const oldNo = i.flightNo;
+                const no = document.getElementById('sgRfNo').value.trim();
+                const dep = document.getElementById('sgRfDep').value.trim(), arr = document.getElementById('sgRfArr').value.trim();
+                const t1 = tval('sgRfT1'), t2 = tval('sgRfT2');
+                if (!no || !dep || !arr) { showToast('warning', '航班編號與起訖不能空白'); return; }
+                i.flightNo = no; i.depLoc = dep; i.arrLoc = arr; i.depTime = t1; i.arrTime = t2;
+                const du = durText(t1, t2); if (du) i.duration = du;
+                // 同步每日行程裡的回程航班節點（有的話）
+                const idx = legs(plan).indexOf(i);
+                (plan.days || []).forEach(d => (d.events || []).forEach(e => {
+                    if (e && e.type === 'flight' && e.flightLegIndex === idx) {
+                        e.time = `${t1} - ${t2}`; e.loc = arr;
+                        if (oldNo && e.title) e.title = String(e.title).split(oldNo).join(no);
+                    }
+                }));
+                saveState(); renderAll(); box.remove();
+                sgShowUndoLong(`已修正回程航班：${no}　${t1} ${dep} → ${t2} ${arr}`, pid, snap);
+            }
+            window.sgFlightSwap = function () {
+                const plan = getCurrentPlan(); if (!plan) return;
+                if (!sgDashFlightIssues(plan).length) { showToast('info', '回程方向正常', '不需要修正'); return; }
+                sgRfOpen();
+            };
         })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
