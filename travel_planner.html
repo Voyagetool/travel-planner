@@ -6121,7 +6121,7 @@
                         </button>
                     </div>
                     <span class="plan-status-wrap"><button type="button" id="planStatusBtn" class="plan-status-btn planning" onclick="togglePlanStatusMenu(event)" title="這趟旅程是安排中還是已完成">安排中</button><div id="planStatusMenu" class="plan-status-menu"><button type="button" class="plan-status-opt" data-mode="planning" onclick="setPlanStatus('planning')"><span><i class="fa-solid fa-hourglass-half"></i> 安排中</span></button><button type="button" class="plan-status-opt" data-mode="done" onclick="setPlanStatus('done')"><span><i class="fa-solid fa-circle-check"></i> 已完成</span></button><button type="button" class="plan-status-opt" data-mode="auto" onclick="setPlanStatus('auto')"><span><i class="fa-solid fa-wand-magic-sparkles"></i> 依日期自動</span><small>結束日過後＝已完成</small></button></div></span>
-                    <span class="okr-version-tag" id="appVersionTag">V4.7.11</span>
+                    <span class="okr-version-tag" id="appVersionTag">V4.7.12</span>
                 </div>
 
                 <!-- 單行精緻副標題與核心屬性列 (點擊即可編輯) -->
@@ -29061,6 +29061,90 @@ return toUTF8Array(s);};}();(function(factory){if(typeof define==='function'&&de
                 if (!sgDashFlightIssues(plan).length) { showToast('info', '回程方向正常', '不需要修正'); return; }
                 sgRfOpen();
             };
+        })();
+
+        // ===== V4.7.12：編輯彈窗手機版縮短（選填欄位收成「更多」、間距收緊，盡量一屏看完）=====
+        (function () {
+            if (window.__sgFoldV4712) return; window.__sgFoldV4712 = true;
+            const st = document.createElement('style');
+            st.textContent = `
+                @media (max-width:768px){
+                    #shoppingModal .modal-body,#editSpotGuideModal .modal-body,#addEventModal .modal-body,#editDayMetaModal .modal-body,#editPlanBaseModal .modal-body{padding:10px 14px !important;}
+                    #shoppingModal .modal-body>*,#editSpotGuideModal .modal-body>*,#editDayMetaModal .modal-body>*,#editPlanBaseModal .modal-body>*{margin-bottom:8px;}
+                    #shoppingModal .shop-field,#editSpotGuideModal .form-group,#editDayMetaModal .form-group,#editPlanBaseModal .form-group{margin-bottom:8px !important;}
+                    #shoppingModal textarea,#editSpotGuideModal textarea{min-height:56px !important;}
+                    #addEventModal #sgEvToSpot span{display:none !important;}
+                    #addEventModal #sgsDurs{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto;gap:6px;padding-bottom:2px;-webkit-overflow-scrolling:touch;}#addEventModal #sgsDurs button{flex:0 0 auto;min-height:40px !important;height:40px !important;}
+                    #addEventModal #sgsDays button,#addEventModal #sgsCats button{min-height:40px !important;height:40px !important;}
+                    #addEventModal .sgs-prev{padding:6px 10px !important;font-size:.76rem !important;}
+                    #editDayMetaModal .modal-dialog,#editPlanBaseModal .modal-dialog,#addEventModal .modal-dialog,#editSpotGuideModal .modal-dialog,#shoppingModal .modal-dialog{max-height:calc(100dvh - 12px) !important;}
+                    #addEventModal #sgEvToSpot{padding:8px 10px !important;gap:6px;}
+                }
+                #sgSpotTip .form-group>label:first-child{display:none;}
+                #sgSpotTip .form-group,#sgSpotTicket{margin-bottom:0 !important;}
+                #addEventModal #sgsDurs button{box-sizing:border-box;min-width:64px;height:40px !important;min-height:40px !important;padding:0 12px !important;font-size:.84rem !important;line-height:1 !important;white-space:nowrap;border-radius:12px !important;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+                #addEventModal #sgsDurs{gap:8px !important;}
+                details.sgfold{border:1.5px solid #e5ded3;border-radius:12px;background:#fff;margin:6px 0 8px;}
+                details.sgfold>summary{cursor:pointer;list-style:none;min-height:44px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:.88rem;color:#0B5F5A;}
+                details.sgfold>summary::-webkit-details-marker{display:none;}
+                details.sgfold>summary::after{content:'▾';color:#D99020;}
+                details.sgfold[open]>summary::after{content:'▴';}
+                details.sgfold>summary small{font-weight:600;color:#6b7280;font-size:.74rem;margin-left:auto;white-space:nowrap;}
+                details.sgfold>.sgfold-in{padding:0 12px 10px;}`;
+            document.head.appendChild(st);
+            function filledCount(root) {
+                let n = 0;
+                root.querySelectorAll('input,textarea,select').forEach(el => {
+                    if (el.type === 'hidden' || el.type === 'file' || el.type === 'radio') return;
+                    if (el.type === 'checkbox') { if (el.checked) n++; return; }
+                    if (el.tagName === 'SELECT') return;
+                    if (String(el.value || '').trim() !== '') n++;
+                });
+                root.querySelectorAll('img').forEach(() => n++);
+                return n;
+            }
+            function wrap(id, nodes, title, key) {
+                nodes = nodes.filter(Boolean);
+                if (!nodes.length) return null;
+                let d = document.getElementById(id);
+                if (!d) {
+                    d = document.createElement('details'); d.className = 'sgfold'; d.id = id;
+                    d.innerHTML = `<summary><span>${title}</span><small></small></summary><div class="sgfold-in"></div>`;
+                    nodes[0].parentNode.insertBefore(d, nodes[0]);
+                    const box = d.querySelector('.sgfold-in'); nodes.forEach(n => box.appendChild(n));
+                }
+                const n = filledCount(d.querySelector('.sgfold-in'));
+                d.querySelector('summary small').textContent = n ? `已填 ${n} 項` : '選填';
+                d.open = n > 0;
+                return d;
+            }
+            function between(first, last) {
+                const out = []; let c = first;
+                while (c) { out.push(c); if (c === last) break; c = c.nextElementSibling; }
+                return out;
+            }
+            function foldShopping() {
+                const a = document.getElementById('shopStyleInput'), z = document.getElementById('shopLinkInput');
+                if (!a || !z) return;
+                const f = a.closest('.shop-field,label,div'), l = z.closest('.shop-field,label,div');
+                if (!f || !l || f.parentNode !== l.parentNode) return;
+                wrap('sgShopMore', between(f, l), '更多（款式、備註、類別、代購、照片、連結）');
+            }
+            function foldSpot() {
+                const body = document.querySelector('#editSpotGuideModal .modal-body'); if (!body) return;
+                const kids = Array.from(body.children);
+                const tk = kids.find(c => /景點門票/.test(c.textContent) && c.classList.contains('mt-date-time-row'));
+                const tip = kids.find(c => c.classList.contains('form-group') && /速通攻略/.test(c.textContent));
+                if (tk) wrap('sgSpotTicket', [tk], '門票');
+                if (tip) wrap('sgSpotTip', [tip], '速通攻略與防雷指南');
+            }
+            function later(fn) { try { fn(); } catch (e) { console.warn(e); } setTimeout(() => { try { fn(); } catch (e) { } }, 150); }
+            ['openShoppingModal', 'openShoppingModalForPlace', 'openShoppingModalForCat'].forEach(n => {
+                const o = window[n]; if (typeof o !== 'function') return;
+                window[n] = function () { const r = o.apply(this, arguments); later(foldShopping); return r; };
+            });
+            const os = window.openAddSpotGuideModal;
+            if (typeof os === 'function') window.openAddSpotGuideModal = function () { const r = os.apply(this, arguments); later(foldSpot); return r; };
         })();
 
         // ===== 景點頁顯示前先以總覽行程的實際時間回填，確保兩邊時間一致 =====
